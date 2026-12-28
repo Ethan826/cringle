@@ -1,154 +1,146 @@
 # Cringle vision
 
-Cringle aims to be a small functional programming library for TypeScript
-in the spirit of fp-ts, with Effect-style higher-kinded types and
-generator-based `do` notation.
+You should be able to use Cringle in one TypeScript module and leave the
+rest of the application alone. Start with an order parser. Return a
+`Result` to the caller. When you later need a price from a server, the
+functions that validate the order should stay exactly as they were.
 
-The adoption test is one module. A developer can use Cringle to write
-a parser, return its result to ordinary TypeScript, and leave the rest of
-the application alone. Later the parser needs an external lookup. How
-many helpers must change? Keep conversions for decisions like choosing
-an error for a missing value. Avoid requiring a new family of combinators
-each time a program gains a dependency, a failure or an async step.
+Cringle takes its starting point from fp-ts, with Effect-style higher-kinded
+types and generator-based `do` notation. We want a library small enough to
+read, with typed effects that you can use without a fiber runtime.
+We're still testing the design. There's no public API or package to install.
 
-Start with a concrete question. Can someone write a function once using
-`map`, use it with both `Option` and `Result`, and add a new instance in
-their own module? Follow Effect's `TypeLambda` and `Kind` approach so the
-caller can describe a type constructor locally. The [first sketch](sketch/do/README.md)
-uses four slots. Compatibility with Effect remains an open question.
+## Start with ordinary values
 
-A generator should let the caller write a sequence of dependent steps.
-For `Option`, the first missing value ends the block. For `Result`, the first
-failure ends it and preserves the error. Each `yield*` should infer the
-success type. The same notation should work for programs with typed effects.
+At the edge of the module, turn a missing JavaScript value into `None`.
+Inside, use `Option` when a value may be absent and `Result` when you know
+what went wrong. The distinction matters. A missing item name might mean
+the user hasn't finished an order. A bad count is a validation error.
 
-## Typed effects
-
-A program says what it needs, such as a price or a line in a log, and the
-caller decides who answers. The type lists the remaining declared requests.
-
-A cringle is a rope eye at the edge of a sail, where you attach a line. In this
-library you attach a handler.
-
-Status on 2026-12-27. The sketches, comparison and Lean models are
-research. No public API has been chosen.
-
-## An example
-
-This program runs in [the sketch](sketch/effects.ts):
+Here's the [working example](sketch/do/widening.ts). The parser has already
+checked the two fields. We want to combine them without choosing an error
+for the missing name.
 
 ```ts
-const total = (item: string, count: number) =>
-  gen(function* () {
-    if (count < 1) return yield* fail({ code: "BadCount" });
-    const each = yield* price(item);
-    yield* log(`${item} costs ${each}`);
-    return each * count;
-  });
+import * as O from './option.ts'
+import * as R from './result.ts'
+import * as P from './program.ts'
+
+export const order = (
+  name: O.Option<string>,
+  quantity: R.Result<number, 'BadCount'>,
+) =>
+  P.gen(function* () {
+    const item = yield* name
+    const count = yield* quantity
+    return { item, count }
+  })
 ```
 
-Its type lists three operations: `fail`, `price` and `log`. A handler answers one
-or more of them, and the type then lists only the rest. `run` compiles only when
-none are left. So a test can answer `price` with a fixed number, and the real
-program can ask a server.
+TypeScript [infers](sketch/do/types.ts) the success type of each step
+and both ways the block can stop.
 
-## What it should have
+```ts
+Program<{ item: string; count: number }, None | Failure<'BadCount'>>
+```
 
-- Making a tracked effects program does nothing. It starts when you run it, and you can run it
-  again. Plain Option and Result blocks run immediately.
-- Programs are written with generators. `yield*` gives the value of a step with its
-  type, so a program reads from top to bottom.
-- Operations and handlers work like the algebraic effects of Koka. To report a
-  failure, a program performs an operation whose handler does not continue it.
-- `Option` and `Result` are included, with functions that work in a pipe.
-- There is no runtime with fibers. The library should stay small enough to read.
+If the name is missing, the block stops before it reads the quantity.
+If the caller decides that a missing name means `MissingItem`,
+[`Result.fromOption`](sketch/do/order.ts) is where to say so.
 
-## What the original effects sketch showed
+## Widening without wrappers
 
-The sketch has 44 lines and was run on Node 26.6.0. It has no async operations and
-no cleanup, and it uses `any` inside.
+`Option` and `Result` already have the iterator that [`Program`](sketch/do/program.ts)
+requires. TypeScript calls this structural typing. You can pass either
+value directly to `Program.map` or use it in `Program.gen`. We call that
+widening. The value stays the same.
 
-- TypeScript infers the operations of a program, and removes those that a handler
-  answers. It refuses to run a program with an open operation, and it refuses a
-  handler that gives a value of the wrong type.
-- A handler can continue a program only once, because JavaScript cannot copy a
-  generator that has started. A search that goes back and tries another answer
-  does not fit.
-- 1,000 nested programs worked, and 5,000 overflowed the stack.
-- 1,000,000 operations took about one second. That is fine beside a network call
-  and too slow for the inner loop of a parser.
+The programmer chooses when to interpret a value. In a program,
+`return name` returns the whole option as a successful result.
+`return yield* name` returns the string or stops with `None`.
+The smaller `Option.gen` and `Result.gen` blocks run immediately.
+`Program.gen` defers its body until you run it.
 
-## Questions to answer before a design
+This is the convenience we want to keep from
+[Effect 3](https://github.com/Effect-TS/effect/blob/main/migration/yieldable.md).
+Effect already offers standalone data types and generators. The question
+for Cringle is how much code you have to change when a local computation
+starts doing I/O. In fp-ts you might move from `IO` to `TaskEither` and
+then to `ReaderTaskEither`. Each move can mean a new set of combinators.
+We'd like to keep the same helpers and let TypeScript infer each new requirement.
 
-1. **Which instances support generator-based do?** A live JavaScript
-   generator advances once per step. A lawful monad can invoke its
-   continuation more than once, as array flatMap does. Decide
-   whether other instances need the same protocol. The [do sketch](sketch/do/README.md)
-   restricts which values can suspend the block and keeps control of the
-   iterator inside the driver.
-2. **How do async operations work without fibers?** One answer is that only the
-   last step, the runner, knows about promises.
-3. **What happens to an open file when a program stops early?** Decide when
-   cleanup runs after a failure, and after a cancellation.
-4. **What does the library promise?** A type that lists no operations says nothing
-   about exceptions or endless loops. The research on effects in Waxwing asks the
-   same question about its word `pure`.
-5. **Which laws hold?** For example, a handler for an operation that a program
-   never uses should change nothing. Test each law.
+## Which operations can we share?
 
-## Proofs and tests
+The [type class sketch](sketch/do/core.ts) uses Effect's `TypeLambda` and
+`Kind` approach. You can write a function once in terms of `map` and use
+it with `Option`, `Result` or a list. You can define the list instance in
+your own module. The sketch uses four type parameters. Compatibility
+with Effect remains open.
 
-Use Lean where a proof helps settle a design question or establishes a
-law for all inputs. [Map.lean](research/laws/Map.lean) checks that mapping
-through flatMap and pure agrees with map under Lean's lawful monad
-assumptions. [Do.lean](research/laws/Do.lean) proves that splitting a finite
-block into two preserves its result under those assumptions. It also
-checks short-circuit results for Option and Except, a model of Result.
+Generator blocks have a stricter limit. After a step, the rest of the
+block may run once or never. A list's `flatMap` can run it once per
+element. JavaScript can't copy a running generator, and replaying the
+block could repeat a write. The [driver](sketch/do/stop.ts) keeps the
+iterator private. TypeScript can restrict what a block yields, but it
+can't count how often someone calls a callback.
 
-[SingleShot.lean](research/laws/SingleShot.lean) shows why the synchronous
-stop-or-return model fits Option and Except and excludes list branching.
+## What does a handler change?
 
-The [widening and composition proofs](research/laws/README.md) cover
-typed requests, the two embeddings, signal bounds, and handler laws.
-Run the Lean suite with `./research/laws/check.sh`.
-These proofs cover the models. Check TypeScript inference with compiler
-tests and compare each implementation against the laws. Use execution
-traces to check callback counts, generator cleanup and cancellation.
+A sailor attaches a line to a rope eye called a cringle. Here you attach
+a handler to a program. The program asks for a price. The caller chooses
+how to answer.
 
-## Prior art
+In `Program<A, S>`, `S` lists the signals the caller may see. A stop ends
+the computation. A request such as `Price` needs an answer before the
+computation can continue. A handler can make requests of its own.
 
-The [survey](research/prior-art.md) compares local adoption, sequencing,
-cleanup, and tracked operations. Effect already offers standalone data
-types and generators. The question is how far we can take typed effects
-without requiring a fiber runtime.
+The [Lean order model](research/laws/Order.lean) shows why subtracting
+`Price` from a union isn't enough. Suppose both fields passed validation.
+What can the caller still see?
 
-| Work | What to learn from it |
+| How the handler supplies the price | Possible signals after handling |
 | --- | --- |
-| [fp-ts](https://github.com/gcanti/fp-ts) | Data types, type classes and generic combinators |
-| [Koka](https://koka-lang.github.io/koka/doc/book.html) | Handlers that continue, handlers that stop, and effects in types |
-| [Effect Handlers, Evidently](https://www.microsoft.com/en-us/research/publication/effect-handlers-evidently) | Why handlers that only answer can be fast |
-| [Effect](https://github.com/Effect-TS/effect) | Generators, typed failures and services in TypeScript, and what its runtime adds |
-| [algebraic-effects-ts](https://github.com/3Shain/algebraic-effects-ts), [effkit](https://www.npmjs.com/package/effkit), [algebraify](https://www.npmjs.com/package/algebraify) | Other answers in TypeScript and JavaScript |
-| Waxwing, in its folder `research/effect-kinds` | Which promises an effect type can make |
+| Use a fixed price | No signals. The program returns the total. |
+| Ask HTTP and pass through every error its response type allows | `HTTP`, `Failure<BadCount>` or `Failure<Unavailable>` |
+| Ask HTTP and report every lookup failure as unavailable | `HTTP` or `Failure<Unavailable>` |
 
-## Its place beside Hodos
+Why can `BadCount` come back? In this model the HTTP response admits every
+domain error. Converting them all to `Unavailable` loses detail. If the
+service can only report lookup errors, we can give its response a narrower
+type and keep the detail.
 
-Hodos has its own small `Option`, `Result` and `pipe`, with tests that compare them
-with those of Effect. Cringle can start from that code. Hodos has no dependencies
-and does not need Cringle.
+We want to track declared operations as precisely as TypeScript allows.
+A union gives an upper bound. It forgets order and repetition, and an
+early stop can make a later request unreachable. Koka shows how to track requests in a type. Waxwing asks
+what an empty set of requests promises. In TypeScript, even a program with no declared signals can call `fetch` directly, throw or
+loop forever. Cleanup needs a separate guarantee.
 
-## What the comparison settled
+## What we know so far
 
-The [tinyeffect study](research/tinyeffect/README.md) concerns the effects
-part of Cringle. Its cleanup and cancellation gaps deserve investigation.
-We can decide whether to reuse its runner independently of the case for
-a functional programming library.
+The [Lean proofs](research/laws/README.md) show that widening preserves
+`pure`, `map` and `flatMap` in the model. The two embeddings agree exactly
+on successes with the same value. The proofs also tell us when a handler
+eliminates a request and which signals it can introduce.
 
-## Next step
+We check TypeScript separately. The [runtime tests](sketch/do/laws.mjs)
+compare results and count callback calls. The [current runner](sketch/do/program.ts)
+can return a success, absence or failure. TypeScript rejects a call to that
+runner if the program still needs an answer. The [earlier experiment](sketch/effects.ts)
+can answer requests, but an intervening handler can prevent `finally`
+from running. Run `bun run verify` to check the generator sketch and Lean proofs.
 
-The [Lean order model](research/laws/Order.lean) shows how a handler can
-introduce new requests and errors. Extend the TypeScript [order example](sketch/do/order.ts) with a price lookup. Keep
-validation pure. Compare a constant handler and a handler that requests
-HTTP. Check that the second exposes HTTP after price is handled, and
-that two operations sharing a display name can be handled independently.
-Measure what changes in the calling module and in the inferred types.
+Cringle will have its own interpreter. The [prior art survey](research/prior-art.md)
+and [tinyeffect study](research/tinyeffect/README.md) show what existing
+libraries do and where they lose cleanup. We can also use what we learn
+from Hodos's small, pipe-friendly `Option` and `Result`.
+
+## The next experiment
+
+Add the three price handlers to the TypeScript order example. Compare
+the inferred types and the execution traces with the Lean model. Count
+which helpers and caller signatures had to change. Give two operations
+the same display name and check that handling one leaves the other open.
+
+Before settling on a design, test cleanup across nested handlers and
+decide how to handle cancellation and deep programs. The
+[backlog](docs/backlog.md) records the failures we've seen so far.
