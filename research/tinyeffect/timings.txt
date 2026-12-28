@@ -1,0 +1,31 @@
+v26.6.0 darwin arm64 Apple M2 Pro
+tiny 100 ok
+tiny 500 ok
+tiny 1000 ok
+tiny 1500 ok
+tiny 2000 ok
+tiny 2500 ok
+tiny 3000 ok
+tiny 4000 ok
+tiny 5000 overflow
+tiny 20000 overflow
+sketch 100 ok
+sketch 500 ok
+sketch 1000 ok
+sketch 1500 ok
+sketch 2000 ok
+sketch 2500 ok
+sketch 3000 ok
+sketch 4000 ok
+sketch 5000 overflow
+sketch 20000 overflow
+tiny [
+  320, 372, 356,
+  366, 251, 235,
+  321
+] median ms 321
+sketch [
+  898, 965, 835,
+  765, 615, 546,
+  556
+] median ms 765
