@@ -4,8 +4,10 @@ Current starting point. Read the [vision](VISION.md), which Ethan updated on
 2026-12-27. Its three price handlers now work in TypeScript, and `finally`
 runs across nested handlers. See [the sketch](sketch/do/README.md). The
 [async experiment](research/async.md) tests cooperative cancellation
-and release order. Scope lifetime, unresponsive operations and deep
-programs remain open.
+and release order with explicit scopes and `ensuring`. The next review
+covers [outcome and recovery laws](research/laws/outcomes.md). The outer
+catch prototype ran in a temporary copy. The [catalog](docs/guarantees.md)
+shows which claims have Lean proofs. Async proofs have not started.
 
 The folder became a Git repository on the evening of 2026-12-27, with vendored
 skills and `bun run verify`. Commands are in [AGENTS.md](AGENTS.md), decisions

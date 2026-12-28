@@ -2,14 +2,20 @@
 
 ## Next
 
-1. Resolve [resource lifetime and asynchronous cleanup](../research/laws/acquisition.md#review-before-proof)
-   together. Then review the revised acquisition statements with Ethan.
-   Hold the Lean proofs and trace comparison until he approves the revision.
+1. Review the [outcome definitions and laws](../research/laws/outcomes.md)
+   with Ethan. Decide whether an enclosing catch should receive the
+   original exception when cleanup also fails. Decide how to classify
+   typed cleanup stops and release failure after inner success.
+   After approval, prove the outcome laws and compare examples on both
+   runtimes. Keep the [acquisition revisions](../research/laws/acquisition.md#review-before-proof)
+   separate until the scope and cancellation rules have approval.
 2. Decide how deep programs may nest. The limits measured so far are in
    `sketch/do/README.md`. `Option.gen` blocks overflowed earlier, at 3,000
    levels.
 3. Decide whether a program may catch an exception that a handler's clause
-   throws. Today its blocks close and the exception escapes.
+   throws. Today its blocks close and the exception escapes. The
+   [isolated prototype](../research/laws/outcomes.md#cringles-current-sketch-and-the-isolated-prototype)
+   tries sending that exception back to the suspended request.
 4. Decide how to represent prices and totals. The [comparison](../research/laws/README.md#direct-comparison-with-typescript)
    found a rounding error even when both inputs were safe integers.
    Check the product too, or use exact arithmetic.

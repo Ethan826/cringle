@@ -2,7 +2,7 @@
 
 For one run or a pair of runs, Cringle can wait for cleanup without a
 scheduler of its own. The [sketch](../sketch/do/async.ts) uses an ordinary
-generator, a stack of releases per run and promises scheduled by the host.
+generator, one release stack per scope and promises scheduled by the host.
 It offers cooperative cancellation. If a host operation ignores abort and
 never settles, the caller can wait forever.
 
@@ -48,23 +48,89 @@ the rejection is its reason. Return a Result for expected lookup errors.
 | Cleanup throws or rejects | Attempt the remaining releases. Return CleanupFailed with the primary outcome and cleanup errors in execution order. |
 | A branch of `both` stops | Signal its peer before draining the stopped branch. Wait for both exits and keep them in input order. |
 
-`acquire` and `defer` register cleanup for the whole run. An inner
-generator returning does not end that lifetime. Use `acquire` for a
-resource whose creation can race cancellation. A separate wait followed
-by defer has a gap. The runner passes no canceled signal to a release,
-though a closure can still capture one. Each release must settle for the
-next one to start. A provider that rejects after partially allocating a
-resource must undo that work itself.
+## Explicit scopes and async finally
 
-Ordinary synchronous `finally` blocks still run. Put async releases on the
-stack. A closing generator can yield from `finally`. If the runner calls
-`next()` to finish that yield, an outer generator can continue after
-`yield*` and execute a write. The async runner reports a yield that reaches
-it during forced closure as a cleanup error and continues closing with
-`return()`. A handler can consume a yield before the runner sees it.
-The guarantee covers registered releases. Arbitrary yielding finalizers,
-exceptions overridden inside JavaScript finally blocks and detached work
-are outside it.
+Each run has a root scope. `acquire` and `defer` register with the
+innermost open scope. An ordinary generator helper shares its caller's
+scope, so it can return a live handle. Use `A.scoped` to shorten that
+lifetime. The [scope tests](../sketch/do/scopes.mjs) opened 1,000 stand-in
+resources in a loop. With one scope per iteration, the peak was one live
+resource on both Bun and Node.
+
+```ts
+const readOne = A.scoped(function* () {
+  const file = yield* A.acquire(open, close)
+  return yield* pipe(read(file), A.ensuring(log('finished')))
+})
+```
+
+The caller can supply a synchronous log handler or one that waits for
+I/O. In either case the log runs before the file closes. The next
+iteration waits for the close. Returning the file itself from this scope
+would give the caller a closed handle. TypeScript allows that mistake.
+
+`ensuring` runs the cleanup program when the body exits. On success it
+preserves the body's value. The program type includes the requests and
+typed failures of both parts. Cleanup can contain several awaits and
+ordinary statements after them.
+
+```ts
+const cleanup = P.gen(function* () {
+  yield* log('finished')
+  yield* flush()
+  recordFlush()
+})
+
+const protectedRead = pipe(readFile, A.ensuring(cleanup))
+```
+
+The wrapper owns the entire `finally` block. Its private finalizer sends
+the end request after `recordFlush()`, so there is no last-statement rule
+for callers. The tests run two async log requests and a synchronous step
+on both success and early exit. Only success reaches the caller's next
+line. Nested wrappers run cleanup from the inside out. Put `ensuring`
+inside `scoped` if cleanup needs the resource. Wrapping the whole scope
+runs cleanup after release.
+
+A raw async yield in a user's own `finally` still produces a cleanup
+error if it reaches the runner during forced closure. Use `ensuring`
+for cleanup that may suspend.
+
+The experiment treats an exception escaping the protected body as a
+defect. It reports that defect to the runner before starting cleanup,
+so a second exception or rejection cannot replace the first. Catch a
+recoverable exception inside the body. A surrounding JavaScript `catch`
+outside `ensuring` will not see it.
+
+A [separate recovery experiment](laws/outcomes.md) let the outer catch
+receive the original exception while the runner retained cleanup errors.
+That page compares Effect's `catchTag` and records the proposed Lean laws.
+The sketch here still uses the earlier behavior.
+
+### How the runner closes a scope
+
+A plain `next()` after a yield in a closing generator can also resume
+the caller of `yield*` and run a canceled write. The finalizer sends
+a start and an end request. Between them the runner can advance the
+generator and supply a fresh signal to waits. At the end it resumes
+normal execution only if the run is still active. During forced closure
+it calls `return()` again. Scope exit drains releases in reverse order
+before the enclosing block continues or closes. The host schedules the
+promises. Each branch needs only its iterator and local bookkeeping.
+
+The runner accepts a submitted `defer` even if the body just canceled
+itself. It skips new opens after cancellation. Use `acquire` for a resource
+whose creation can race cancellation. A separate wait followed by
+`defer` leaves a gap. A provider that rejects owns partial allocations.
+
+During forced closure the runner records cleanup errors alongside the
+primary outcome. If a successful inner block fails to release resources,
+the experiment stops the caller with an `AggregateError` as a defect.
+The inner result need not have the type of the whole program. If the
+block throws and its releases also fail, the throw stays primary.
+JavaScript can still replace a pending throw inside a user's own
+`finally`. A captured signal can still abort a cleanup operation.
+A never-settling finalizer can block the run indefinitely.
 
 ## Prior art
 

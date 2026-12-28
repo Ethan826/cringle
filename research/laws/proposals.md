@@ -1,8 +1,12 @@
 # Proposed Lean work
 
-Ethan approved the [acquisition statements](acquisition.md) for the
-[guarantee catalog](../../docs/guarantees.md). Proofs are pending.
-The [existing model](README.md) covers synchronous programs.
+Start with the [draft outcome laws](outcomes.md). They specify how
+recovery affects cleanup errors. They await Ethan's approval.
+
+Ethan approved the original [acquisition statements](acquisition.md).
+Proofs remain on hold while we review scope lifetime and the proposed
+revisions. The [guarantee catalog](../../docs/guarantees.md) separates
+the existing synchronous proofs from the TypeScript experiments.
 
 The questions below remain open. Effect's [scope tests](https://github.com/Effect-TS/effect/blob/main/packages/effect/test/Scope.test.ts)
 exercise cleanup order. We found no published Lean proof there of the

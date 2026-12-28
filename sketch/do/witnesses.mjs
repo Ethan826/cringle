@@ -5,4 +5,5 @@ import './laws.mjs'
 import './price.mjs'
 await import('./async.mjs')
 await import('./cancellation.mjs')
+await import('./scopes.mjs')
 await import('./properties.mjs')

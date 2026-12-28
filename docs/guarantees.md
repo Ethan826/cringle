@@ -1,5 +1,26 @@
 # Cringle guarantees
 
+## Evidence at a glance
+
+| Area | Lean | TypeScript |
+| --- | --- | --- |
+| Synchronous composition and effect handlers | [Synchronous models and proofs](../research/laws/README.md) | Separate compiler and runtime tests |
+| Price handlers | Model and generated examples | [320 comparisons per runtime](../research/laws/README.md#direct-comparison-with-typescript) on Bun and Node |
+| Acquisition and cancellation | Original statements approved, revisions pending | Controlled races in the [async study](../research/async.md) |
+| Explicit scopes and `ensuring` | No model yet | [Scope tests](../sketch/do/scopes.mjs) on both runtimes |
+| Recovery with cleanup errors | Proposed laws only | Isolated exception probes. No Cringle `catchTag` yet. |
+
+The price comparisons cover a finite set of synchronous examples.
+They provide no evidence about cancellation or cleanup.
+
+## Proposed guarantee for recovery
+
+**Draft awaiting approval.** Suppose a read and a close both fail.
+Returning a cached value should leave the close failure visible.
+The [outcome proposal](../research/laws/outcomes.md) lists the six laws,
+the assumptions and the difference between the prototype and the current
+runner. The current runner bypasses the outer catch on a body throw.
+
 ## Cancellation during acquisition
 
 **Approved on 2026-12-27. Lean proof pending.** See [decision 10](decisions.md)

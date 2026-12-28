@@ -18,3 +18,6 @@ coverage/
 # Claude Code: per-user settings and agent worktrees
 .claude/settings.local.json
 .claude/worktrees/
+
+# Drafts from image generation. Finished artwork goes in docs/artwork.
+generated_images/
