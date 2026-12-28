@@ -15,8 +15,9 @@ Ethan asked for this on 2026-12-27.
 3. The same holds for any other field that tells cases apart, such as a key.
 4. Tests use the constructors. A user's own error may be written as a literal.
 
-`bun tools/tags.mjs` checks rules 1 and 2 for `_tag` in `sketch/tracked`. It
-moves to `src` with the first file there.
+`bun tools/tags.mjs` checks rule 1 for `_tag` in `src` and `sketch/tracked`.
+Rule 2 has no check, so reviewers look for it. `bun tools/tsdoc.mjs` checks
+that `src` is documented.
 
 ## Names
 

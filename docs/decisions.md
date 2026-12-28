@@ -86,3 +86,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     to the Codex task review."
 30. 2026-12-28. Ethan gave standing permission for a full tarlatan session under
     the rules of Hodos and Heald. The [backlog](backlog.md#delegation) lists them.
+31. 2026-12-28. Ethan approved a third correction round for the `Option` session.
+    Further unusual ways to write a tag go to the backlog. "Approved."
+32. 2026-12-28. Ethan approved closing the `Option` session as finished, a local
+    commit and one push. Ethan also asked for the draft of the next task. "Yes.
+    Then push and do the next task draft."

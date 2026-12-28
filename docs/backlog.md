@@ -76,24 +76,29 @@ and from the Hodos plan of 2026-12-21.
 
 The rules about CI branches do not apply, since Cringle has no CI.
 
+## Gaps in the gates and tests
+
+The last review of the `Option` session found the first four. All are minor, and
+the coordinator reproduced each one.
+
+| Gap | Fix |
+| --- | --- |
+| `tools/tags.mjs` skips every file that ends in `.types.ts`, also in `src`. | Skip them in the sketch only. Do this before `src` gets a second file. |
+| `tools/tsdoc.mjs` misses `const { f } = ...; export { f };`. | Read the names in a binding pattern. |
+| `tools/tsdoc.mjs` misses a private type inside a function. | Look at every statement, or say that only top-level types count. |
+| The type tests of `map` and `flatMap` do not check the type of the callback's input. | Require that it is exactly `number`. |
+| Two cases of a harmless `_tag` variable run in a file that has a tagged type, where the old gate also passed. | Run them in a file without one. |
+
 ## Tarlatan enrollment
 
-Steps 1 to 3 are done, with release v0.3.18. The state folder exists and holds a
-Codex home, where Ethan has signed in. The
-[task](tasks/2026-12-28-option.md) goes to a Codex review next. Ethan approved
-steps 1 to 5 on 2026-12-28. The table above says which launches need an OK. On the
-same day Ethan approved adding `bun run types` and `bun run format` to the
-commands that agents may run. A task needs a stated input domain, settled rulings and tests that
-can fail. The first one is `Option` without `gen`, with its laws.
+Done on 2026-12-28, with release v0.3.18. The configuration is
+`~/.config/tarlatan/cringle.json` and the wrapper is
+`~/.config/tarlatan/tl-cringle`. The state is in
+`~/Desktop/projects/cringle-state` and the worktree in
+`~/Desktop/projects/cringle-wt/work`. Agents may run `bun run check`,
+`bun run proofs`, `bun run types` and `bun run format`. All four work in the
+sandbox. Ethan signed in to Codex for this project.
 
-1. Write `~/.config/tarlatan/cringle.json` in the shape of `hodos.json`, with
-   the `checks` block. Give `bun run check` and `bun run proofs` a command
-   and a time limit each.
-2. Ask Ethan to accept the Codex pin. Hodos uses 0.174.0. Use release v0.3.17,
-   or v0.3.18 if it is out.
-3. Copy the `tl-hodos` wrapper. Set `ELAN_HOME` so that Lean starts.
-4. Put the state in `~/Desktop/projects/cringle-state` and the worktree in
-   `~/Desktop/projects/cringle-wt/work`. Commit everything the task cites
-   before `worktree create`, then copy `node_modules` into the worktree.
-5. Probe the sandbox first. `research/laws/check.sh`, the skills test and the
-   Lean compiler all need a temporary folder.
+Before a task review or a session, move the worktree to the commit that holds the
+task, and copy `node_modules` again if `bun.lock` changed. A task needs a stated
+input domain, settled rulings and tests that can fail.

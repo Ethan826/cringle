@@ -13,7 +13,10 @@ the setup of tarlatan. See decisions 24 and 25 in
 stage 2 have not begun.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows all
-  eleven rules of the design. There is no `src` yet.
+  eleven rules of the design.
+- [src/option.ts](src/option.ts) is the first library file. It has eight functions
+  and neither `yield*` nor instances. Its [task](docs/tasks/2026-12-28-option.md)
+  has the record of the session.
 - The first sketch, `sketch/do`, is older. The prototype still imports `Option`,
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
@@ -38,9 +41,9 @@ Tasks 1 and 2 do not depend on each other.
      model does formal work.
    - C6 and C7 come after. They need the premise that one key type means one
      operation.
-2. **Tarlatan, for `Option` without `gen`.** Set up on release v0.3.18. The
-   [task](docs/tasks/2026-12-28-option.md) is written. Run
-   `~/.config/tarlatan/tl-cringle next` to see where the session stands. The
+2. **Tarlatan, for `Result` without `gen`.** The task is the next draft. The
+   [backlog](docs/backlog.md#gaps-in-the-gates-and-tests) has five gaps to close,
+   one of them before `src` gets a second file. The
    [delegation](docs/backlog.md#delegation) says what needs Ethan's OK.
 
 ## Waiting for Ethan

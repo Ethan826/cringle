@@ -23,7 +23,7 @@ study has its own install and runs by hand. Its README has the commands.
 
 ## State
 
-Ethan approved the [design](docs/design.md) on 2026-12-28. There is no `src` yet,
+Ethan approved the [design](docs/design.md) on 2026-12-28. `src` has `Option` so far,
 and [HANDOFF.md](HANDOFF.md) says what comes next. The Lean files prove facts
 about an older model. Before you prove a new statement, write it down and have
 Ethan approve it.
