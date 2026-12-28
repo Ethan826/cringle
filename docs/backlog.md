@@ -55,10 +55,35 @@ Copy from a commit such as `ca0736f` (release 1.1.2) and bring the notice in
 Hodos session warns that its `all` looks at every result, where Effect stops
 at the first failure.
 
+## Delegation
+
+On 2026-12-28 Ethan gave this permission: "then you have standing permission to
+go through the full Tarlatan nominal session with the standing rules of Hodos,
+Heald, etc." Those rules come from the "Delegation" section of Heald's backlog
+and from the Hodos plan of 2026-12-21.
+
+| Step | Rule |
+| --- | --- |
+| A task review, a local commit of the revised task, `session open`, `implement`, the check | No need to ask |
+| Review and correction rounds, up to the session's limit of two corrections | No need to ask |
+| `--waive` and `--attest` on these launches | Covered |
+| A product decision | Ask first |
+| `session close --finished`, a commit of the session's code, each push | Ask first |
+| A change of release or of the tarlatan configuration | Ask first |
+| A live run outside the loop | Ask first. The probe in decision 28 has its OK. |
+| Findings after the first gate review that are all minor | Overrule them and record them here |
+| More rounds than the limit | Ask first |
+
+The rules about CI branches do not apply, since Cringle has no CI.
+
 ## Tarlatan enrollment
 
-Not enrolled yet. Ethan approved steps 1 to 5 on 2026-12-28. Each launch needs
-its own OK. A task needs a stated input domain, settled rulings and tests that
+Steps 1 to 3 are done, with release v0.3.18. The state folder exists and holds a
+Codex home, where Ethan has signed in. The
+[task](tasks/2026-12-28-option.md) goes to a Codex review next. Ethan approved
+steps 1 to 5 on 2026-12-28. The table above says which launches need an OK. On the
+same day Ethan approved adding `bun run types` and `bun run format` to the
+commands that agents may run. A task needs a stated input domain, settled rulings and tests that
 can fail. The first one is `Option` without `gen`, with its laws.
 
 1. Write `~/.config/tarlatan/cringle.json` in the shape of `hodos.json`, with

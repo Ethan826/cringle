@@ -73,3 +73,16 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     launch still needs its own OK.
 26. 2026-12-28. The vision now says that an operation has a string key.
     Sequencing keeps the name `flatMap`. "Yes, yes, yes."
+27. 2026-12-28. The first `Option` slice has `none`, `some`, `isNone`, `isSome`,
+    `match`, `map`, `flatMap` and `fromNullishOr`. "Approved." `yield*` and the
+    instances wait. "Approved if that fits the design and planned proofs." They
+    fit: the design builds the type classes third and programs after the proofs.
+28. 2026-12-28. Ethan approved one launch of the sandbox probe in the new
+    worktree. "Yes."
+29. 2026-12-28. For the `Option` slice, `match`, `map` and `flatMap` may be
+    overloaded `function` declarations. The slice cites Lean's proof of the monad
+    laws, with no direct comparison to Lean. Ethan also approved a local commit
+    and a Codex review of the task. "Please do those things, but also let's get
+    to the Codex task review."
+30. 2026-12-28. Ethan gave standing permission for a full tarlatan session under
+    the rules of Hodos and Heald. The [backlog](backlog.md#delegation) lists them.

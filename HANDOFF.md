@@ -9,8 +9,8 @@ they are right.
 Stage 1 is over. On 2026-12-28 Ethan approved the fifth draft of the design with
 string keys, the [evidence standard](docs/evidence.md), the start of stage 2 and
 the setup of tarlatan. See decisions 24 and 25 in
-[docs/decisions.md](docs/decisions.md). Nothing in stage 2 or in tarlatan has
-begun. No session, agent or background job is running for Cringle.
+[docs/decisions.md](docs/decisions.md). The Lean statements of
+stage 2 have not begun.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows all
   eleven rules of the design. There is no `src` yet.
@@ -38,15 +38,14 @@ Tasks 1 and 2 do not depend on each other.
      model does formal work.
    - C6 and C7 come after. They need the premise that one key type means one
      operation.
-2. **Tarlatan, for `Option` without `gen`.** The steps are in the
-   [backlog](docs/backlog.md#tarlatan-enrollment). Ethan approved the
-   configuration, the wrapper, the worktree and the Codex version that Hodos uses.
-   Ask before each launch. Release v0.3.18 was planned for 2027-01-01, so check
-   for it first.
+2. **Tarlatan, for `Option` without `gen`.** Set up on release v0.3.18. The
+   [task](docs/tasks/2026-12-28-option.md) is written. Run
+   `~/.config/tarlatan/tl-cringle next` to see where the session stands. The
+   [delegation](docs/backlog.md#delegation) says what needs Ethan's OK.
 
 ## Waiting for Ethan
 
-Nothing is open. Each push and each tarlatan launch still needs its own OK.
+Nothing is open. Each push still needs its own OK.
 
 ## Waiting for others
 
