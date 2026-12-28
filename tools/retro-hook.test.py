@@ -30,7 +30,7 @@ def check(ok, what):
 def record(path, text): open(path, "w").write(text)
 shutil.rmtree(os.path.dirname(m)); os.makedirs(os.path.dirname(m))
 record(m, "written before the hook asked"); first = want(2, "git commit -m x"); mine = code(first)
-check(mine, "the refusal gives a code"); check("lacks the code" in first[2], "a record without the code is named as such")
+check(mine, "the refusal gives a code"); check("humanized-prose-review" in first[2], "the refusal asks who reviewed new prose"); check("lacks the code" in first[2], "a record without the code is named as such")
 check(code(want(2, "git commit -m x")) == mine, "a second refusal of the same changes gives the same code")
 theirs = want(2, f'git -C "{tree}" commit -m x'); check(code(theirs) and code(theirs) != mine, "other changes get another code")
 check("lacks the code" not in theirs[2], "no record, so none is said to lack the code")

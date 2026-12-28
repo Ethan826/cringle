@@ -2,13 +2,14 @@
 """PreToolUse hook on Bash: refuse `git commit` in any worktree of this repository until a
 retrospective exists for exactly these changes, with the code that the refusal gave. The code is
 made at the first refusal, so nobody can write the retrospective before the questions are asked.
-Adapted from the trial hook of the Skills project (retro-hook.py, 2026-12-27), with two changes:
-records go to .superpowers/retrospectives as .txt files, and once the hook has recognized a commit,
-an error of its own refuses that commit. Every other command is allowed.
+Adapted from the trial hook of the Skills project (retro-hook.py, 2026-12-27), with three changes:
+records go to .superpowers/retrospectives as .txt files; once the hook has recognized a commit, an
+error of its own refuses that commit; and the questions ask who reviewed new prose. Every command
+that is not a commit is allowed.
 Blind spots: aliases, scripts and `bash -c` that commit, `git merge` and `git rebase`, a second
 commit in one command, a directory it cannot read from the command, agents that do not run Claude
-Code hooks, a code that somebody gets by running this file without a commit, and whether the agent
-really looked. Turn it off in .claude/settings.json.
+Code hooks, a code that somebody gets by running this file without a commit, prose that the agent
+wrongly calls reviewed, and whether the agent really looked. Turn it off in .claude/settings.json.
 Tests: retro-hook.test.py beside this file.
 """
 import json, os, re, secrets, subprocess, sys, tempfile
@@ -26,6 +27,8 @@ Read it with a failure of your own in place of aversion. Look at how you did thi
 NASA's Aviation Safety Reporting System asks for "what you believe really caused the problem, and what can be done to prevent a recurrence", and gives these topics: how the problem arose, how it was discovered, contributing factors, perceptions, judgments, decisions, actions or inactions. Discuss those that are relevant. As there, a report is not held against you, and a problem that did no harm is worth reporting: if you avoided it by luck, or by a step that nothing told you to take, the next agent may not.
 
 Tell what would change how the next piece of work is done, and what should change (an instruction, a skill, a brief, a habit) to prevent it. Leave out slips that would change nothing, and faults that nobody had reason to suspect. If nothing is left, then "There weren't any significant failure risks that I avoided, and I see no significant process failures" is a full answer, and the whole of it.
+
+If these changes contain new prose that other people will read, say who reviewed it with the humanized-prose-review skill and how the review ended. The summary line of its linter does not count as a review. If nobody reviewed it, say that, and tell your human partner.
 
 If a significant failure is present in you and your human partner has not heard of it, write the retrospective but do not commit: tell them and talk about it. Propose a change to an instruction or a skill; do not make it.
 

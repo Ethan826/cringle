@@ -41,8 +41,8 @@ wrapper is `~/.config/tarlatan/tl-cringle`.
      later. With the draft's types, it does not. Look for types that keep it exact and
      also accept a union of options. If there are none, Ethan decides.
    - Split `test/option.test.mjs` (337 lines) and `tools/gates.test.mjs` (524 lines),
-     and add a gate for the limit of 250 lines. Ethan has heard of
-     this plan, but [decisions](docs/decisions.md) has no approval of it.
+     and add a gate for the limit of 250 lines. Ethan approved
+     this in [decision 41](docs/decisions.md).
    - Allow the implementer to change `src/result-map.ts` and the tests of `Result`. Ask
      for a comment that explains the limit of decision 38, and for a test that each
      callback gets the same object that the result contains.

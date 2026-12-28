@@ -118,3 +118,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     starts. The coordinator tries `bun run check` in the sandbox before the next session.
     Before each push that includes code, a fresh agent reads the work, as the
     retrospective skill describes under "The second reader." "Yes."
+41. 2026-12-28. The hook also asks who reviewed new prose. The next task splits
+    `test/option.test.mjs` and `tools/gates.test.mjs` and adds a gate for the limit of
+    250 lines. "Yes."
