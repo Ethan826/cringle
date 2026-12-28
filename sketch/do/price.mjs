@@ -131,7 +131,8 @@ const throwing = handle(resale, () => {
 assert.throws(() => P.run(throwing(nested(resale('cup')))), /clause/)
 assert.deepEqual(events.splice(0), closed)
 
-// Cleanup can make a request, even after a stop.
+// A plain finally can make a request on a normal exit. After a stop the
+// request is refused, since answering it could resume the caller.
 const asking = (body) =>
   P.gen(function* () {
     try {
@@ -141,7 +142,15 @@ const asking = (body) =>
       events.push('after')
     }
   })
-expectCleanup(noting(unrelated(asking(O.none()))), ['None'], ['asked', 'after'])
+expectCleanup(pipe(asking(P.succeed(1)), unrelated, noting), done(1), [
+  'asked',
+  'after',
+])
+assert.throws(
+  () => P.run(pipe(asking(O.none()), unrelated, noting)),
+  /during cleanup/,
+)
+assert.deepEqual(events, [])
 
 // A stop during cleanup is reported, after the enclosing blocks close.
 const stopping = P.gen(function* () {

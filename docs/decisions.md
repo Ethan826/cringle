@@ -31,3 +31,5 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 12. 2026-12-27. The project needs more rigor. "We're sort of doing dev, sort
     of doing proofs, and sort of doing planning. I want to get some rigor
     into this now." The proposed [plan](plan.md) awaits approval.
+13. 2026-12-27. Ethan approved the [plan](plan.md) and its recommendations for
+    Q1 through Q9. "Yes."

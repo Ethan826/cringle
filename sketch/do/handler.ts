@@ -51,32 +51,63 @@ export const operation =
     return Object.assign(ask, { matches, leaves })
   }
 
-// Drives an iterator to its end and passes each signal to answer. If the
-// caller closes this generator early, or answer throws, it closes the inner
-// iterator too. Cleanup may make requests, so closing uses the same loop.
+type Clause<S, S2> = {
+  /** Answers a signal, or returns undefined to pass it on. */
+  readonly answer: (signal: S) => Generator<S2, void, unknown> | undefined
+  readonly forward: (signal: S) => Generator<S2, void, unknown>
+}
+
+// Drives an iterator to its end. If the caller closes this generator early,
+// or a clause throws, the inner iterator closes too.
 function* drive<S, A, S2>(
   iterator: Generator<S, A, unknown>,
-  start: () => IteratorResult<S, A>,
-  answer: (signal: S) => Generator<S2, void, unknown>,
+  clause: Clause<S, S2>,
 ): Generator<S2, A, unknown> {
-  let step = start()
   let finished = false
   try {
+    let step = iterator.next()
     while (!step.done) {
-      yield* answer(step.value)
+      yield* clause.answer(step.value) ?? clause.forward(step.value)
       step = iterator.next()
     }
     finished = true
     return step.value
   } finally {
-    if (!finished) yield* drive(iterator, () => stop(iterator), answer)
+    if (!finished) yield* close(iterator, clause)
   }
 }
 
-// The value of a closed block is discarded, so undefined never reaches a caller.
-const stop = <S, A>(
-  iterator: Generator<S, A | undefined, unknown>,
-): IteratorResult<S, A | undefined> => iterator.return(undefined)
+// Calling next on a closing generator can resume the caller of yield*, which
+// would run code after a stop. Only the runner knows when that is safe, and it
+// says so by resuming a signal passed on to it, as it does inside ensuring.
+// Until then refuse each request and keep closing.
+function* close<S, S2>(
+  iterator: Generator<S, unknown, unknown>,
+  clause: Clause<S, S2>,
+  refusedBefore = false,
+): Generator<S2, void, unknown> {
+  let resumed = false
+  let refused = refusedBefore
+  let finished = false
+  try {
+    let step = iterator.return(undefined)
+    while (!step.done) {
+      const answer = clause.answer(step.value)
+      if (answer && !resumed) {
+        refused = true
+        step = iterator.return(undefined)
+        continue
+      }
+      yield* answer ?? clause.forward(step.value)
+      resumed = true
+      step = iterator.next()
+    }
+    finished = true
+  } finally {
+    if (!finished) yield* close(iterator, clause, refused)
+  }
+  if (refused) throw Error('Unexpected request during cleanup')
+}
 
 /**
  * Answers one operation. Requests and stops of the clause go to the caller,
@@ -91,10 +122,16 @@ export const handle =
     source: Program<A, S>,
   ): Program<A, Exclude<S, Request<K, In, Out>> | S2> =>
     gen(function* () {
-      const iterator = source[Symbol.iterator]()
-      return yield* drive(iterator, () => iterator.next(), function* (signal) {
+      function* reply(request: Request<K, In, Out>) {
+        request.resume(yield* clause(request.input))
+      }
+      function* forward(signal: S) {
         if (operation.leaves(signal)) yield signal
-        else if (operation.matches(signal))
-          signal.resume(yield* clause(signal.input))
+      }
+      type Rest = Exclude<S, Request<K, In, Out>> | S2
+      return yield* drive<S, A, Rest>(source[Symbol.iterator](), {
+        answer: (signal) =>
+          operation.matches(signal) ? reply(signal) : undefined,
+        forward,
       })
     })

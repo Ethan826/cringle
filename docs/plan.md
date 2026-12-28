@@ -1,6 +1,7 @@
 # Plan
 
-**Proposed on 2026-12-27. Ethan has not approved it.**
+**Approved by Ethan on 2026-12-27**, with every recommendation below.
+We are in stage 1.
 
 Open research stops here. What remains is one design, written by answering
 the nine questions below. After that, we build in small slices.
@@ -66,6 +67,6 @@ has the steps.
 
 ## Next
 
-1. Fix F1 in the sketch, with a test that fails first.
-2. Ethan answers Q1 through Q9. One reply can cover them all.
-3. Write `docs/design.md` from the answers.
+1. Done: fix F1 in the sketch, with a test that failed first.
+2. Done: Ethan answered Q1 through Q9.
+3. Ethan reviews the design.

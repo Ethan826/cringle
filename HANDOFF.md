@@ -1,7 +1,7 @@
 # Cringle handoff, 2026-12-27
 
-Read the [findings](docs/findings.md) and the proposed [plan](docs/plan.md)
-first. F1 is an open defect: a stopped program can keep running.
+Read the approved [plan](docs/plan.md) first, then the
+[findings](docs/findings.md). The plan says which stage we are in.
 
 Current starting point. Read the [vision](VISION.md), which Ethan updated on
 2026-12-27. Its three price handlers now work in TypeScript, and `finally`

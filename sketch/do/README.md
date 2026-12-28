@@ -89,8 +89,9 @@ keys. Removing such a key from the type would remove other operations too.
 
 [price.mjs](price.mjs) checks results, requests and cleanup. A stopped
 program closes its blocks from the inside out, with other handlers in
-between. A request made in a plain `finally` can restart the caller after a
-stop. See [finding F1](../../docs/findings.md). If a clause throws, the blocks close and
+between. A request in a plain `finally` works on a normal exit. After a stop
+the handler refuses it, and `P.run` throws. See findings
+[F1 and F8](../../docs/findings.md). If a clause throws, the blocks close and
 the exception escapes. The block that made the request cannot catch it.
 
 On 2026-12-27, with Node 26.6.0 on an Apple M2 Pro and the default stack:

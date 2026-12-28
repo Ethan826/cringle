@@ -7,7 +7,11 @@ fixes it or Ethan decides against a fix.
 
 Observed on Bun 1.5.0 and Node 26.6.0, with the same results on both.
 
-### F1. A stopped program can keep running. Open, fix first.
+### F1. A stopped program can keep running. Fixed.
+
+A handler now refuses a request made in a plain `finally` during early exit
+and reports an error. [closing.mjs](../sketch/do/closing.mjs) checks it on
+both runtimes. This is what the review observed before the fix:
 
 A helper stops, and its plain `finally` makes a request. If a handler answers
 that request without waiting, the code after the helper runs.
@@ -51,3 +55,18 @@ no code followed the helper.
 O1 through O6 say how results combine. F1 returns the right result and runs
 the wrong code. We need a law about the order of events: after a stop, a
 defect or a cancellation, no code of the body runs except its cleanup.
+
+### F8. A plain `finally` that throws can restart its caller. Limit of JavaScript.
+
+A helper stops and its plain `finally` throws. If a `catch` in the caller
+handles that exception, the code after the `catch` runs. JavaScript resumes
+the caller itself, so no runner can prevent it. The run still returns the
+stop and does not mention the exception. Cleanup in `A.ensuring` does not have
+this problem.
+
+### F9. `pipe` ignores extra steps in JavaScript
+
+The sketch's `pipe` takes at most three steps. The compiler rejects a fourth.
+In a `.mjs` file nothing does, and the extra step is dropped without an error.
+This hid a missing handler in a test. The `pipe` in `src` must refuse or
+support any number of steps.

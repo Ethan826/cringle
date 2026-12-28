@@ -7,3 +7,4 @@ await import('./async.mjs')
 await import('./cancellation.mjs')
 await import('./scopes.mjs')
 await import('./properties.mjs')
+import './closing.mjs'
