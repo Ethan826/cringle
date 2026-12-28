@@ -15,7 +15,7 @@ Stage 1 is over, and the [design](docs/design.md) and the
 statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read it.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
-  the design, except for [F35, F36 and F38](docs/findings.md).
+  the design, except for [F35, F36, F38 and F40](docs/findings.md).
 - [src/option.ts](src/option.ts) is the first library file. It has eight functions
   and neither `yield*` nor instances. Its [task](docs/tasks/2026-12-28-option.md)
   has the record of the session.
@@ -29,32 +29,33 @@ statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read
 
 ## Resume here
 
-Local `main` is ahead of GitHub, and `git status` says by how much. The commit that has
-this text also has decision 50, the changes to the design, F38 and the link `lean-toolchain`
+Local `main` is ahead of GitHub, and `git status` says by how much. Commit
+`0dfcb01` has decision 50, the changes to the design, F38 and the link `lean-toolchain`
 ([decision 51](docs/decisions.md)). The drafts of the two tasks in `docs/tasks` stay out of Git.
 
-Two agents were finishing drafts when the session stopped. Their reports may never arrive.
-The files count. Copies from the reset are in `~/Desktop/projects/cringle-runs/wave2`. If the
-scratch folder still exists and is newer, use that one.
+Both drafts are finished, and the coordinator repeated their main checks. All paths here are
+below `~/Desktop/projects/cringle-runs/wave2`.
 
-| Draft | Scratch folder, below `/private/tmp/claude-501/s/904838804831/scratchpad` | State at the reset, run by the coordinator |
+| Draft | Folder | State |
 | --- | --- | --- |
-| Types of `Option` and `Result`, with the check of the argument count | `wave2/types` | `tsc -p src` passes, and 232 tests pass on Bun. Gates, format, mutants and the 191 attack programs were not run by the coordinator. |
-| Lean model and claims after [decision 50](docs/decisions.md) | `wave1/model/research/laws/tracked` | `build.sh` passes. The new `ClaimsOfExits.lean` is there. The searches and mutants were not repeated since. |
+| Lean model and claims after [decision 50](docs/decisions.md) | `model-final`, with `report.md` | The build passes, four searches find no faults, and all 31 planted defects are rejected. Nothing is proved except that the old wording of C3 is false. |
+| Types of `Option` and `Result` with two call styles | `types`, with `types-report.md` | Replaced by decision 54. Its overloads for unions and its tests are still useful. |
+| Trial with one call style, and a tagged error | `unary`, with `README.txt` | A trial. It has no TSDoc, and nobody has converted the old tests. |
+
+[F39 and F40](docs/findings.md) are new. F39 is fixed in the prototype and in
+rule 1. The Lean model still allows it, so C1b and C3 can be stricter. The statements need repair first (step 2).
 
 Ethan approved each step here, except where it says to ask.
 
-1. **Finish both drafts.** Compare them with what the agents were asked. For the model, that
-   is decision 50, and a mutant for each new statement. For the types: every extra argument is
-   refused by the types or throws a clear error at once, every file has at most 250 lines,
-   and the attack programs run before and after.
-2. **Run the second wave,** with fresh agents. One breaks the Lean statements, above all
-   `remember` in `Machine.lean`, which was fitted to the prototype, and the flag `restarted`.
+1. **Done: finish both drafts.**
+2. **Run the second wave,** with fresh agents. The first
+   has attacked the Lean statements. C1b and C3 are false as written, and C1a, C2a, C2b, C4 and
+   C5 are too weak. Its report and files are in `cringle-runs/wave2/attack-lean`.
    One attacks the types. One looks for false statements in the finished task page, which
    the coordinator writes first. The estimate for Ethan was 500,000 to 800,000 tokens or a
    little more. The two drafts have used part of that.
 3. **Bring the Lean statements to Ethan.** Prove nothing before Ethan approves them.
-4. **Fix F35, F36 and F38 in the prototype,** each with a test that fails first. Add
+4. **Fix F35, F36, F38 and F40 in the prototype,** each with a test that fails first. Add
    `ensuring`, `scoped` and a recovery inside a `finally` to the search
    ([decision 46](docs/decisions.md)). In the trial on Effection, the cure for a lost error was to
    let it leave by itself, without the last marker.
@@ -114,6 +115,10 @@ are in `~/Desktop/projects/cringle-runs/wave1`.
    - The session may change how the functions read their arguments, so that
      `reduce(O.map, start)` is refused or fails with a clear error. The new types of `Result`
      ship only together with that ([decision 49](docs/decisions.md)).
+   - [Decisions 52 to 56](docs/decisions.md) change this task. Every function with a callback
+     has one call style, and this replaces the direct forms in `wave2/types` and its check of
+     the argument count. Start from the trial in `cringle-runs/wave2/unary`, whose README has the
+     numbers, and from `cringle-runs/wave2/type-variants` for the small fixes.
    - Allow the implementer to change `src/result-map.ts` and the tests of `Result`. Ask
      for a comment that explains the limit of decision 38, and for a test that each
      callback gets the same object that the result contains.
@@ -125,7 +130,13 @@ are in `~/Desktop/projects/cringle-runs/wave1`.
 
 ## Waiting for Ethan
 
-Ethan has no open question here.
+1. May the coordinator have the Lean statements repaired, before anyone proves them?
+2. What is the exit when plain code throws the abort reason, with no block around it?
+   Point 4 of [decision 50](docs/decisions.md) can be read both ways.
+3. May rule 1 name the case in [F41](docs/findings.md)?
+
+`pipe` takes at most nine steps ([decision 58](docs/decisions.md)). The trial is in
+`cringle-runs/wave2/pipe`.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

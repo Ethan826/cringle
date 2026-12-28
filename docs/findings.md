@@ -54,6 +54,37 @@ runs a recovery around an `ensuring` whose cleanup throws `second`. The exit lis
 before `first`. The draft of the formal model found this, and the coordinator ran it again on
 Node.
 
+### F39. Rule 1 said too little about what goes on after a close. Fixed.
+
+Rule 1 of the design said that an error from a plain `finally` is caught by a `catch` in the
+same generator, and that only that generator goes on. Both were false. The agent that wrote the
+formal model found two cases, and the coordinator ran both on Node and Bun.
+
+- The `catch` can be in a generator that called it. In the test it was two callers up. That
+  generator went on, and the ones between and above it stayed closed.
+- A handler's clause waits for a step when the run is canceled, and its `finally` throws. The
+  program that asked can catch that error. Then it goes on, and so does its caller, up to
+  the handler.
+
+The first is a limit of JavaScript, and rule 1 now describes it. In the second,
+the error reached the program through our own code. The clause of a handler now runs under
+`drive`, which closes it. Its error is listed as a cleanup error, and the program that asked
+stays closed. A test in [adversarial.mjs](../sketch/tracked/adversarial.mjs) covers a
+cancellation and a stop.
+
+### F41. Rule 1 still leaves out one case. Open.
+
+An exception is passing through a plain `finally`. The code in that `finally` stops, and a
+second `finally` inside it leaves by `break`. The first `finally` then reaches its end, so the
+exception goes on, and a `catch` in a calling generator takes it. That caller goes on. Rule 1 names
+only an error that the closing `finally` throws. The agent that attacked the formal statements
+found this, and the coordinator ran it again on Node and Bun. It is a limit of JavaScript.
+
+### F40. The abort reason on its way out ends as a defect. Defect, open.
+
+A block throws the abort reason itself, and the abort arrives during its cleanup. Point 4 of
+[decision 50](decisions.md) says that the exit is `Cancelled`. The prototype gives `Defect`.
+
 ## 2026-12-28, review of the fifth design draft
 
 Ethan sent this review of commit `9f59915`. It recommends approval with two

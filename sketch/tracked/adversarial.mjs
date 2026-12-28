@@ -1,5 +1,5 @@
 // Counterexamples from three reviews of the design. Each one broke the prototype
-// on 2026-12-27. See findings F10 to F32 in docs/findings.md.
+// on 2026-12-27. See findings F10 to F32 and F39 in docs/findings.md.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fail } from "../do/result.ts";
@@ -12,7 +12,14 @@ import {
   sync,
   tryPromise,
 } from "./effects.ts";
-import { cancelled, defect, done, isCleanupFailed, isDefect } from "./exit.ts";
+import {
+  cancelled,
+  cleanupFailed,
+  defect,
+  done,
+  isCleanupFailed,
+  isDefect,
+} from "./exit.ts";
 import { ensuring } from "./exits.ts";
 import { handle, operation } from "./handler.ts";
 import { gen, succeed } from "./program.ts";
@@ -322,4 +329,52 @@ test("Rule 11: 500 wrappers of mixed kinds", async () => {
     );
     assert.deepEqual(await runPromiseExit(nested), expected);
   }
+});
+
+const ask = operation()("question");
+
+// The clause of a handler runs `after` and throws in a plain finally. The
+// program that asked would catch that error and go on.
+const clauseThrows = async after => {
+  const log = journal();
+  const controller = new AbortController();
+  const clause = gen(function* () {
+    try {
+      yield* after(controller);
+    } finally {
+      throw boom;
+    }
+  });
+  const asker = gen(function* () {
+    try {
+      yield* ask(0);
+    } catch {
+      log.note("caught");
+    } finally {
+      log.note("cleanup");
+    }
+    log.note("goes on");
+  });
+  const program = handle(ask, () => clause)(asker);
+  const exit = await runPromiseExit(program, controller.signal);
+  return { events: log.events, exit };
+};
+
+test("F39: a clause that throws while it closes leaves the asker closed", async () => {
+  const withError = primary => cleanupFailed(primary, [boom]);
+  for (const [after, primary] of [
+    [({ abort }) => promise(async () => abort("why")), cancelled("why")],
+    [() => stop, stop],
+  ])
+    assert.deepEqual(
+      await clauseThrows(controller =>
+        after({ abort: reason => controller.abort(reason) }),
+      ),
+      { events: ["cleanup"], exit: withError(primary) },
+    );
+  // Control. In an ordinary run, the asker catches the error and goes on.
+  assert.deepEqual(await clauseThrows(() => promise(async () => 1)), {
+    events: ["caught", "cleanup", "goes on"],
+    exit: done(undefined),
+  });
 });

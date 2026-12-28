@@ -174,3 +174,36 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     recommended as to all."
 51. 2026-12-28. The coordinator may commit the open pages and the link `lean-toolchain`
     locally, after a full `bun run verify`. "Yes."
+52. 2026-12-28. Each function of `Option` and `Result` that has two call styles checks its
+    subject. A subject that is neither case of its type throws a `TypeError`. The types
+    refuse such a call already, unless something like `any` hides it. This goes into the
+    draft of task 2. "Yes, though can we also catch that at the type level?"
+53. 2026-12-28. Task 2 also gets three small fixes. The value and error types are read from
+    the fields of a value, so that a hand-written tagged object gets no false type. The
+    type names that a user needs for a helper of their own are exported. `none` takes a
+    type argument. "1 yes".
+54. 2026-12-28. Functions with a callback have one call style: they take the callback alone
+    and return a function that takes the subject. The direct style, such as
+    `O.map(option, change)`, goes away. "I prefer unary-only curried functions." This
+    replaces the two call styles of decisions 29 and 33. The check of the subject in
+    decision 52 stays.
+55. 2026-12-28. Two error classes with the same shape become one inside a `Result`, so each
+    needs its own `_tag`. The documentation says so prominently. The prior art for a
+    helper is Effect's tagged error. "Use Effect's tagged error as prior art."
+56. 2026-12-28. `as any` is allowed only in a very small scope, where nothing else works,
+    and with a proof by logic or by tests that it is sound. "In extremely limited scopes,
+    if there is ABSOLUTELY NO WAY AROUND IT, we can use `as any` if we also prove
+    soundness through logic or tests."
+57. 2026-12-28. Seven points. (1) `fail` and `mapError` make lists that fit `string[]`, and
+    give up `readonly`. (2) The library ships `TaggedError`, in a small task after task 2.
+    (3) Task 2 ships `pipe`, as a function. The coordinator compares the types and the
+    implementations of Effect and fp-ts, and takes the most efficient one with the best
+    types. (4) `map` and the similar functions throw if their callback is not a function.
+    (5) The coordinator tries to stop a program from going on after a handler's clause throws
+    during a cancellation (F39), with a test that fails first. (6) Rule 1 of the design says
+    that a `catch` in a calling generator can take the error of a closing `finally`.
+    (7) Rule 2 says to put `ensuring` around the block, and not in a `finally`. "Yes to all."
+58. 2026-12-28. `pipe` takes at most nine steps. The README of the prototype names every open
+    difference from the design, and `AGENTS.md` asks for a search of all pages when a rule or a
+    finding changes. The coordinator may commit these pages and the fix of F39 locally, after
+    a full verify. "Yes to all."

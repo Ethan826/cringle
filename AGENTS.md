@@ -20,6 +20,9 @@ Run `bun run verify` before each commit. It needs Node 26, Bun, Python 3
 and the Lean version in `research/laws/lean-toolchain`. The tinyeffect
 study has its own install and runs by hand. Its README has the commands.
 
+When a commit changes a rule or a finding, search every page for its number, such
+as "rule 1" or F39, and read each match before you run `verify`.
+
 ## State
 
 Ethan approved the [design](docs/design.md) on 2026-12-28. `src` has `Option` and `Result` so far,

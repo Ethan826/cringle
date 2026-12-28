@@ -4,8 +4,8 @@
 from its [review](findings.md#2026-12-28-review-of-the-fifth-design-draft), to
 rules 7 and 10. Ethan approved
 more changes on the same day, in [decisions 46 and 50](decisions.md). The code in
-[sketch/tracked](../sketch/tracked/README.md) follows the rules below, except for F35, F36 and
-the order of errors ([findings](findings.md)). Its tests run on Bun and Node.
+[sketch/tracked](../sketch/tracked/README.md) follows the rules below, except for F35, F36,
+F38 and F40 ([findings](findings.md)). Its tests run on Bun and Node.
 
 ## The main idea
 
@@ -122,9 +122,10 @@ and the cleanup errors in the order in which they were thrown.
    the whole run exits, or is canceled, nothing continues. Cleanup runs from the inside
    out, one at a time. There is one exception, which no runner can prevent. JavaScript
    resumes a generator while it closes if a plain `finally` in it leaves by `break` or
-   `continue`, or if it throws and a `catch` in the same generator handles the error
-   ([F8, F37](findings.md)). Only that generator goes on. Its callers stay closed. A
-   lint rule will forbid jumps out of a `finally`.
+   `continue`, or if it throws and a `catch` handles the error
+   ([F8, F37, F39](findings.md)). The `catch` may be in it, or in a generator that called it,
+   with no wrapper of the library between them. Only the generator with that jump or
+   `catch` goes on. A lint rule will forbid jumps out of a `finally`.
 2. **Cleanup that makes requests goes in `ensuring`.** What a plain `finally`
    may do depends on how it was entered.
    - The block returned, or an exception is passing through it. JavaScript runs
@@ -135,7 +136,7 @@ and the cleanup errors in the order in which they were thrown.
    - The program is being closed, after a stop or a cancellation. Requests are
      refused and reported. An `ensuring`, a `scoped` or a recovery may run there, but the
      `finally` ends after the first one, and the exit lists an error that says so
-     ([F36](findings.md)). Put all of the cleanup into one `ensuring`.
+     ([F36](findings.md)). So put `ensuring` around the block, and not in a `finally`.
 
    `ensuring` may make requests in every case and loses no error.
 3. **Cleanup lists no stops.** The compiler rejects cleanup whose own type lists
