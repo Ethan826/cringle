@@ -1,0 +1,80 @@
+# The slow part of the exhaustive search, which `bun run verify` also runs.
+# It leaves out `bun run check` and the Lean proofs. Those run on Ethan's Mac.
+name: Search
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    strategy:
+      fail-fast: false
+      # Other projects share the account's limit of 20 jobs.
+      max-parallel: 4
+      matrix:
+        # tools/search-parts.mjs says what each part runs. The job `whole`
+        # fails if this list and that one differ.
+        part:
+          - wide
+          - deep
+          - closing-0
+          - closing-1
+          - closing-2
+          - closing-3
+          - random-bun
+          - random-node
+    runs-on: ubuntu-24.04
+    # Only an alarm for a run that hangs.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.6.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Search
+        shell: bash # with pipefail, so that tee does not hide a failure
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          mkdir "$RUNNER_TEMP/report"
+          bun tools/search-parts.mjs run "$PART" \
+            | tee "$RUNNER_TEMP/report/$PART.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: search-${{ matrix.part }}
+          path: ${{ runner.temp }}/report
+          if-no-files-found: error
+  whole:
+    needs: part
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require every part to succeed
+        env:
+          RESULT: ${{ needs.part.result }}
+        run: test "$RESULT" = success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: search-*
+          path: ${{ runner.temp }}/reports
+          merge-multiple: true
+      - name: Check that the parts are the whole search
+        run: bun tools/search-parts.mjs join "$RUNNER_TEMP/reports"

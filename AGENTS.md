@@ -26,6 +26,10 @@ as "rule 1" or F39, and read each match before you run `verify`.
 When you fix a defect, run the new test and read why it fails. Apply the fix in
 a later command.
 
+Before a timing comparison, run each case once and measure the planted slowdown on its own.
+
+Before asking to commit a workflow, run each `run:` step locally, and list those that did not run.
+
 When a change makes a check accept more, say so in the request to Ethan: how many
 runs it silences, one example, and the reason.
 

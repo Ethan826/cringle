@@ -250,3 +250,14 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     the rest in `ensuring` or `scoped`. The planned lint rule forbids `yield*`, `throw`,
     `return`, `break` and `continue` in a `finally` of a program. "Agree to all except let's
     reset sooner."
+68. 2026-12-28. Performance is measured in GitHub Actions, and not on the Mac. "Also the
+    'measure on a quiet machine' stuff should all get pushed to GitHub CI." The coordinator
+    proposed two workflows: timings that are started by hand, with the old and the new version in
+    one job, and the slow searches on each push. A push of a workflow still needs an OK.
+69. 2026-12-28. The CI work of decision 68 becomes one local commit. The prose review and a second
+    reader come before the push, which still needs Ethan's OK. `AGENTS.md` gets a line about timing
+    comparisons: run each case once, and measure the planted slowdown on its own. "Approved."
+70. 2026-12-28. The commit of decision 69 also has wording fixes from the prose review, and one of
+    them is in rule 9 of the design. `main` is pushed after it. The rules about CI branches stay
+    off, and `actionlint` waits. `AGENTS.md` gets a line about running the steps of a workflow
+    locally. "Approved."

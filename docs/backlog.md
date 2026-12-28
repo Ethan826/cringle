@@ -77,7 +77,10 @@ and from the Hodos plan of 2026-12-21.
 | Findings after the first gate review that are all minor | Overrule them and record them here |
 | More rounds than the limit | Ask first |
 
-The rules about CI branches do not apply, since Cringle has no CI.
+The rules about CI branches did not apply while Cringle had no CI. Since
+[decision 68](decisions.md) it has two workflows, for the slow search and for timings. The
+rules still do not apply, because work is ready when `bun run verify` passes on the Mac
+([decision 70](decisions.md)).
 
 ## Gaps in the gates and tests
 
@@ -90,6 +93,11 @@ call style, covers the first two below.
 | No comment in `src/result-map.ts` explains the limit of [decision 38](decisions.md). | Add one. |
 | The gate for 250 lines skips `sketch`. Four files there are over the limit: `tracked/tracked.mjs`, `tracked/adversarial.mjs`, `do/scopes.mjs` and `do/async.ts`. | Ethan allowed this for a time only ([decision 49](decisions.md)). When a part of the sketch moves to `src`, split its tests or delete them. When programs are in `src`, the gate covers `sketch` or `sketch` is gone. |
 | `tools/gates.test.mjs` cannot see that a test file of a gate has lost some tests or is empty. | Pin the number of tests, or their names. |
+| The slow search in GitHub Actions compares numbers of programs. If one program replaces another, the count stays the same. | Compare a hash of the programs, if that ever matters. |
+| Nobody knows how small a slowdown the timings can show on a runner. The one trial was on a busy Mac with six rounds. It showed a planted slowdown of 1.9 times, and did not show most of those near 1.3 times. | Run the workflow once with the same code twice, and once with a planted slowdown. |
+| No linter reads the workflows. `actionlint` is not installed. A test compares the parts of `search.yml` with the list, and nothing else checks the files before a push. | Look at the first run on GitHub, and then decide whether to add `actionlint` ([decision 70](decisions.md)). |
+| The second reader of the CI work ran `git commit` in a temporary repository, and the hook for retrospectives refused it. The hook should leave other repositories alone. | Reproduce it, and then fix `tools/retro-hook.py`. |
+| One run of stacked `ensuring` or `scoped` blocks takes time that grows with the square of the depth. On Bun, 4,000 `ensuring` blocks took 2.8 seconds on the busy Mac. | Decide whether rule 11 needs a limit on time as well as on depth. |
 | An unreadable file stops a gate before it prints what it found so far. The gate still exits 1. | Decide whether that matters. |
 | Nobody has run the tests of `tools/retro-hook.py` in tarlatan's sandbox. `bun run check` runs these tests. They create Git repositories in a temporary folder, which the sandbox may refuse. | Try `bun run check` there before the next session. Ethan approved this trial. |
 

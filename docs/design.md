@@ -132,8 +132,8 @@ and the cleanup errors in the order in which the library caught them.
    the jump or the `catch` goes on. The lint rule in rule 2 prevents most of these cases.
 2. **Cleanup that makes requests goes in `ensuring`.** In a plain `finally`, do only cleanup
    that finishes at once and does not throw. Put the rest in `ensuring` or `scoped`. A lint
-   rule will forbid `yield*`, `throw` and jumps in a `finally` of a program. This is what
-   happens without it, and it depends on how the `finally` was entered.
+   rule will forbid `yield*`, `throw` and jumps in a `finally` of a program. Without the
+   rule, the result depends on how the `finally` was entered.
    - The block returned, or an exception is passing through it. JavaScript runs
      the `finally` as ordinary code, before anyone knows whether a `catch` will
      handle the exception. It may make requests. If one of them throws, that
@@ -194,7 +194,7 @@ and the cleanup errors in the order in which the library caught them.
    })
    ```
 
-   The promise is one attempt for each resource, and a report of how it went. A
+   The library guarantees one attempt for each resource, and a report of how it went. A
    broken release can leave its resource open. Returning a resource from its own
    scope hands over a closed one, and the compiler does not catch that.
 8. **Once the runner sees a cancellation, the program never resumes.** Only its
@@ -219,8 +219,8 @@ and the cleanup errors in the order in which the library caught them.
    such an error. An error that is already on its way out when the abort arrives during
    cleanup also ends the run as the defect. If the program throws the abort reason itself,
    the exit is `Cancelled`. A cleanup error is listed beside `Cancelled`. If the program had already failed when the abort
-   arrived, the exit is the failure. If a recovery would have gone on after that failure, the
-   exit is `Cancelled`. Cleanup gets a signal
+   arrived, the exit is the failure. But if a recovery would have let
+   the program go on after that failure, the exit is `Cancelled`. Cleanup gets a signal
    that is not aborted.
 
    A program may throw anything, and reading it can run its code. If reading a

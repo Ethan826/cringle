@@ -1,0 +1,47 @@
+# Compares the speed and the depth of two versions. Both run in one
+# job, on one runner, and each runtime has a job of its own. Somebody
+# starts it. It reports, and does not fail when a version is slower.
+name: Timings
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: The older version, as a commit or a branch such as origin/main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [node, bun]
+    runs-on: ubuntu-24.04
+    # Only an alarm for a run that hangs.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.6.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Check out the older version beside this one
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          commit="$(git rev-parse --verify --end-of-options "$BASE^{commit}")"
+          git worktree add --detach "$RUNNER_TEMP/before" "$commit"
+          echo "Before: $commit. After: $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare
+        env:
+          RUNTIME: ${{ matrix.runtime }}
+        run: bun tools/timings/compare.mjs "$RUNTIME" "$RUNNER_TEMP/before" .

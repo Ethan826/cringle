@@ -36,6 +36,10 @@ bun run search        # part of bun run check
 bun run search:full   # part of bun run verify, a minute or two
 ```
 
+GitHub Actions also runs `search:full` on each push, in eight parts. A last job checks that the
+parts together ran as many programs as the table below says. The parts are listed in
+[tools/search-parts.mjs](../../../tools/search-parts.mjs).
+
 ## Bounds
 
 A leaf or a wrapper counts as one. What a handler does to answer is not counted.
@@ -47,7 +51,7 @@ Every program also has an outer scope and an outer handler.
 | deep: fewer kinds of node, up to size 6 | 33,390 | 268,308 |
 | closing: programs inside a plain `finally`, up to size 6 | 317,624 | 1,894,176 |
 | closing on Node, up to size 5 | 35,768 | 207,408 |
-| random: every kind of wide, sizes 6 to 15, a fixed seed | 90,000 | 878,272 |
+| random: every kind of node in wide, sizes 6 to 15, a fixed seed | 90,000 | 878,272 |
 | random on Node | 20,000 | 195,216 |
 
 The random ones are samples. The others are exhaustive.

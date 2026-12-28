@@ -29,8 +29,8 @@ try {
 The exit is `Failure("stop")` with no cleanup error. A `scoped` in the same place loses the
 error of its release too. Rules 2 and 5 of the [design](design.md) say that no such error is
 lost, so the prototype broke them. `ensuring` and `scoped`
-both use `guard`. `guard` sees that its own body succeeded, so it plans to throw
-`CleanupError` after its last marker. `close` calls `return` at that marker, and the
+both use `guard`. When the body of `guard` succeeds, `guard` throws
+`CleanupError` only after its last marker. `close` calls `return` at that marker, and the
 throw never happens. The searches missed this error because their programs have no `ensuring`
 or `scoped` inside a `finally`.
 
@@ -85,7 +85,7 @@ the error reached the program through our own code. The clause of a handler now 
 stays closed. A test in [adversarial.mjs](../sketch/tracked/adversarial.mjs) covers a
 cancellation and a stop.
 
-### F42. The replacement of a recovery could wake its caller. Fixed.
+### F42. The replacement of a recovery could let its caller go on. Fixed.
 
 This is F39 in a third place. `catchTag` ran the replacement program with a plain `yield*`. If
 the run was canceled while the replacement waited, and a plain `finally` in it threw, a `catch`

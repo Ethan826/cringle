@@ -7,7 +7,7 @@ sections and against the code.
 - Leijen is Daan Leijen, [Algebraic Effect Handlers with Resources and Deep
   Finalization](https://www.microsoft.com/en-us/research/publication/algebraic-effect-handlers-resources-deep-finalization),
   2018, section 8.
-- Voigt stands for Voigt, Schuster and Brachthäuser, [Dynamic Wind for Effect
+- Voigt is Voigt, Schuster and Brachthäuser, [Dynamic Wind for Effect
   Handlers](https://doi.org/10.1145/3763155), 2025, sections 2.6, 2.7, 3.3, 3.4.4 and 6.
 - OCaml is Sivaramakrishnan and others, [Retrofitting Effect Handlers onto
   OCaml](https://arxiv.org/abs/2104.00250), 2021, section 3.2 and related work.
@@ -23,7 +23,7 @@ out.
 | --- | --- | --- |
 | The clause of a handler calls `finalize`, which unwinds the program up to that handler. | `drive`, a recovery or the runner calls `close`, which calls `return` on the generator. | `finalize` has a target handler and a result. `close` has neither, and may go on with `next` or `throw`. |
 | A `finally` clause belongs to a handler, and does not run under it. | Cleanup belongs to `scoped`, `ensuring` or a plain `finally`. Releases run outside the body of their scope. | Our handlers have no cleanup of their own. |
-| If a `cancel` leaves a clause that has neither resumed nor finalized, a `protect` frame finalizes the program. This is deep finalization. A clause that returns a value finalizes nothing. | `drive` closes the program when it leaves, if the program is still live. | An exception in one of our handlers is thrown into the program, which may catch it and go on. If the handler is being closed, the exception is a cleanup error, and the program stays closed. |
+| If a `cancel` leaves a clause that has neither resumed nor finalized, a `protect` frame finalizes the program. This is deep finalization. A clause that returns a value finalizes nothing. | When `drive` leaves, it closes the program if the program is still live. | An exception in one of our handlers is thrown into the program, which may catch it and go on. If the handler is being closed, the exception is a cleanup error, and the program stays closed. |
 | `finalize` does nothing if its continuation has already been resumed. | `drive`, a recovery and the runner check `isLive` before they close. A close that is interrupted starts again, unless it had finished. | Leijen counts the uses of one continuation. `isLive` is about the whole generator, which may have been resumed for many requests. |
 
 Theorem 4 says that every `finally` clause runs, if each operation clause has the form
@@ -40,7 +40,7 @@ Section 8 has no counterpart for three parts of our protocol.
   report errors.
 - In the paper, a `finally` clause may start a second finalization. If the handler of the
   second one is under the handler of the first, the first finalization may end early. In
-  Cringle, the remaining cleanup of `ensuring` and `scoped` still runs. Beside another exit, each of its errors is listed, except in a case
+  Cringle, the remaining cleanup of `ensuring` and `scoped` still runs. Beside another exit, each error of that cleanup is listed, except in a case
   that the prototype got wrong at first ([F35](../docs/findings.md)). A throw in a plain
   `finally` can replace an earlier error, and a `catch` can handle the new one.
 - The paper has no cancellation by a caller outside the program.
@@ -50,7 +50,7 @@ Section 8 has no counterpart for three parts of our protocol.
 Voigt has a proved theorem about resources (3.6). For the theorem, the paper adds a table
 to its machine that says whether each resource is open. In every step, each resource whose finalizer is on the
 stack stays open, and every other one stays closed. Two choices of the paper fit our design. In
-that machine, the open and the new frame are one step, as in rule 7. The property is an
+that machine, the open and the new frame are one step, as in rule 7. What the theorem states is an
 invariant of single steps, so it also covers programs that never end.
 
 The theorem does not give us C2b.

@@ -29,27 +29,27 @@ statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read
 
 ## Resume here
 
-**State on 2026-12-28, before the third reset.** `git log` says whether the fix of F42 is
-committed. Nothing since `48b9571` is on GitHub. `R` stands for
+**State on 2026-12-28, at the third reset.** Every part of `verify` passed on `15cb523`. `git status` says what is not
+committed. The
+drafts in `docs/tasks` that Git does not know stay out. `R` stands for
 `~/Desktop/projects/cringle-runs`, and `S` for `/private/tmp/claude-501/s/107998356638/scratchpad`.
-
-The commit of that fix has `AGENTS.md`, `HANDOFF.md`, `docs/backlog.md`,
-`docs/decisions.md`, `docs/design.md`, `docs/evidence.md`, `docs/findings.md`,
-`research/finalizers.md`, `sketch/tracked/README.md`, `sketch/tracked/closing.mjs`,
-`sketch/tracked/recover.ts`, and in `sketch/tracked/search` the files `README.md`, `actual.mjs`,
-`invariants.mjs`, `invariants.test.mjs`, `oracle.mjs`, `programs.mjs` and `search.mjs`.
-The files in `docs/tasks` that Git does not know stay out.
 
 Do these in order.
 
-1. **Done: rules 1 and 2** ([decision 67](docs/decisions.md)).
-2. **If `git status` still shows the files above, run every part of `verify`, then commit.** Ethan has approved the commit. `closing 6` takes
-   minutes, so run it in four parts side by side: `search.mjs closing 6 5 0/4` up to `3/4`. The gates
-   have a limit of 5 seconds for each test, so look at `uptime` first.
-3. **Finish the review for the push.** Round 2 of the prose review is left, at most
-   135,000 tokens. `R/push-2026-12-28` has `extract.py`, which makes the draft, and `state.json`, the state of
-   the loop. Send one general and one targeted auditor. The second reader is done. Its one
-   standing failure is F42, and its programs are in `R/second-reader`. Then ask Ethan for the push.
+1. **Finish CI** ([decision 68](docs/decisions.md)). `git log origin/main` says whether the two
+   workflows are on GitHub. `search.yml` runs the slow searches on each push, in eight parts.
+   Somebody starts `timings.yml` and gives it an older commit, such as `48b9571`. GitHub offers
+   that only when the file is on `main`. The scripts are `tools/search-parts.mjs` and
+   `tools/timings`. After the push, start the timings three times: with the same code on both
+   sides, with `48b9571`, and with a planted slowdown on a branch. The branch is a push of its
+   own, so ask Ethan first.
+2. **To run `verify` on the Mac,** run its parts side by side, and `closing 6` in four parts:
+   `search.mjs closing 6 5 0/4` up to `3/4`. The gates have a limit of 5 seconds for each test,
+   so look at `uptime` first.
+3. **Push.** The reviews for it are done. The prose review stopped at its cap, so it did not end
+   clean: the strong findings are fixed, and most of the 70 weak ones are open. They are in
+   `R/push-2026-12-28`. Second readers read the fixes and the CI work. What they left is F42,
+   which is fixed, and rows in the [backlog](docs/backlog.md). Ask Ethan for the push.
 4. **The Lean statements.** An agent repairs them in `S/repair-lean`. Its report may never arrive, so
    compare the files with `R/wave2/attack-lean/report.md`. Read its `REPORT.md` there, if it exists. Copy the folder to `R` first. Since the agent started,
    F42 was fixed: the replacement of a recovery is a block too. Then a fresh agent attacks the
@@ -60,9 +60,10 @@ Do these in order.
 6. **The alpha on npm** after task 2 ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
 7. **The cost of generators in loops.** Hodos asked, with a script, now `R/push-2026-12-28/hodos-per-name.ts`.
    A new `function*` for each of 100,000 names cost about 200 ms, and one that is defined once
-   about 30. `fn` in `sketch/tracked/program.ts` may already avoid it. Measure on a quiet Mac, and
-   tell the session Hodos the result. `R/push-2026-12-28/cost.mjs` measures each block. Stacked `ensuring`
-   went from 2,480 to 1,581 on Node, and rule 11 asks for 500.
+   about 30. `fn` in `sketch/tracked/program.ts` may already avoid it. Measure in CI, and
+   tell the session Hodos the result. `R/push-2026-12-28/cost.mjs` measures each block. `tools/timings`
+   now measures depth: stacked `ensuring` went from 3,875 at `48b9571` to about 1,600 on Node, and
+   rule 11 asks for 500.
 8. **Draft the page with the layers** ([decision 47](docs/decisions.md)), with the rule that data
    types never import programs, and small modules ([decision 64](docs/decisions.md)).
 9. **After the session of task 2,** send the Skills session the proposal about work before a
