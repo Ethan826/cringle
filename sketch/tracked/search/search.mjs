@@ -11,7 +11,11 @@ import {
   randomPrograms,
 } from "./programs.mjs";
 
-const [, , name = "wide", limitText = "4", shownText = "5"] = process.argv;
+// A fourth argument such as 0/4 runs one part of four, so that parts can run
+// side by side. All four together run every program.
+const [, , name = "wide", limitText = "4", shownText = "5", part = "0/1"] =
+  process.argv;
+const [index, parts] = part.split("/").map(Number);
 const limit = Number(limitText);
 const shown = Number(shownText);
 const seed = 20261227;
@@ -51,7 +55,8 @@ const compare = async (program, abortAt, mode) => {
   if (problems.length || !same(got, want))
     failures.push({ program, abortAt, mode, want, got, problems });
 };
-for (const body of programsFor[name]()) {
+const mine = programsFor[name]().filter((_, n) => n % parts === index);
+for (const body of mine) {
   const program = numbered(closed(body));
   programs += 1;
   const { steps } = expected(program, 0);
@@ -61,7 +66,8 @@ for (const body of programsFor[name]()) {
         await compare(program, abortAt, mode);
 }
 const bounds = name === "random" ? `, seed ${seed}` : ` up to size ${limit}`;
-console.log(`${name}: ${programs} programs${bounds}, ${runs} runs`);
+const share = parts > 1 ? `, part ${part}` : "";
+console.log(`${name}: ${programs} programs${bounds}${share}, ${runs} runs`);
 console.log("reached:", JSON.stringify(seen));
 console.log(`${failures.length} disagreements or broken invariants`);
 

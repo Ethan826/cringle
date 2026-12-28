@@ -67,3 +67,30 @@ test("Two steps at once", async () => {
   const overlapping = move(events, at(events, "end"), at(events, "end", 1));
   assert.notDeepEqual(problemsIn({ ...real, events: overlapping }), []);
 });
+
+test("A throw in a closing finally excuses only what it can restart", async () => {
+  const failing = { type: "last", body: leaf("io"), last: leaf("raise") };
+  const caught = body => ({ type: "catch", body, next: leaf("ret") });
+  // JavaScript lets this catch go on, since no block of the library is between.
+  const legal = await run(caught(failing), 1);
+  assert.ok(at(legal.events, "catch") > at(legal.events, "raise"));
+  assert.deepEqual(problemsIn(legal), []);
+  // A block of the library keeps its caller closed. Each event here is what a
+  // library without that would record.
+  const { events } = legal;
+  const wake = events[at(events, "catch")];
+  for (const body of [
+    { type: "ensuring", body: failing, cleanup: leaf("ret") },
+    { type: "scoped", body: failing },
+    { type: "recover", body: failing, next: leaf("ret") },
+    { type: "recover", body: leaf("stop"), next: failing },
+    { type: "handle", clause: failing, body: leaf("ask") },
+  ]) {
+    const real = await run(caught(body), 1);
+    assert.deepEqual(problemsIn(real), [], body.type);
+    const after = at(real.events, "raise") + 1;
+    const woken = real.events.toSpliced(after, 0, wake);
+    const problems = problemsIn({ ...real, events: woken });
+    assert.match(problems[0] ?? "", /^catch/, body.type);
+  }
+});

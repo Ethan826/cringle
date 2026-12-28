@@ -20,16 +20,16 @@ fitted to Cringle on 2026-12-28.
    the search, with an oracle and with invariants that use neither the oracle
    nor the library. Agreement alone is not enough, as F19 showed.
 3. The library decides something, and a mistake could do harm before anything
-   stops it. It needs a proof. Harm means that an effect runs twice, runs when
+   stops that. The claim needs a proof. Harm means that an effect runs twice, runs when
    it should not or is skipped, a resource is not released, an error disappears,
    or the program or its caller gets a wrong value or exit.
 4. The claim borrows a published argument and changes its conditions. It needs a
    note that says why each condition still holds.
 5. No source supports the claim. Search first, and write down the date, the queries and
-   what they found. The claim then needs an adversarial review, a recorded fallback and
+   the results. The claim then needs an adversarial review, a recorded fallback and
    Ethan's approval.
-6. A sentence of the design says what cannot happen. It needs a program that tries to
-   break it, run on Node and Bun, before its commit.
+6. A sentence of the design says what cannot happen. Before that sentence is
+   committed, a program that tries to break it has to run on Node and Bun.
 
 ## Where each claim stands
 

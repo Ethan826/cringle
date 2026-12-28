@@ -3,7 +3,7 @@
 **Approved by Ethan on 2026-12-28.** This is the fifth draft with the two changes
 from its [review](findings.md#2026-12-28-review-of-the-fifth-design-draft), to
 rules 7 and 10. Ethan approved
-more changes on the same day, in [decisions 46, 50, 57, 59 and 60](decisions.md). The code in
+more changes on the same day, in [decisions 46, 50, 57, 59, 60 and 67](decisions.md). The code in
 [sketch/tracked](../sketch/tracked/README.md) follows the rules below. Its tests run on Bun and Node.
 
 ## The main idea
@@ -121,39 +121,47 @@ and the cleanup errors in the order in which the library caught them.
    the whole run exits, or is canceled, nothing continues. Cleanup runs from the inside
    out, one at a time. There is one exception, which no runner can prevent. JavaScript
    resumes a generator while it closes if a plain `finally` in it leaves by `break` or
-   `continue`, or if it throws and a `catch` handles the error
-   ([F8, F37, F39](findings.md)). The `catch` may be in it, or in a generator that called it,
-   with no wrapper of the library between them. The error may also be one that was already
-   passing through an outer `finally` when the program stopped, if a jump ends the close of
-   the inner one ([F41](findings.md)). Only the generator with that jump or `catch` goes on. A lint rule will forbid jumps out of a `finally`.
-2. **Cleanup that makes requests goes in `ensuring`.** What a plain `finally`
-   may do depends on how it was entered.
+   `continue`. It also does so if the plain `finally` throws and a `catch` handles the error
+   ([F8, F37, F39](findings.md)). That `catch` may be in the closing generator, or in a
+   generator that called it, with no block of the library between the two. The blocks are
+   `ensuring`, `scoped`, a handler and a recovery, with their clauses and replacements. `map`
+   and `flatMap` are not blocks. One more case
+   needs two nested `finally` blocks. An error is passing through the outer one when the
+   program stops there, and the inner one leaves by a jump. The outer one then ends, and a
+   `catch` can take the error ([F41](findings.md)). In every case, only the generator with
+   the jump or the `catch` goes on. The lint rule in rule 2 prevents most of these cases.
+2. **Cleanup that makes requests goes in `ensuring`.** In a plain `finally`, do only cleanup
+   that finishes at once and does not throw. Put the rest in `ensuring` or `scoped`. A lint
+   rule will forbid `yield*`, `throw` and jumps in a `finally` of a program. This is what
+   happens without it, and it depends on how the `finally` was entered.
    - The block returned, or an exception is passing through it. JavaScript runs
      the `finally` as ordinary code, before anyone knows whether a `catch` will
      handle the exception. It may make requests. If one of them throws, that
-     error replaces the first. If the `finally` leaves by `break`, `continue` or `return`, or if
-     the run is canceled there, the first is lost.
+     error replaces the exception. The exception is also lost if the `finally` leaves by
+     `break`, `continue` or `return`, or if the run is canceled there.
    - The program is being closed, after a stop or a cancellation. Requests are
      refused and reported. An `ensuring`, a `scoped` or a recovery may run there, but the
-     `finally` ends after the first one, and the exit lists an error that says so
+     `finally` ends after the first one, and the exit lists an error that says so. Only a
+     recovery that has nothing to recover does not end it
      ([F36](findings.md)). So put `ensuring` around the block, and not in a `finally`.
 
    `ensuring` may make requests in every case and loses no error.
 3. **Cleanup lists no stops.** The compiler rejects cleanup whose own type lists
    `None` or `Failure`. Cleanup may still ask for an operation, and the handler
-   added later may stop. The compiler cannot see that. It is then a cleanup
-   error at run time.
+   added later may stop. The compiler cannot see that. Such a stop is a
+   cleanup error at run time.
 4. **An error is thrown at the step that asked.** This holds for `sync`, for a
    rejected promise and for a handler that throws. A `catch` around the step
    sees it, through `scoped`, `ensuring` and handlers. Stops and cancellations
    do not reach a `catch`. Use `catchTag` for a stop.
-5. **A cleanup error is lost only if someone catches it.** There are two cases.
+5. **A cleanup error is lost only if someone catches it.** What happens to it depends on
+   the block.
    - The block had succeeded. `CleanupError` is thrown at the end of the block,
      with the block's value and the errors. The caller must not go on as if a
      failed commit had worked. A `catch` that handles it settles it, and the
      run can still end as `Done`.
-   - Another exit was on its way. The error joins the run's cleanup errors, in
-     the order in which the library catches them. While an exception passes a plain
+   - Another exit was on its way. The library adds the error to the run's
+     cleanup errors, in the order in which it catches them. While an exception passes a plain
      `finally`, the library has not caught it yet, so an error that arises there may be
      listed before it. Recovering from the other exit does not remove the error, so the
      run ends as `CleanupFailed`.
@@ -171,7 +179,7 @@ and the cleanup errors in the order in which the library caught them.
      asked for it.
    - Inside the step, as soon as the open succeeds, the scope takes over the
      release and gives it its place in the order. None of the program's code
-     runs between the open and this.
+     runs between the open and that moment.
    - When the scope ends, it runs each release once, newest first. If building
      or running a release throws, that is a cleanup error, and the others still
      run.
@@ -207,11 +215,10 @@ and the cleanup errors in the order in which the library caught them.
    release ends and the cleanup is finite.
 9. **An abort counts as cancellation** if the rejection is the abort reason, or
    an `AbortError` whose `cause` is that reason. After an abort, any other error
-   ends the run as the defect. No `catch` in the program sees either one. The
-   same holds for an error already on its way out when the abort arrives during
-   cleanup. That includes
-   the abort reason itself, if a block throws it: the exit is `Cancelled`. A cleanup error is
-   listed beside `Cancelled`. If the program had already failed when the abort
+   ends the run as the defect. No `catch` in the program sees the abort or
+   such an error. An error that is already on its way out when the abort arrives during
+   cleanup also ends the run as the defect. If the program throws the abort reason itself,
+   the exit is `Cancelled`. A cleanup error is listed beside `Cancelled`. If the program had already failed when the abort
    arrived, the exit is the failure. If a recovery would have gone on after that failure, the
    exit is `Cancelled`. Cleanup gets a signal
    that is not aborted.

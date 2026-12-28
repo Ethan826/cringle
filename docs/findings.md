@@ -16,7 +16,7 @@ plain `finally` of a closing program, `close` lists the block's error and the ea
 `ensuring` runs its block under `drive`, as a handler does. Tests in
 [closing.mjs](../sketch/tracked/closing.mjs) and a new [search](../sketch/tracked/search/README.md)
 cover F35, F36, F38 and F40. Before the fix, the search found 4,676 wrong runs in 130,368.
-What follows describes the code before it.
+The rest of this entry describes the code before the fix.
 
 ```ts
 try {
@@ -28,22 +28,22 @@ try {
 
 The exit is `Failure("stop")` with no cleanup error. A `scoped` in the same place loses the
 error of its release too. Rules 2 and 5 of the [design](design.md) say that no such error is
-lost, so the prototype breaks them. The design now names this exception. Both
-functions use `guard`. It sees that its own body succeeded, so it plans to throw
+lost, so the prototype broke them. `ensuring` and `scoped`
+both use `guard`. `guard` sees that its own body succeeded, so it plans to throw
 `CleanupError` after its last marker. `close` calls `return` at that marker, and the
-throw never happens. The searches missed it because their programs have no `ensuring`
+throw never happens. The searches missed this error because their programs have no `ensuring`
 or `scoped` inside a `finally`.
 
 An error is also lost if a plain `finally` throws while the program closes inside an
 `ensuring`: `ensuring(ok)(try { stop } finally { throw f })` exits as the failure, without
-`f`. Without the outer `ensuring`, the exit lists `f`. The likely cause is the same marker.
+`f`. Without the outer `ensuring`, the exit lists `f`. The cause is the last marker of `ensuring`, as above.
 
 ### F36. A plain `finally` ends early without a report. Fixed: the exit now says so.
 
 While a program closes, `finally { yield* ensuring(a)(ok); rest() }` runs `a` and then
 stops. `rest` never runs, and the exit does not say so. The same happens after a `scoped`
-or a recovery. `close` cannot use `next` after their last marker, because the helper
-could end there and resume its caller (P1).
+or a recovery. `close` cannot use `next` after the last marker of such a block, because
+the `finally` could end there and JavaScript would resume the caller (P1).
 
 ### F37. A jump out of `finally` resumes the program. Limit of JavaScript.
 
@@ -52,18 +52,19 @@ still the stop. `finally { continue }` starts the loop again. Each later stop or
 then refused and listed as a cleanup error, and an endless loop would never let the run
 end. The checking agent also ran a `for...of` whose iterator throws while the loop
 closes. A `catch` around the loop handles that error, and the program goes on. Like F8, no
-runner can prevent any of this. Rule 1 of the design now names these jumps beside the throw.
+runner can prevent any of this. Rule 1 of the design now lists
+these jumps.
 
 ### F38. Cleanup errors can come out of order. Fixed.
 
-The library now numbers each error when it catches it, and the exit lists them by number. Rule
-5 of the design now promises only that order. While an exception passes a plain `finally`, the library has not caught it yet.
-An error that arises in that `finally` can then be listed first, although it was thrown second.
+The library now numbers each error when it catches it, and the exit lists them by number.
+That is the order in rule 5 of the design. While an exception passes a plain `finally`, the
+library has not caught it yet. An error that arises in that `finally` can then be listed first, although it was thrown second.
 
 A scope opens A and then B, and stops. The release of B throws `first`. Then the release of A
 runs a recovery around an `ensuring` whose cleanup throws `second`. The exit lists `second`
-before `first`. The draft of the formal model found this, and the coordinator ran it again on
-Node.
+before `first`. An agent found this with the draft of the formal model, and the coordinator
+ran it again on Node.
 
 ### F39. Rule 1 said too little about what goes on after a close. Fixed.
 
@@ -71,17 +72,36 @@ Rule 1 of the design said that an error from a plain `finally` is caught by a `c
 same generator, and that only that generator goes on. Both were false. The agent that wrote the
 formal model found two cases, and the coordinator ran both on Node and Bun.
 
-- The `catch` can be in a generator that called it. In the test it was two callers up. That
-  generator went on, and the ones between and above it stayed closed.
+- The `catch` can be in a generator that called the closing one. In the test, the `catch`
+  was two callers up. The generator with the `catch` went on, and the generators between and
+  above stayed closed.
 - A handler's clause waits for a step when the run is canceled, and its `finally` throws. The
-  program that asked can catch that error. Then it goes on, and so does its caller, up to
-  the handler.
+  program that asked could catch that error. Then that program went on, and so did its
+  callers, up to the handler.
 
 The first is a limit of JavaScript, and rule 1 now describes it. In the second,
 the error reached the program through our own code. The clause of a handler now runs under
 `drive`, which closes it. Its error is listed as a cleanup error, and the program that asked
 stays closed. A test in [adversarial.mjs](../sketch/tracked/adversarial.mjs) covers a
 cancellation and a stop.
+
+### F42. The replacement of a recovery could wake its caller. Fixed.
+
+This is F39 in a third place. `catchTag` ran the replacement program with a plain `yield*`. If
+the run was canceled while the replacement waited, and a plain `finally` in it threw, a `catch`
+in the caller took the error and the caller went on. The replacement now runs under `drive`.
+A test in [closing.mjs](../sketch/tracked/closing.mjs) covers each kind of block.
+
+An independent reader found this. The coordinator had fixed the same mistake in handlers and
+in `ensuring` and had not looked for other places. The [search](../sketch/tracked/search/README.md)
+missed it for three reasons. The oracle had the same mistake, the invariants left out too many
+events after a throw, and the smallest program that shows it had size 7. All three are corrected,
+and the search now finds the defect at size 5.
+
+### F43. Two copies of the library can list errors out of order. Limit.
+
+Each copy of the library numbers errors by itself. If one run uses blocks from two installed
+copies, the numbers do not fit together, and the exit can list the errors in the wrong order.
 
 ### F41. Rule 1 left out one case. Fixed in the design.
 
@@ -94,8 +114,9 @@ found this, and the coordinator ran it again on Node and Bun. It is a limit of J
 ### F40. The abort reason on its way out ends as a defect. Fixed.
 
 A block throws the abort reason itself, and the abort arrives during its cleanup. Point 4 of
-[decision 50](decisions.md) says that the exit is `Cancelled`. The prototype gave `Defect`,
-and also where plain code throws the reason with no block around it ([decision 59](decisions.md)).
+[decision 50](decisions.md) says that the exit is `Cancelled`. The prototype gave `Defect`. It
+also gave `Defect` when plain code threw the reason with no block around it
+([decision 59](decisions.md)).
 
 ## 2026-12-28, review of the fifth design draft
 

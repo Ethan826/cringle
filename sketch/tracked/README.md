@@ -39,6 +39,6 @@ caller closes too.
 So cleanup sends a marker when it starts and when it ends. Whoever closes the
 program uses `next` between the two and `return` at the end. The last marker also says
 whether the block ended by itself. If it did while the program was closing, the rest of the
-`finally` around it cannot run, and the exit lists an error that says so. A handler that is
-itself being closed says that it has more to do, until its last marker. The
+`finally` around it cannot run, and the exit lists an error that says so. Each marker
+that a handler sends while somebody closes it says that more will follow, up to the last. The
 markers do not appear in a program's type.

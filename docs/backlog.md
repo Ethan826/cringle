@@ -41,6 +41,9 @@ holds what came before it, for reference.
 - Compare `all` with `validateAll` before choosing collection behavior.
   Use a lazy input to check when traversal stops. Keep error accumulation
   separate from the function-first `ap` we use for monadic sequencing.
+- Write the lint rule for a plain `finally` in a program ([decision 67](decisions.md)). It
+  forbids `yield*`, `throw`, `return`, `break` and `continue` there. It cannot see a plain
+  function that throws.
 - Later, consider schemas for decoding unknown input. Decide which
   conversions lose information before choosing round-trip laws.
 
@@ -78,16 +81,16 @@ The rules about CI branches do not apply, since Cringle has no CI.
 
 ## Gaps in the gates and tests
 
-The `Result` session closed the five gaps that the `Option` session left. The task about unions of options
-closes the first two below.
+The five gaps from the `Option` session were closed with `Result`. The next task, about one
+call style, covers the first two below.
 
 | Gap | Fix |
 | --- | --- |
-| The tests of `Result` do not check that a callback gets the same object that the result contains. | Pass an object to each callback and compare with `Object.is`, in both call styles. |
+| The tests of `Result` do not check that a callback gets the same object that the result contains. | Pass an object to each callback and compare with `Object.is`. |
 | No comment in `src/result-map.ts` explains the limit of [decision 38](decisions.md). | Add one. |
 | The gate for 250 lines skips `sketch`. Four files there are over the limit: `tracked/tracked.mjs`, `tracked/adversarial.mjs`, `do/scopes.mjs` and `do/async.ts`. | Ethan allowed this for a time only ([decision 49](decisions.md)). When a part of the sketch moves to `src`, split its tests or delete them. When programs are in `src`, the gate covers `sketch` or `sketch` is gone. |
 | `tools/gates.test.mjs` cannot see that a test file of a gate has lost some tests or is empty. | Pin the number of tests, or their names. |
-| An unreadable file stops a gate before it prints what it found so far. It still exits 1. | Decide whether that matters. |
+| An unreadable file stops a gate before it prints what it found so far. The gate still exits 1. | Decide whether that matters. |
 | Nobody has run the tests of `tools/retro-hook.py` in tarlatan's sandbox. `bun run check` runs these tests. They create Git repositories in a temporary folder, which the sandbox may refuse. | Try `bun run check` there before the next session. Ethan approved this trial. |
 
 ## Tarlatan enrollment

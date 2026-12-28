@@ -29,50 +29,49 @@ statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read
 
 ## Resume here
 
-Local `main` is ahead of GitHub, and `git status` says by how much. Commit
-`0dfcb01` has decision 50, the changes to the design, F38 and the link `lean-toolchain`
-([decision 51](docs/decisions.md)). The drafts of the two tasks in `docs/tasks` stay out of Git.
+**State on 2026-12-28, before the third reset.** `git log` says whether the fix of F42 is
+committed. Nothing since `48b9571` is on GitHub. `R` stands for
+`~/Desktop/projects/cringle-runs`, and `S` for `/private/tmp/claude-501/s/107998356638/scratchpad`.
 
-Both drafts are finished, and the coordinator repeated their main checks. All paths here are
-below `~/Desktop/projects/cringle-runs/wave2`.
+The commit of that fix has `AGENTS.md`, `HANDOFF.md`, `docs/backlog.md`,
+`docs/decisions.md`, `docs/design.md`, `docs/evidence.md`, `docs/findings.md`,
+`research/finalizers.md`, `sketch/tracked/README.md`, `sketch/tracked/closing.mjs`,
+`sketch/tracked/recover.ts`, and in `sketch/tracked/search` the files `README.md`, `actual.mjs`,
+`invariants.mjs`, `invariants.test.mjs`, `oracle.mjs`, `programs.mjs` and `search.mjs`.
+The files in `docs/tasks` that Git does not know stay out.
 
-| Draft | Folder | State |
-| --- | --- | --- |
-| Lean model and claims after [decision 50](docs/decisions.md) | `model-final`, with `report.md` | The build passes, four searches find no faults, and all 31 planted defects are rejected. Nothing is proved except that the old wording of C3 is false. |
-| Types of `Option` and `Result` with two call styles | `types`, with `types-report.md` | Replaced by decision 54. Its overloads for unions and its tests are still useful. |
-| Trial with one call style, and a tagged error | `unary`, with `README.txt` | A trial. It has no TSDoc, and nobody has converted the old tests. |
+Do these in order.
 
-F35, F36 and F38 to F41 are [fixed](docs/findings.md). An agent repairs the Lean statements in
-`/private/tmp/claude-501/s/107998356638/scratchpad/repair-lean`, and a fresh agent then attacks them
-([decision 59](docs/decisions.md)).
+1. **Done: rules 1 and 2** ([decision 67](docs/decisions.md)).
+2. **If `git status` still shows the files above, run every part of `verify`, then commit.** Ethan has approved the commit. `closing 6` takes
+   minutes, so run it in four parts side by side: `search.mjs closing 6 5 0/4` up to `3/4`. The gates
+   have a limit of 5 seconds for each test, so look at `uptime` first.
+3. **Finish the review for the push.** Round 2 of the prose review is left, at most
+   135,000 tokens. `R/push-2026-12-28` has `extract.py`, which makes the draft, and `state.json`, the state of
+   the loop. Send one general and one targeted auditor. The second reader is done. Its one
+   standing failure is F42, and its programs are in `R/second-reader`. Then ask Ethan for the push.
+4. **The Lean statements.** An agent repairs them in `S/repair-lean`. Its report may never arrive, so
+   compare the files with `R/wave2/attack-lean/report.md`. Read its `REPORT.md` there, if it exists. Copy the folder to `R` first. Since the agent started,
+   F42 was fixed: the replacement of a recovery is a block too. Then a fresh agent attacks the
+   result ([decision 59](docs/decisions.md)), and Ethan reads the statements. Prove nothing before.
+5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
+   the trial is in `R/task2`. A fresh agent attacks both. Run `bun run check` once in the
+   tarlatan sandbox (decision 40), and then open the session.
+6. **The alpha on npm** after task 2 ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
+7. **The cost of generators in loops.** Hodos asked, with a script, now `R/push-2026-12-28/hodos-per-name.ts`.
+   A new `function*` for each of 100,000 names cost about 200 ms, and one that is defined once
+   about 30. `fn` in `sketch/tracked/program.ts` may already avoid it. Measure on a quiet Mac, and
+   tell the session Hodos the result. `R/push-2026-12-28/cost.mjs` measures each block. Stacked `ensuring`
+   went from 2,480 to 1,581 on Node, and rule 11 asks for 500.
+8. **Draft the page with the layers** ([decision 47](docs/decisions.md)), with the rule that data
+   types never import programs, and small modules ([decision 64](docs/decisions.md)).
+9. **After the session of task 2,** send the Skills session the proposal about work before a
+   session. The first `Option` session had 9 findings in its first review and 3 corrections, for
+   $4.96. `Result` had 3 findings and 2 corrections, for $6.08. The first wave used about 1.2
+   million tokens, and the second about 1.2 million so far.
 
-Ethan approved each step here, except where it says to ask.
-
-1. **Done: finish both drafts.**
-2. **Run the second wave,** with fresh agents. The first
-   has attacked the Lean statements. C1b and C3 are false as written, and C1a, C2a, C2b, C4 and
-   C5 are too weak. Its report and files are in `cringle-runs/wave2/attack-lean`.
-   One attacks the types. One looks for false statements in the finished task page, which
-   the coordinator writes first. The estimate for Ethan was 500,000 to 800,000 tokens or a
-   little more. The two drafts have used part of that.
-3. **Bring the Lean statements to Ethan.** Prove nothing before Ethan approves them.
-4. **Done: fix F35, F36, F38 and F40 in the prototype,** and add the closing search.
-5. **Draft the page with the layers** of the decision-core architecture, as Hodos has it, with
-   a gate for imports ([decision 47](docs/decisions.md)). The closing protocol becomes a pure
-   function from a state and an event to a state and a command, so that it can be compared
-   with the Lean model. Ethan approves the page.
-6. **Run `bun run check` once in the tarlatan sandbox** (decision 40), then open the session for
-   task 2 below.
-7. **Before the next push:** one prose review of the new text, and a second reader for the code.
-   Ask Ethan for the push.
-8. **After the session of task 2,** send the Skills session a proposal about work before a
-   session, with the numbers, whichever way they come out. The first `Option` session had 9
-   findings in its first review and 3 corrections, for $4.96. `Result` had 3 findings and 2
-   corrections, for $6.08. The first wave used about 1.2 million tokens.
-
-`literature.md` in `cringle-runs/wave1` proposes sources for C2b and C3. A fresh agent checks
-them before Ethan hears a proposal to move C2b to rule 4. Its strongest source is a
-Coq proof for C++ (POPL 2012, theorem 16) that leaves out a release that fails.
+`R/wave1/literature.md` proposes sources for C2b and C3, and nobody has checked them. `R/type-classes`
+has what Hodos said about type classes ([decision 61](docs/decisions.md)).
 
 ## Next, in this order
 
@@ -104,21 +103,11 @@ are in `~/Desktop/projects/cringle-runs/wave1`.
      statement, and cannot tell whether the statement says what we mean.
    - C6 and C7 come after. They need the premise that one key type means one
      operation.
-2. **`Option` and unions of options.** The draft, `2026-12-28-option-unions.md`,
-   needs these changes before its Codex review.
-   - Take the types from `cringle-runs/wave2/types`, which replace the first draft in `wave1`.
-   - Take the test table from `cringle-runs/wave1/attack.md`. It has 74 ordinary programs that fail
-     today. The coordinator ran four of them again.
-   - The session may change how the functions read their arguments, so that
-     `reduce(O.map, start)` is refused or fails with a clear error. The new types of `Result`
-     ship only together with that ([decision 49](docs/decisions.md)).
-   - [Decisions 52 to 56](docs/decisions.md) change this task. Every function with a callback
-     has one call style, and this replaces the direct forms in `wave2/types` and its check of
-     the argument count. Start from the trial in `cringle-runs/wave2/unary`, whose README has the
-     numbers, and from `cringle-runs/wave2/type-variants` for the small fixes.
-   - Allow the implementer to change `src/result-map.ts` and the tests of `Result`. Ask
-     for a comment that explains the limit of decision 38, and for a test that each
-     callback gets the same object that the result contains.
+2. **`Option` and `Result` with one call style, and `pipe`.** The page is
+   `docs/tasks/2026-12-28-one-call-style.md` and is not committed. It replaces
+   `2026-12-28-option-unions.md`. The trial of all its changes and the 191 programs are in
+   `~/Desktop/projects/cringle-runs/task2`. A fresh agent attacks the page and the trial
+   first. After the task comes the alpha on npm ([decision 62](docs/decisions.md)).
 3. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,
    works with its spike. `lean.patch` in
    `cringle-runs/wave1` brings it up to date with `Result`. The coordinator ran it on a fresh
@@ -128,9 +117,6 @@ are in `~/Desktop/projects/cringle-runs/wave1`.
 ## Waiting for Ethan
 
 Ethan has no open question here.
-
-`pipe` takes at most nine steps ([decision 58](docs/decisions.md)). The trial is in
-`cringle-runs/wave2/pipe`.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

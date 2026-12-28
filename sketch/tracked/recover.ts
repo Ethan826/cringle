@@ -2,7 +2,7 @@
 // the program, runs its cleanup and then continues with the replacement.
 import type { None } from "../do/option.ts";
 import type { Failure } from "../do/result.ts";
-import { close, watched, type Source } from "./exits.ts";
+import { close, drive, forward, watched, type Source } from "./exits.ts";
 import { gen, type Program, type Steps } from "./program.ts";
 import {
   cleanupChange,
@@ -100,7 +100,9 @@ const recover = <A, S, X, Rest, B, S2>(
           : mark("closed", leaving);
       if (watching.isLive()) yield* close(iterator, reply, leaving, last);
     }
-    return isReturned(ended) ? ended.value : yield* next(ended.stop);
+    if (isReturned(ended)) return ended.value;
+    // Under drive, an error that it throws while it closes cannot wake a caller.
+    return yield* drive(next(ended.stop)[Symbol.iterator](), forward);
   });
 
 function* pass<Rest>(

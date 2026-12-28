@@ -12,10 +12,12 @@ import {
 } from "./effects.ts";
 import { cancelled, cleanupFailed, defect, done } from "./exit.ts";
 import { CleanupError, ensuring } from "./exits.ts";
+import { handle, operation } from "./handler.ts";
 import { gen, succeed } from "./program.ts";
 import { catchTag } from "./recover.ts";
 import { runPromiseExit, runSyncExit } from "./run.ts";
 
+const ask = operation()("closing");
 const stop = fail({ _tag: "Stop" });
 const first = Error("first");
 const second = Error("second");
@@ -169,6 +171,42 @@ test("F38: the order holds when an abort arrives during the releases", async () 
     cleanupFailed(cancelled("why"), [first, second]),
   );
 });
+
+// Each wrapper runs a program that throws in a plain finally while it closes.
+// The caller around the wrapper would catch that error and go on (rule 1).
+const wrapped = {
+  "the program of a recovery": program =>
+    catchTag("Other", () => idle)(program),
+  "the replacement of a recovery": program =>
+    catchTag("Stop", () => program)(stop),
+  ensuring: program => ensuring(idle)(program),
+  scoped: program => scoped(program),
+  "the clause of a handler": program => handle(ask, () => program)(ask(0)),
+  "the program of a handler": program => handle(ask, () => idle)(program),
+};
+for (const [name, wrap] of Object.entries(wrapped))
+  test(`F42: an error while ${name} closes leaves the caller closed`, async () => {
+    const controller = new AbortController();
+    const events = [];
+    const failing = gen(function* () {
+      try {
+        yield* promise(async () => controller.abort("why"));
+      } finally {
+        throw first;
+      }
+    });
+    const caller = gen(function* () {
+      try {
+        yield* wrap(failing);
+      } catch {
+        events.push("caught");
+      }
+      events.push("goes on");
+    });
+    const exit = await runPromiseExit(caller, controller.signal);
+    assert.deepEqual(events, []);
+    assert.deepEqual(exit, cleanupFailed(cancelled("why"), [first]));
+  });
 
 test("F40: an abort reason that the program throws ends as Cancelled", async () => {
   const reason = Error("why");

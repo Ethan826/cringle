@@ -16,11 +16,16 @@ run from its events alone:
 - a scope that is open owns each resource, releases it once and newest first,
   does nothing else while it releases, and owes nothing when it ends.
 
+The second and the third have one exception. If a plain `finally` throws while the program
+closes, JavaScript may let a `catch` go on ([rule 1](../../../docs/design.md#rules)). So the
+invariants leave out later events inside the innermost block of the library around the throw.
+Only the oracle checks those.
+
 The events say where each step ran and which scope owns what it opened. The
 invariants do not see the program, the library or the oracle. They exist because
 the library and the oracle once shared a mistake
 ([F19](../../../docs/findings.md)). [invariants.test.mjs](invariants.test.mjs)
-breaks real runs in ten ways and requires a complaint about each.
+breaks real runs in fifteen ways and requires a complaint about each.
 
 Every program runs without an abort, and with an abort at each step in four ways:
 during a `sync` step, during a `promise` step, after a promise ends and before
@@ -40,8 +45,8 @@ Every program also has an outer scope and an outer handler.
 | --- | ---: | ---: |
 | wide: every kind of node, up to size 5 | 186,410 | 1,384,904 |
 | deep: fewer kinds of node, up to size 6 | 33,390 | 268,308 |
-| closing: programs inside a plain `finally`, up to size 6 | 216,286 | 1,162,840 |
-| closing on Node, up to size 5 | 24,962 | 130,368 |
+| closing: programs inside a plain `finally`, up to size 6 | 317,624 | 1,894,176 |
+| closing on Node, up to size 5 | 35,768 | 207,408 |
 | random: every kind of wide, sizes 6 to 15, a fixed seed | 90,000 | 878,272 |
 | random on Node | 20,000 | 195,216 |
 

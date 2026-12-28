@@ -218,3 +218,35 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 60. 2026-12-28. The exit lists cleanup errors in the order in which the library catches them.
     This replaces point 2 of decision 50, and C4 changes with it. The coordinator may commit
     the fixes of F35, F36, F38 and F40 locally, with the new search. "Yes to all."
+61. 2026-12-28. Version 1 exports `Functor`, `Applicative` and `Monad`. It has a `traverse` for
+    lists of options and of results that stops at the first failure, and `validateAll`, which
+    collects every error. A generic `Traversable` may come later. `Comonad`, `Extend` and
+    `Monoid` stay out. Hodos and Cringle keep separate copies of what they share, and we
+    compare them once version 1 and the zipper of Hodos have settled. "Yes."
+62. 2026-12-28. The first npm version is `0.1.0-alpha.1`, with `Option`, `Result` and `pipe`,
+    right after task 2. There is no empty placeholder, since the
+    [policy of npm](https://docs.npmjs.com/policies/disputes) forbids publishing a package
+    only to reserve its name. `"private": true` stays in `package.json` until then. The
+    coordinator prepares the next push with the prose review and the second reader, and
+    then asks for the push. "Yes".
+63. 2026-12-28. The prose review before this push covers the pages that people read, and leaves
+    out `HANDOFF.md` and this page. It has at most two rounds. A second reader checks the
+    code and the oracle of the search. The estimate is 315,000 to 450,000 tokens. "Yes".
+64. 2026-12-28. Cringle is made of small modules with one job each. Each can be imported without
+    the rest, and none imports Hodos. Later, Hodos may build parts of Cringle into its own
+    package, in a release of its own after its zippers, if neither library gets worse by it.
+    Where a need of Hodos would bend Cringle, Hodos keeps its own version. The copies of
+    decision 61 are therefore for now. "Yes to both."
+65. 2026-12-28. `fromOption` makes errors as `fail` and `mapError` do (57): a list in an error
+    fits `string[]`, and nothing in it is readonly in the type. "Yes to both."
+66. 2026-12-28. Three points. (1) The coordinator may commit the fix of F42 locally, with the
+    corrected checks, once the full verify passes. (2) If a change makes a check accept more,
+    the coordinator says so in the request to Ethan, with the number of runs that it silences,
+    an example and the reason. (3) After the push, the coordinator looks into `fn` and the cost
+    of generators in loops. The new wording of rules 1 and 2 is still open. "Approved, except
+    what are we saying about the finally? How does this impact practical code?"
+67. 2026-12-28. The new wording of rules 1 and 2 of the design is approved. For users, one
+    sentence comes first: in a plain `finally`, do only cleanup that finishes at once, and put
+    the rest in `ensuring` or `scoped`. The planned lint rule forbids `yield*`, `throw`,
+    `return`, `break` and `continue` in a `finally` of a program. "Agree to all except let's
+    reset sooner."

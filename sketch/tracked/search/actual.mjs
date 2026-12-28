@@ -96,7 +96,7 @@ export const actual = async (program, abortAt, mode) => {
     });
   };
   const release = (id, how) => resource => {
-    const event = { id, region: "release", resource };
+    const event = { id, region: "release", blocks: [], resource };
     if (how === "unbuildable") {
       events.push({ ...event, kind: "build" });
       throw Error(`build${id}`);
@@ -105,7 +105,12 @@ export const actual = async (program, abortAt, mode) => {
     return host({ ...event, kind: "release" }, { error });
   };
 
-  // The place is where a node runs: its region, and the scope around it.
+  // The place is where a node runs: its region, the scope around it, and the
+  // blocks of the library around it, from the outside in.
+  const inBlock = (place, name) => ({
+    ...place,
+    blocks: [...place.blocks, name],
+  });
   const compilers = {
     ret: () => succeed(undefined),
     io: ({ id }, place) => host({ kind: "io", id, ...place }),
@@ -150,18 +155,18 @@ export const actual = async (program, abortAt, mode) => {
         yield* compile(second, place);
       }),
     // A clause runs in the region that asked and owns things where it stands.
-    handle: ({ clause, body }, place) => {
+    handle: ({ id, clause, body }, place) => {
       const answer = handle(ask, ({ region }) =>
-        compile(clause, { ...place, region }),
+        compile(clause, inBlock({ ...place, region }, `clause ${fresh()}`)),
       );
-      return answer(compile(body, place));
+      return answer(compile(body, inBlock(place, `handle ${id}`)));
     },
     recover: ({ id, body, next }, place) => {
       const recovery = catchTag("Stop", () => {
         events.push({ kind: "recover", id, ...place });
-        return compile(next, place);
+        return compile(next, inBlock(place, `next ${id}`));
       });
-      return recovery(compile(body, place));
+      return recovery(compile(body, inBlock(place, `recover ${id}`)));
     },
     catch: ({ id, body, next }, place) =>
       gen(function* () {
@@ -188,7 +193,9 @@ export const actual = async (program, abortAt, mode) => {
           events.push({ kind: "finally", id, ...place });
           const region =
             place.region === "body" ? `last of ${id}` : place.region;
-          yield* compile(last, { ...place, region });
+          // A throw in it may leave this finally, which stands in these blocks.
+          const leaves = place.blocks;
+          yield* compile(last, { ...place, region, leaves });
           events.push({ kind: "rest", id, ...place, region });
         }
       }),
@@ -204,15 +211,17 @@ export const actual = async (program, abortAt, mode) => {
       }),
     ensuring: ({ id, body, cleanup }, place) => {
       const region = `cleanup of ${id}`;
-      const cleaned = ensuring(compile(cleanup, { ...place, region }));
-      return cleaned(compile(body, place));
+      const within = inBlock(place, `ensuring ${id}`);
+      const cleaned = ensuring(compile(cleanup, { ...within, region }));
+      return cleaned(compile(body, within));
     },
     scoped: ({ id, body }, place) =>
       gen(function* () {
         const scope = fresh();
         events.push({ kind: "enter", id, ...place, scope });
         try {
-          return yield* scoped(compile(body, { ...place, scope }));
+          const within = inBlock({ ...place, scope }, `scoped ${id}`);
+          return yield* scoped(compile(body, within));
         } finally {
           events.push({ kind: "leave", id, ...place, scope });
         }
@@ -220,7 +229,7 @@ export const actual = async (program, abortAt, mode) => {
   };
   const compile = (node, place) => compilers[node.type](node, place);
 
-  const source = compile(program, { region: "body" });
+  const source = compile(program, { region: "body", blocks: [] });
   const exit = await runPromiseExit(source, controller.signal);
   const isFailed = isCleanupFailed(exit);
   return {

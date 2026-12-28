@@ -185,7 +185,7 @@ export const expected = (program, abortAt, isRejecting = false) => {
       }
       if (isCanceled(env)) return canceled;
       log.push(`recover${id}`);
-      return evaluate(next, env);
+      return inBlock(next, env);
     },
     catch: ({ id, body, next }, env) => {
       const outcome = evaluate(body, env);

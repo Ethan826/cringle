@@ -24,6 +24,7 @@ const join = {
   ensuring: (body, cleanup) => ({ type: "ensuring", body, cleanup }),
 };
 // A plain finally that runs a whole program.
+const failing = { type: "last", body: leaf("io"), last: leaf("raise") };
 const last = (body, after) => ({ type: "last", body, last: after });
 const finalizer = how => ({ type: "finalizer", how });
 const { failsLast, ...plainClauses } = clauses;
@@ -56,6 +57,8 @@ export const grammars = {
     leaves: [
       ...["ret", "io", "raise", "reason", "stop", "ask"].map(leaf),
       finalizer("throws"),
+      // As one leaf, so that small programs have it inside every wrapper.
+      failing,
     ],
     unary: [wrap.scoped, wrap.handle(failsLast)],
     binary: [last, ...Object.values(join)],

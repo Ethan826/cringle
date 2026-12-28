@@ -15,16 +15,22 @@ const closing = new Set(["finally", "leave", ...releasing]);
 const isBody = ({ region, kind }) => region === "body" && !closing.has(kind);
 const nameOf = ({ kind, id }) => `${kind}${id}`;
 
+const isWithin = (inner, outer) =>
+  outer.every((block, index) => inner[index] === block);
 /**
- * The events after an exit, up to the first throw in a plain finally that runs
- * a program. JavaScript may pass that error on in place
- * of the close, and then a generator goes on (rule 1). The oracle checks those.
+ * Leaves out what JavaScript may run after an exit (rule 1). A plain finally
+ * threw while the program closed, and a catch took the error with no block of
+ * the library between them. So only events inside the blocks that are around that
+ * finally are left out. The oracle checks those.
  */
-const beforeReplaced = events => {
-  const at = events.findIndex(
-    ({ kind, region }) => kind === "raise" && /^last/.test(region),
-  );
-  return at === -1 ? events : events.slice(0, at);
+const withoutRestarts = events => {
+  const throws = [];
+  return events.filter(event => {
+    const { kind, region, blocks, leaves } = event;
+    if (throws.some(around => isWithin(blocks, around))) return false;
+    if (kind === "raise" && /^last/.test(region)) throws.push(leaves);
+    return true;
+  });
 };
 
 /** A step ends before anything else happens, so no two of them overlap. */
@@ -44,7 +50,7 @@ const overlaps = events => {
 const abortProblems = (events, abortedAt, primary) => {
   if (abortedAt === undefined) return [];
   const running = events.slice(0, abortedAt).findLast(event => !isEdge(event));
-  const later = beforeReplaced(events.slice(abortedAt)).filter(
+  const later = withoutRestarts(events.slice(abortedAt)).filter(
     event => !isEdge(event),
   );
   // Plain code that cancels its own run may go on until it asks for a step.
@@ -69,7 +75,7 @@ const abortProblems = (events, abortedAt, primary) => {
 const stopProblems = events =>
   events.flatMap((event, index) => {
     if (event.kind !== "stop" || event.region !== "body") return [];
-    const next = beforeReplaced(events.slice(index + 1))
+    const next = withoutRestarts(events.slice(index + 1))
       .filter(isBody)
       .find(e => !isEdge(e));
     return next && next.kind !== "recover"
