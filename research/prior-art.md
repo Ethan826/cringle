@@ -74,6 +74,74 @@ need a different model.
   make a network call. Removing Price from the outstanding operations
   cannot establish that the call never happened.
 
+## Cancellation and cleanup without fibers
+
+CAF has canceled generators over promises since 2018, without fibers. On 2026-12-28 we
+ran CAF, four other libraries and the [prototype](../sketch/tracked/README.md) through
+the same cases, with stand-ins for files. [compare.mjs](../sketch/tracked/compare.mjs)
+has one adapter for each library, which writes the same program with that library's own
+feature for resources. CAF has none, so its adapter uses `finally`, as its documentation
+does. In the control case, a program opens two files, writes and closes both, with no
+cancellation and no error. All six passed it. Node 26.6.0 and Bun 1.5.0 printed the same
+output.
+
+| Library | How it runs a program |
+| --- | --- |
+| [CAF](https://github.com/getify/CAF) 15.0.1, repository from 2018 | A generator over promises. When the caller cancels, CAF calls `return` on the generator. |
+| [abort-controller-x](https://github.com/deeplay-io/abort-controller-x) 0.5.0, from 2020 | Async functions that receive a signal. `spawn` has `defer` and `fork`. |
+| [Yieldless](https://github.com/binbandit/yieldless) 0.2.0, from 2026 | Async functions that receive a signal, and `await using` for resources |
+| [Effection](https://github.com/thefrontside/effection.js) 4.3.0 | Generators in tasks. When a task ends, it stops the tasks that it started. |
+| [Effect](https://github.com/Effect-TS/effect) 4.2.1 | Generators on fibers |
+
+### Results of the cancellation cases
+
+The caller cancels while a file opens. The open ignores the signal and succeeds later.
+
+| Library | Is the file closed before the caller's promise settles? | Does the body start after the cancellation? |
+| --- | --- | --- |
+| Cringle, Effect | Yes | No |
+| abort-controller-x, Yieldless | Yes | Yes, unless the body checks the signal |
+| Effection, CAF | No. The promise settles, and then the file opens and stays open. | No |
+
+The caller cancels while the body waits for work that ignores the signal.
+
+| Library | When does the file close? | Does the next statement of the body run? |
+| --- | --- | --- |
+| Cringle | After the work ends | No |
+| abort-controller-x, Yieldless | After the work ends | Yes |
+| Effect, Effection | At once, while the work still runs | No |
+| CAF | At once, while the work still runs. The caller's promise settles before the close ends. | No |
+
+Only Cringle waited for the work and also stopped the body. If the work never
+ends, the caller of Cringle waits forever. The caller of Effect does not wait for the work,
+so the work may still use the file after Effect has closed it.
+
+### Results of the error cases
+
+| Library | The body and a close fail | Two closes fail | Work fails for its own reason after the cancellation |
+| --- | --- | --- | --- |
+| Cringle | Caller gets both errors | Caller gets both | Caller gets the error |
+| Yieldless | Both, in a `SuppressedError` | Both | Caller gets the error |
+| Effect | Both | Both | Caller does not get it |
+| abort-controller-x | The error of the close | The error of the last close | Caller gets the error |
+| Effection, CAF | The error of the close | The error of the last close | Caller does not get it |
+
+### How Cringle compares
+
+- Like Cringle, Effect closes a file that opens after the caller cancels, and keeps the
+  errors of the body and of each close. Yieldless keeps them through JavaScript's
+  `await using`.
+- In a short web search on 2026-12-28, we found no library that passes all of these
+  cases and also has a type that lists the operations that no handler has answered yet.
+- [tinyeffect](tinyeffect/README.md) has such a type. Our earlier study found that it
+  skips `finally` after a typed failure or a rejected promise. We left it out of this
+  comparison because its published types have no signal that cancels a whole run.
+
+To repeat the comparison, install the versions above in an empty folder with
+`npm install --ignore-scripts`, and give that folder to
+`node sketch/tracked/compare.mjs`. `bun run verify` does not run the comparison, since
+the libraries are not dependencies.
+
 ### A falsifiable precision goal
 
 Compare a constant price handler with one that performs a tracked HTTP

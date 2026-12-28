@@ -66,7 +66,13 @@ wrapper is `~/.config/tarlatan/tl-cringle`.
 
 ## Waiting for Ethan
 
-Ethan has no open question. Later steps need Ethan's OK, as the
+Two questions about the [evidence page](docs/evidence.md#what-the-design-borrows) are open.
+
+1. Should C2 move from rule 5 to rule 4? Recommended.
+2. Should the statements of stage 2 also rule out the bad outcomes that we saw in other
+   libraries? Recommended.
+
+Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a
 session's code and each push.
 

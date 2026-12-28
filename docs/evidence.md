@@ -50,11 +50,47 @@ that a value has the type TypeScript gives it. That is false after a cast, for
 design says so. It also needs one key to mean one operation, which rule 10 of the
 design provides.
 
-Rule 4 has no notes yet. The design borrows from Koka's handlers, Effect's
-scopes and Java's suppressed exceptions, and changes each one. Rule 5 applies to
+Rule 4 has three notes, [below](#what-the-design-borrows). Koka's handlers still need
+one. Rule 5 applies to
 the closing protocol, to taking ownership inside the opening step, and to keeping
 an error when an abort arrives. They have had four reviews and have no recorded
 fallback.
+
+## What the design borrows
+
+We ran five JavaScript libraries, among them CAF, Effection and Effect, through the same
+cancellation cases. The
+[survey](../research/prior-art.md#cancellation-and-cleanup-without-fibers) has the
+results. They do not fill a layer of the pyramid, because each layer tests or proves
+something about Cringle's own code.
+
+| Claim | Who already does it | What Cringle changes | Why the condition still holds |
+| --- | --- | --- | --- |
+| C2. A cancellation cannot come between an open and its release. | Effect. It defers a cancellation until the open has ended and the release is registered. | Cringle has no fibers, so it cannot defer a cancellation as Effect does. The step that opens a resource also registers its release. | The runner never drops a step that has started. The step registers the release as soon as the open succeeds, before any code of the program runs, and whether or not the caller has canceled. |
+| C3. After a cancellation, only cleanup runs. | CAF, Effection and Effect. They stop a generator at a `yield`. | The runner first waits for the step that has started. | Only the runner can resume the generator. The step may succeed after the cancellation, so the runner checks the signal again before it resumes the body. |
+| C4. A failed close does not hide the first error. | Java's suppressed exceptions, JavaScript's `SuppressedError`, and Effect | The exit has the first outcome and a list of the cleanup errors in order. It does not nest them. | The scope catches the error of each release, records it, and runs the next release. C4 does not cover an error thrown in a plain `finally`, where JavaScript itself drops the first error. |
+
+The last column is an argument from reading the code. The searches test C2, C3 and C4
+within the bounds of the searches, and nobody has proved the three claims.
+
+**Waiting for Ethan's decision since 2026-12-28.** Should C2 move from rule 5 to rule 4?
+Rule 5 is for a claim that no source supports. Effect already registers a release as
+part of the open. C2 would still need its proof under rule 3. C1 stays under rule 5,
+because we found no source for its closing protocol for generators.
+
+**Waiting for Ethan's decision since 2026-12-28.** Should the Lean statements for C1 to
+C5 have to rule out the outcomes below? Each one happened in another library. The design
+has a [list](design.md#stage-2-what-to-state-and-prove) of outcomes that a statement
+must rule out, and these would join it.
+
+| Outcome | Claim |
+| --- | --- |
+| The caller's promise settles, and then the file opens and stays open. | C2 |
+| The caller's promise settles before a close has ended. | C2 |
+| A file closes while a step that has started is still running. | C2, C3 |
+| The body starts its next step after a cancellation. | C3 |
+| The error of a close replaces the error of the body, or of an earlier close. | C4 |
+| Work fails for its own reason after a cancellation, and the exit does not contain the error. | C4, C5 |
 
 ## The Lean proofs
 
@@ -94,7 +130,7 @@ library.
    the library decides, and F1 was a mistake in that protocol.
 4. Let Lean produce the expected results for the search's programs and compare
    them with the library. That ties the top layer to the code.
-5. Write the notes for rule 4 and the fallbacks for rule 5.
+5. Write the note for Koka's handlers under rule 4, and the fallbacks for rule 5.
 
 Until then the design may say that C1 to C4 were searched within bounds. It may
 not say that they are proved.
