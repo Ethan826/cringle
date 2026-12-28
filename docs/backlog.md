@@ -94,8 +94,10 @@ Done on 2026-12-28, with release v0.3.18. The configuration is
 `~/.config/tarlatan/tl-cringle`. The state is in
 `~/Desktop/projects/cringle-state` and the worktree in
 `~/Desktop/projects/cringle-wt/work`. Agents may run `bun run check`,
-`bun run proofs`, `bun run types` and `bun run format`. All four work in the
-sandbox. Ethan signed in to Codex for this project.
+`bun run proofs`, `bun run proofs --compare`, `bun run types` and
+`bun run format`. All but the second have run in the sandbox. `tl check` runs
+`bun run check` and `bun run proofs --compare`. Ethan signed in to Codex for this
+project.
 
 Before a task review or a session, move the worktree to the commit that holds the
 task, and copy `node_modules` again if `bun.lock` changed. A task needs a stated
