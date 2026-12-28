@@ -1,0 +1,71 @@
+# Plan
+
+**Proposed on 2026-12-27. Ethan has not approved it.**
+
+Open research stops here. What remains is one design, written by answering
+the nine questions below. After that, we build in small slices.
+
+## Four stages
+
+| Stage | Output | It ends when |
+| --- | --- | --- |
+| 1. Design | `docs/design.md`, with an answer to each question | Ethan approves the design |
+| 2. Statements | Definitions and laws for how programs run and exit | A second agent has tried to break them and Ethan approves them |
+| 3. Proofs | Lean proofs of the approved statements | `bun run proofs` passes and Ethan has reviewed the completed dossier |
+| 4. Build | `src`, one slice at a time, tests first | Each slice passes `bun run verify` and an independent review |
+
+`Option`, `Result`, `pipe` and the type classes do not depend on how programs
+exit. They can go from stage 1 to stage 4 while the proofs are under way. The
+code that runs programs waits for stage 3.
+
+## Questions the design must answer
+
+| ID | Question | Recommendation |
+| --- | --- | --- |
+| Q1 | What is in version 1? | Data types, type classes, programs, handlers, scopes, cleanup and promises. Leave out pairs of programs, schemas and branching. |
+| Q2 | May a plain `finally` make a request? ([F1](findings.md)) | Not during early exit. Report an error and offer `ensuring` for this. |
+| Q3 | Do synchronous and async programs share one rule for cleanup? | Yes. One set of statements then covers both runners. |
+| Q4 | When may a program catch a defect? (F2) | At any enclosing `catch`, with cleanup errors kept in the result. |
+| Q5 | What happens if a release fails after success? (F3) | Stop the caller. Report it in the same way at every scope. |
+| Q6 | May cleanup have typed failures? (F4) | No. The compiler rejects them. |
+| Q7 | Who owns a resource that a handler acquires? (F5) | The handler chooses the scope. |
+| Q8 | Which rejections count as cancellation? (F6) | The abort reason, or an `AbortError` whose cause is the reason. |
+| Q9 | How deep may programs nest? | Set a tested minimum for version 1. Consider an explicit stack later. |
+
+## The first law to prove
+
+After a stop, a defect or a cancellation, no code of the body runs except its
+cleanup. The statement must fail for the handler loop that has F1. Then
+revise S1 through S6 for scopes. O1 through O6 are short and can follow.
+
+A Lean proof covers the model. For each law, tests must also compare the
+model with the TypeScript code on generated programs. Those programs need
+nested helpers with code after each `yield*`, because F1 hid there.
+
+## Working rules
+
+1. Each piece of work has one kind: a question, a proof or a slice. Say which
+   before you start. A question ends in a recorded decision.
+2. The sketch exists to answer questions Q1 through Q9. Add nothing else to
+   it. Code in `src` never imports from it.
+3. A new question enters the design only if its answer changes version 1.
+   Otherwise it goes in the backlog under "Later".
+4. Each claim says how we know it: proved in Lean, tested, observed once or
+   assumed.
+5. When someone finds a defect, record it in [findings](findings.md) and add a
+   test that fails before the fix.
+6. One agent writes to a checkout at a time. A second agent uses its own
+   worktree and branch.
+7. A different agent reviews each slice before it lands on `main`.
+
+## Tarlatan
+
+Stages 1 and 2 need Ethan's judgment and stay outside tarlatan. Enroll when
+stage 4 starts, with `Option` as the first task. The [backlog](backlog.md)
+has the steps.
+
+## Next
+
+1. Fix F1 in the sketch, with a test that fails first.
+2. Ethan answers Q1 through Q9. One reply can cover them all.
+3. Write `docs/design.md` from the answers.

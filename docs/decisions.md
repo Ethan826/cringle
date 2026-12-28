@@ -25,3 +25,9 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     [S1 through S6 and their assumptions](../research/laws/acquisition.md)
     for the [guarantee catalog](guarantees.md). Cancellation waits for an
     outstanding acquisition to settle, even if that takes forever.
+11. 2026-12-27. Remove `generated_images` from the repository and its history,
+    and ignore it. "You may delete it from history, too. Make sure it's in
+    the .gitignore."
+12. 2026-12-27. The project needs more rigor. "We're sort of doing dev, sort
+    of doing proofs, and sort of doing planning. I want to get some rigor
+    into this now." The proposed [plan](plan.md) awaits approval.

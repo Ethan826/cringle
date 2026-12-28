@@ -1,5 +1,8 @@
 # Cringle handoff, 2026-12-27
 
+Read the [findings](docs/findings.md) and the proposed [plan](docs/plan.md)
+first. F1 is an open defect: a stopped program can keep running.
+
 Current starting point. Read the [vision](VISION.md), which Ethan updated on
 2026-12-27. Its three price handlers now work in TypeScript, and `finally`
 runs across nested handlers. See [the sketch](sketch/do/README.md). The

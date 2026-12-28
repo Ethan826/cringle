@@ -1,5 +1,8 @@
 # Backlog
 
+The proposed [plan](plan.md) sets the order of work. If Ethan approves it, it
+replaces the list under "Next". Start with F1 in the [findings](findings.md).
+
 ## Next
 
 1. Review the [outcome definitions and laws](../research/laws/outcomes.md)
@@ -25,6 +28,7 @@
 
 - A handler can remove one request from the type and add its own.
 - `finally` runs when other handlers sit between the block and the stop.
+  If it makes a request, the caller can restart ([F1](findings.md)).
   `sketch/effects.ts` and tinyeffect still lose it.
 - `Result.succeed` widens with a leftover `Failure<never>` in the type.
   `Program.succeed` avoids it. Making `Result.succeed` precise is open.
