@@ -2,8 +2,10 @@
 
 **Approved by Ethan on 2026-12-28.** This is the fifth draft with the two changes
 from its [review](findings.md#2026-12-28-review-of-the-fifth-design-draft), to
-rules 7 and 10. The code in [sketch/tracked](../sketch/tracked/README.md) follows the rules below,
-and its tests run on Bun and Node.
+rules 7 and 10. Ethan approved
+more changes on the same day, in [decisions 46 and 50](decisions.md). The code in
+[sketch/tracked](../sketch/tracked/README.md) follows the rules below, except for F35, F36 and
+the order of errors ([findings](findings.md)). Its tests run on Bun and Node.
 
 ## The main idea
 
@@ -111,26 +113,29 @@ cannot keep a request and answer it after the handler has returned.
 | `Defect(error)` | Something threw or rejected, and nothing caught it. |
 
 If cleanup also went wrong, the exit is `CleanupFailed`. It has the exit above
-and the cleanup errors in the order they happened.
+and the cleanup errors in the order in which they were thrown.
 
 ## Rules
 
-1. **After an exit, only cleanup runs.** When a block stops, no more of that
-   block runs except its cleanup. A recovery around the block may then continue
-   the program. When the whole run exits, or is canceled, nothing continues.
-   Cleanup runs from the inside out, one at a time. The rule assumes that no
-   plain `finally` throws during an early exit. If one does and a `catch`
-   handles it, JavaScript resumes the code after the `catch`
-   ([F8](findings.md)).
+1. **After an exit, only cleanup runs.** When a block stops, no more of that block runs
+   except its cleanup. A recovery around the block may then continue the program. When
+   the whole run exits, or is canceled, nothing continues. Cleanup runs from the inside
+   out, one at a time. There is one exception, which no runner can prevent. JavaScript
+   resumes a generator while it closes if a plain `finally` in it leaves by `break` or
+   `continue`, or if it throws and a `catch` in the same generator handles the error
+   ([F8, F37](findings.md)). Only that generator goes on. Its callers stay closed. A
+   lint rule will forbid jumps out of a `finally`.
 2. **Cleanup that makes requests goes in `ensuring`.** What a plain `finally`
    may do depends on how it was entered.
    - The block returned, or an exception is passing through it. JavaScript runs
      the `finally` as ordinary code, before anyone knows whether a `catch` will
      handle the exception. It may make requests. If one of them throws, that
-     error replaces the first, and if the run is canceled there, the first is
-     lost.
+     error replaces the first. If the `finally` leaves by `break`, `continue` or `return`, or if
+     the run is canceled there, the first is lost.
    - The program is being closed, after a stop or a cancellation. Requests are
-     refused and reported.
+     refused and reported. An `ensuring`, a `scoped` or a recovery may run there, but the
+     `finally` ends after the first one, and the exit lists an error that says so
+     ([F36](findings.md)). Put all of the cleanup into one `ensuring`.
 
    `ensuring` may make requests in every case and loses no error.
 3. **Cleanup lists no stops.** The compiler rejects cleanup whose own type lists
@@ -147,7 +152,7 @@ and the cleanup errors in the order they happened.
      failed commit had worked. A `catch` that handles it settles it, and the
      run can still end as `Done`.
    - Another exit was on its way. The error joins the run's cleanup errors, in
-     the order they happened. Recovering from the other exit does not remove it,
+     the order in which they were thrown. Recovering from the other exit does not remove it,
      so the run ends as `CleanupFailed`.
 6. **Recovery comes last.** The matching stop selects the recovery. The stopped
    program closes and its cleanup finishes. Only then does the recovery's own
@@ -182,7 +187,8 @@ and the cleanup errors in the order they happened.
    broken release can leave its resource open. Returning a resource from its own
    scope hands over a closed one, and the compiler does not catch that.
 8. **Once the runner sees a cancellation, the program never resumes.** Only its
-   cleanup runs. The runner looks before each step, after each step, and when
+   cleanup runs. Rule 1 has the one exception. If the caller cancels before the run starts, no
+   code of the program runs, and the exit is `Cancelled`. The runner looks before each step, after each step, and when
    `ensuring`, `scoped` or a recovery ends its cleanup. These are the
    checkpoints. JavaScript cannot interrupt plain code between them, so code that
    is already running goes on until it returns or reaches the next one.
@@ -200,7 +206,11 @@ and the cleanup errors in the order they happened.
    an `AbortError` whose `cause` is that reason. After an abort, any other error
    ends the run as the defect. No `catch` in the program sees either one. The
    same holds for an error already on its way out when the abort arrives during
-   cleanup. A cleanup error is listed beside `Cancelled`. Cleanup gets a signal
+   cleanup. That includes
+   the abort reason itself, if a block throws it: the exit is `Cancelled`. A cleanup error is
+   listed beside `Cancelled`. If the program had already failed when the abort
+   arrived, the exit is the failure. If a recovery would have gone on after that failure, the
+   exit is `Cancelled`. Cleanup gets a signal
    that is not aborted.
 
    A program may throw anything, and reading it can run its code. If reading a

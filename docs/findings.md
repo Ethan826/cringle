@@ -20,12 +20,16 @@ try {
 ```
 
 The exit is `Failure("stop")` with no cleanup error. A `scoped` in the same place loses the
-error of its release too. Rules 2 and 5 of the design say that no such error is lost, so
-the [design](design.md) is wrong where it says that the prototype follows its rules. Both
+error of its release too. Rules 2 and 5 of the [design](design.md) say that no such error is
+lost, so the prototype breaks them. The design now names this exception. Both
 functions use `guard`. It sees that its own body succeeded, so it plans to throw
 `CleanupError` after its last marker. `close` calls `return` at that marker, and the
 throw never happens. The searches missed it because their programs have no `ensuring`
 or `scoped` inside a `finally`.
+
+An error is also lost if a plain `finally` throws while the program closes inside an
+`ensuring`: `ensuring(ok)(try { stop } finally { throw f })` exits as the failure, without
+`f`. Without the outer `ensuring`, the exit lists `f`. The likely cause is the same marker.
 
 ### F36. A plain `finally` ends early without a report. Open.
 
@@ -41,7 +45,14 @@ still the stop. `finally { continue }` starts the loop again. Each later stop or
 then refused and listed as a cleanup error, and an endless loop would never let the run
 end. The checking agent also ran a `for...of` whose iterator throws while the loop
 closes. A `catch` around the loop handles that error, and the program goes on. Like F8, no
-runner can prevent any of this. Rule 1 of the design names only the throw.
+runner can prevent any of this. Rule 1 of the design now names these jumps beside the throw.
+
+### F38. Cleanup errors can come out of order. Defect, open.
+
+A scope opens A and then B, and stops. The release of B throws `first`. Then the release of A
+runs a recovery around an `ensuring` whose cleanup throws `second`. The exit lists `second`
+before `first`. The draft of the formal model found this, and the coordinator ran it again on
+Node.
 
 ## 2026-12-28, review of the fifth design draft
 

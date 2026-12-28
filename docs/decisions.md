@@ -161,3 +161,16 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     clear error. The new types of `Result` ship only together with that. The gate for
     250 lines may skip `sketch` for a time, and not for good. "Approve all as long as 3
     isn't permanent."
+50. 2026-12-28. Six points about closing a program. (1) Rule 8 and C3 have the same
+    exception as C1b. (2) Cleanup errors come in the order in which they were thrown.
+    (3) A failure that happened before a cancellation stays the exit, unless a recovery
+    would have gone on. Then the exit is `Cancelled`. (4) If a block throws the abort
+    reason itself on its way out, the exit is `Cancelled`. (5) In a plain `finally` of a
+    closing program, code after the first `ensuring`, `scoped` or recovery does not run,
+    and the exit lists an error. (6) The design describes `return` in a `finally`, and a
+    cancellation before the run starts.
+    The same answer starts the second wave of agents, adds a link to `lean-toolchain` at
+    the root, and asks for one prose review before the next push. "Approve as
+    recommended as to all."
+51. 2026-12-28. The coordinator may commit the open pages and the link `lean-toolchain`
+    locally, after a full `bun run verify`. "Yes."
