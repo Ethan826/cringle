@@ -15,7 +15,7 @@ the nine questions below. After that, we build in small slices.
 | 3. Proofs | Lean proofs of the approved statements | `bun run proofs` passes and Ethan has reviewed the completed dossier |
 | 4. Build | `src`, one slice at a time, tests first | Each slice passes `bun run verify` and an independent review |
 
-`Option`, `Result`, `pipe` and the type classes do not depend on how programs
+`Option`, `Result` (both without `gen`), `pipe` and the type classes do not depend on how programs
 exit. They can go from stage 1 to stage 4 while the proofs are under way. The
 code that runs programs waits for stage 3.
 
