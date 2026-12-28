@@ -57,12 +57,9 @@ at the first failure.
 
 ## Tarlatan enrollment
 
-Not enrolled. On 2026-12-27 the Hodos, Heald and Tarlatan sessions each
-advised waiting. A tarlatan task needs a stated input domain, settled rulings
-and tests that can fail, and Cringle's design is still open.
-
-Enroll when Ethan has approved a design and the first slice is one small pure
-function with its laws. Then, each with Ethan's OK:
+Not enrolled yet. Ethan approved steps 1 to 5 on 2026-12-28. Each launch needs
+its own OK. A task needs a stated input domain, settled rulings and tests that
+can fail. The first one is `Option` without `gen`, with its laws.
 
 1. Write `~/.config/tarlatan/cringle.json` in the shape of `hodos.json`, with
    the `checks` block. Give `bun run check` and `bun run proofs` a command

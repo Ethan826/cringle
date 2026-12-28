@@ -3,8 +3,8 @@
 What a claim needs before anyone relies on it. This is the pyramid of proof that
 Ethan approved for [durable-effect](https://github.com/Ethan826/durable-effect/issues/48)
 on 2026-11-24. **A higher layer never replaces a lower one, and a claim needs
-every layer whose rule applies to it.** The fitting of the rules to Cringle is a
-proposal and awaits Ethan's approval.
+every layer whose rule applies to it.** Ethan approved the rules as
+fitted to Cringle on 2026-12-28.
 
 | Layer | In Cringle | Shows |
 | --- | --- | --- |

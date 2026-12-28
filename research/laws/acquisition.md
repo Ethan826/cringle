@@ -1,7 +1,7 @@
 # Cancellation during acquisition
 
-**Superseded in part.** The [third design draft](../../docs/design.md#what-this-replaces)
-changes these statements. If Ethan approves it, stage 2 rewrites them.
+**Superseded in part.** The approved [design](../../docs/design.md#what-this-replaces)
+changes these statements. Stage 2 rewrites them.
 
 Ethan approved S1 through S6 and their assumptions on 2026-12-27.
 See [decision 10](../../docs/decisions.md) and the

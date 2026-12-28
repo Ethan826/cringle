@@ -9,7 +9,7 @@ Ask before adding dependencies, publishing, or pushing.
 
 ```sh
 bun install --frozen-lockfile
-bun run check    # baseline, skills, prose, types and runtime witnesses
+bun run check    # formatting, prose, types, tests and the smaller searches
 bun run proofs   # compiles the Lean models and checks their axioms
 bun run verify   # both, and the full search
 ```
@@ -23,10 +23,10 @@ study has its own install and runs by hand. Its README has the commands.
 
 ## State
 
-Cringle is research. There is no approved design and no `src`. The Lean
-files prove facts about models. Before you prove a new statement, write it
-down and mark whether Ethan has approved it. See the
-[guarantee catalog](docs/guarantees.md) for approval and proof status.
+Ethan approved the [design](docs/design.md) on 2026-12-28. There is no `src` yet,
+and [HANDOFF.md](HANDOFF.md) says what comes next. The Lean files prove facts
+about an older model. Before you prove a new statement, write it down and have
+Ethan approve it.
 
 ## Evidence
 

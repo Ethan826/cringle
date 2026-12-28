@@ -6,7 +6,7 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
    record is entry 168 of the Hodos decisions.
 2. 2026-12-27. The starting point is fp-ts with Effect-style higher-kinded
    types and generator `do`. Lean is for useful proofs. This comes from
-   `HANDOFF.md`, which paraphrases Ethan.
+   `docs/original-handoff.md`, which paraphrases Ethan.
 3. 2026-12-27. "Bootstrap this repo and get it in git. Make sure to copy
    over skills, and let's contemplate tarlatan enrollment."
 4. 2026-12-27. TypeScript 6.0.3 is a dev dependency. Ethan chose "Add it"
@@ -64,3 +64,12 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 23. 2026-12-28. Ethan sent a review of the fifth draft. It recommends that Ethan
     approve the draft with two changes and the evidence standard, and allow
     stage 2 and the first `Option` slice. Ethan has not yet said so.
+24. 2026-12-28. Ethan approved the fifth draft of the [design](design.md) with
+    both changes, including string keys. "Approve of the design."
+25. 2026-12-28. Ethan approved everything that was asked: the
+    [evidence standard](evidence.md), the start of stage 2, the setup of tarlatan
+    for the `Option` slice with the Codex version that Hodos uses, and the push of
+    the commits up to `7b3dc0b`. "Approve all, just checkpoint." Each tarlatan
+    launch still needs its own OK.
+26. 2026-12-28. The vision now says that an operation has a string key.
+    Sequencing keeps the name `flatMap`. "Yes, yes, yes."

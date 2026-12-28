@@ -1,105 +1,88 @@
-# Cringle handoff, 2026-12-27
+# Cringle checkpoint, 2026-12-28
 
-Read the approved [plan](docs/plan.md) first, then the
-[findings](docs/findings.md). The plan says which stage we are in. The
-[design](docs/design.md) awaits approval, and
-[sketch/tracked](sketch/tracked/README.md) is its prototype.
+Read this page first, then the [plan](docs/plan.md) and the
+[design](docs/design.md). If this page disagrees with `git log` or the files,
+they are right.
 
-Current starting point. Read the [vision](VISION.md), which Ethan updated on
-2026-12-27. Its three price handlers now work in TypeScript, and `finally`
-runs across nested handlers. See [the sketch](sketch/do/README.md). The
-[async experiment](research/async.md) tests cooperative cancellation
-and release order with explicit scopes and `ensuring`. The next review
-covers [outcome and recovery laws](research/laws/outcomes.md). The outer
-catch prototype ran in a temporary copy. The [catalog](docs/guarantees.md)
-shows which claims have Lean proofs. Async proofs have not started.
+## Where we are
 
-The folder became a Git repository on the evening of 2026-12-27, with vendored
-skills and `bun run verify`. Commands are in [AGENTS.md](AGENTS.md), decisions
-in [docs/decisions.md](docs/decisions.md) and open work, with the advice on
-tarlatan, in [docs/backlog.md](docs/backlog.md).
+Stage 1 is over. On 2026-12-28 Ethan approved the fifth draft of the design with
+string keys, the [evidence standard](docs/evidence.md), the start of stage 2 and
+the setup of tarlatan. See decisions 24 and 25 in
+[docs/decisions.md](docs/decisions.md). Nothing in stage 2 or in tarlatan has
+begun. No session, agent or background job is running for Cringle.
 
-Update after the first comparison. Ethan clarified that the starting point
-is fp-ts with Effect-style HKTs and generator-based do. Use Lean for useful
-proofs. See the updated [vision](VISION.md), [tinyeffect results](research/tinyeffect/README.md)
-and [first proofs](research/laws/Do.lean). The original handoff below
-predates those results and the permission to run the comparison.
+- [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows all
+  eleven rules of the design. There is no `src` yet.
+- The first sketch, `sketch/do`, is older. The prototype still imports `Option`,
+  `Result`, `pipe` and the type classes from it.
+- The 44 Lean theorems in `research/laws` describe an older model. They do not
+  support the design. [Evidence](docs/evidence.md) says why, claim by claim.
+- No claim has a proof for the current design. C1 to C5 are the core.
 
-## Original handoff
+## Next, in this order
 
-For the next person or agent who works on Cringle. Read [VISION.md](VISION.md)
-first. This page says how the idea came up, what is known, and what comes next.
+Tasks 1 and 2 do not depend on each other.
 
-## State
+1. **Stage 2, the Lean statements for C1 to C5.** Write definitions and
+   statements only, and bring them to Ethan before proving any.
+   - Use the proof-dossier skill. Label each statement and its status.
+   - Take the kinds of program from the
+     [search](sketch/tracked/search/README.md). `search/oracle.mjs` is a draft of
+     the meaning, but do not trust it: F19 was a mistake in it. Start from the
+     rules in the design.
+   - Treat an open as one step that also hands over ownership.
+   - Each statement has to rule out the cases listed in the design under
+     [stage 2](docs/design.md#stage-2-what-to-state-and-prove).
+   - A second agent then tries to break the statements. AGENTS.md says which
+     model does formal work.
+   - C6 and C7 come after. They need the premise that one key type means one
+     operation.
+2. **Tarlatan, for `Option` without `gen`.** The steps are in the
+   [backlog](docs/backlog.md#tarlatan-enrollment). Ethan approved the
+   configuration, the wrapper, the worktree and the Codex version that Hodos uses.
+   Ask before each launch. Release v0.3.18 was planned for 2027-01-01, so check
+   for it first.
 
-- The folder has the vision, this page and [one sketch](sketch/effects.ts). It has
-  no Git repository, no package and no tests. Nothing is public.
-- The name `cringle` was free on npm on 2026-12-27. Nobody has reserved it.
-- The owner, Ethan, chose the name and asked for the folder and the vision. Ethan
-  has not said yet whether the text of the vision is right.
+## Waiting for Ethan
 
-## What the owner said
+Nothing is open. Each push and each tarlatan launch still needs its own OK.
 
-The idea came up during work on Hodos, a library for paths, which has its own small
-`Option`, `Result`, `pipe` and encoding of higher-kinded types. In short:
+## Waiting for others
 
-1. fp-ts is no longer developed, and Effect brings a runtime with fibers. Is there
-   room for a small library of these data types, without the most exotic parts?
-2. true-myth has no IO.
-3. The library should have something like algebraic effects. Look at Waxwing and
-   Koka.
-4. fp-ts has no notation with generators.
+- The Skills session has a proposed rule about constructors and predicates for
+  tagged values. It has not answered. When skills v7.0.0 is out, update the
+  copies and the agent baseline to v6 together with the `retrospective` skill.
 
-## What was checked on 2026-12-27
+## How to check the work
 
-- The development of Effect 4 has moved from the repository `effect-smol` to
-  `Effect-TS/effect`. The last version of fp-ts is 2.16.11, of August 2025, and its
-  README calls Effect its successor.
-- `Option` and `Result` of effect 4.2.1 can be used without its runtime. A small
-  program with them had 14.5 kB, or 5.3 kB after gzip. The same program with the
-  code of Hodos had 0.2 kB after gzip.
-- The sketch compiles with strict types and runs on Node 26.6.0. The vision has its
-  limits: how deep programs can nest, how fast it is, and what it leaves out.
-- tinyeffect 0.3.4, from March 2025, is very close to the idea. This comes from its
-  README. Nobody has run it for this comparison.
+`bun run verify` takes a few minutes. It is faster to run its parts side by side:
+`bun run types`, `bun run witnesses`, `bun run search`, the three parts of
+`bun run search:full`, and `bun run proofs --compare`. Other projects run proofs
+on this Mac, so a slow Lean check is usually load. Look at `uptime` before you
+suspect a hang.
 
-## What is not known
+## What we learned
 
-- Whether tinyeffect does the job. A script to test it was written, and the
-  permission check of Claude Code refused to run it. Do not work around that. Ask
-  Ethan, who can allow it.
-- Whether algebraic-effects-ts, effkit and algebraify are useful. Only their
-  descriptions were read, and for effkit and algebraify parts of the README.
-- Whether true-myth starts the work of a `Task` as soon as a program makes one. This
-  was said to Ethan as a fact and was never tested.
+- Four reviews and three searches each found defects that all earlier tests had
+  passed. Reproduce a finding, see its test fail, and then fix it.
+- Agreement between the library and the oracle is not enough. One author wrote
+  both. Keep the [invariants](sketch/tracked/search/invariants.mjs) free of both.
+- Before you trust a planted defect, run the unchanged code as a control. Once,
+  every defect looked caught because the suite was already failing.
+- Point a new search at an older commit. It should find the defects we know.
+- After Prettier runs, check that each `@ts-expect-error` is still beside its
+  target. The compiler reports one that is not.
+- `pipe` in the sketch takes three steps. In `.mjs` files a fourth is dropped
+  without an error (F9).
+- In this shell, `grep` skips ignored files and zsh rejects a pattern that matches
+  nothing. Before you say that something is absent, search for something you know
+  is there.
 
-## Next steps
+## How Ethan works on this
 
-1. Ask Ethan to read the vision and to correct it.
-2. Compare tinyeffect with the vision, after Ethan has allowed the test:
-   - Does `finally` in a program run when a handler stops it?
-   - If one of two parallel programs fails, does the other one stop and clean up?
-   - How deep can programs nest, and how long do 1,000,000 operations take?
-   - What happens if a handler continues a program twice?
-   - Which mistakes does the compiler find, and how clear are its messages?
-3. Show Ethan the result with a recommendation: use tinyeffect, improve it, or build
-   Cringle.
-4. Only if Cringle has a reason of its own, write a design. Begin with async
-   operations and cleanup, because they decide whether the library can stay small.
-
-## How Ethan likes to work
-
-- Ethan reads the code of a library before its tests, and prefers a readable
-  functional style with names from Effect.
-- Find what others have published before you invent something, and say where each
-  part comes from.
-- Ethan questions claims without evidence. Run a test before you make the claim.
-- Ask before you push, publish, or add a dependency.
-- Use American spelling and no emoji. Keep messages short.
-
-## Where to look
-
-- Hodos, in `~/Desktop/projects/hodos`: `src/domain/option.ts`, `result.ts`,
-  `flow.ts` and `type-lambda.ts`, and the tests that compare them with Effect.
-- Waxwing, in `~/Desktop/waxwing`: `research/effect-kinds/decision-memo.md` asks
-  what an effect type can promise.
+- Ethan sends reviews from an outside reviewer as pasted text, with an archive in
+  `/private/tmp`. They ask for fixes, and they are not approvals.
+- Ethan reads designs closely and wants established functional programming names,
+  constructors for tagged values, and claims with evidence.
+- Ask for decisions as a short numbered list with a recommendation for each.

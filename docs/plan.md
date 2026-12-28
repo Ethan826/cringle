@@ -1,7 +1,7 @@
 # Plan
 
 **Approved by Ethan on 2026-12-27**, with every recommendation below.
-We are in stage 1.
+We are in stage 2, which has not begun. Stage 1 ended on 2026-12-28.
 
 Open research stops here. What remains is one design, written by answering
 the nine questions below. After that, we build in small slices.
@@ -62,8 +62,8 @@ nested helpers with code after each `yield*`, because F1 hid there.
 
 ## Tarlatan
 
-Stages 1 and 2 need Ethan's judgment and stay outside tarlatan. Enroll when
-stage 4 starts, with `Option` as the first task. The [backlog](backlog.md)
+Stages 1 and 2 need Ethan's judgment and stay outside tarlatan. Ethan approved
+the enrollment on 2026-12-28, with `Option` as the first task. The [backlog](backlog.md)
 has the steps.
 
 ## Next
@@ -75,5 +75,7 @@ has the steps.
 5. Done: a review of the fourth draft. It approves the architecture.
 6. Done: a review of the fifth draft. It recommends approval with two changes,
    which are made.
-7. Ethan decides on the fifth draft of the [design](design.md) and on the
+7. Done: Ethan approved the [design](design.md) and the
    [evidence standard](evidence.md).
+8. Write the Lean statements for C1 to C5 and bring them to Ethan.
+9. Enroll in tarlatan and draft the task for `Option` without `gen`.

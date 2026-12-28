@@ -146,8 +146,8 @@ from Hodos's small, pipe-friendly `Option` and `Result`.
 The [three TypeScript handlers](sketch/do/price.ts) use the original order
 block. No validation helper or existing caller signature changed. Code
 that needs a total calls `total` and supplies a price handler. The HTTP
-handlers also need someone to answer the HTTP request. Two operations
-can share a display name because each has its own symbol.
+handlers also need someone to answer the HTTP request. Each
+operation has its own key, such as `"shop/Price"`, which is also its name.
 
 After validation, TypeScript infers the signal kinds and error labels in
 the table above. For the whole order, it also includes the ways validation

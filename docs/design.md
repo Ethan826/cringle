@@ -1,9 +1,8 @@
 # Cringle version 1 design
 
-**Fifth draft of 2026-12-28, amended the same day. Ethan has not approved it.** A
-[review of the fifth draft](findings.md#2026-12-28-review-of-the-fifth-design-draft)
-recommends approval with two changes, to rules 7 and 10. Both are made here. The
-code in [sketch/tracked](../sketch/tracked/README.md) follows the rules below,
+**Approved by Ethan on 2026-12-28.** This is the fifth draft with the two changes
+from its [review](findings.md#2026-12-28-review-of-the-fifth-design-draft), to
+rules 7 and 10. The code in [sketch/tracked](../sketch/tracked/README.md) follows the rules below,
 and its tests run on Bun and Node.
 
 ## The main idea
@@ -307,7 +306,7 @@ forever or keeps working after its promise settles.
 
 ## What this replaces
 
-If Ethan approves this draft, it takes the place of two earlier pages.
+This design takes the place of two earlier pages.
 
 - The [outcome laws](../research/laws/outcomes.md) keep `Done` when a release
   fails after success. Rule 5 throws `CleanupError` there, and limits O6 to

@@ -1,7 +1,7 @@
 # Recovering a failure when cleanup also fails
 
-**Superseded in part.** The [third design draft](../../docs/design.md#what-this-replaces)
-changes these statements. If Ethan approves it, stage 2 rewrites them.
+**Superseded in part.** The approved [design](../../docs/design.md#what-this-replaces)
+changes these statements. Stage 2 rewrites them.
 
 **Draft for review, 2026-12-27.** O1 through O6 are unresolved. Ethan
 has not approved them. Lean proofs have not started. There are no axioms
