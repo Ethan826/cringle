@@ -1,4 +1,7 @@
 #!/bin/sh
+# Compiles every module in this folder with warnings as errors, then checks
+# the axioms of every theorem. Before that it plants a theorem that rests on
+# an axiom of its own and requires the axioms check to reject it by name.
 set -eu
 
 CDPATH= cd -- "$(dirname -- "$0")"
@@ -9,9 +12,20 @@ export LEAN_PATH="$build_dir"
 
 check_module() {
   printf 'Checking %s\n' "$1"
-  lean -DwarningAsError=true -o "$build_dir/${1%.lean}.olean" "$1"
+  lean -DwarningAsError=true -o "$build_dir/$(basename "$1" .lean).olean" "$1"
 }
 
+# Usage: check_axioms MODULE...
+check_axioms() {
+  {
+    printf 'import Lean\n'
+    printf 'import %s\n' "$@"
+    cat gate/Axioms.lean
+  } >"$build_dir/AxiomsCheck.lean"
+  CRINGLE_MODULES="$*" lean "$build_dir/AxiomsCheck.lean"
+}
+
+# Modules that others import come first.
 for module in Program.lean Map.lean Do.lean SingleShot.lean Widening.lean Requirements.lean Handlers.lean Order.lean; do
   check_module "$module"
 done
@@ -21,3 +35,20 @@ for module in ./*.lean; do
     check_module "$name"
   fi
 done
+
+check_module gate/planted/Planted.lean
+if planted=$(check_axioms Planted 2>&1); then
+  echo 'FAIL: the axioms check accepted the planted axiom' >&2
+  exit 1
+fi
+case $planted in
+  *'Cringle.Planted.wrong uses the axiom Cringle.Planted.assumed'*) ;;
+  *)
+    printf 'FAIL: the axioms check failed for another reason:\n%s\n' "$planted" >&2
+    exit 1
+    ;;
+esac
+
+# Module names here hold no spaces, so the list may split into words.
+# shellcheck disable=SC2046
+check_axioms $(for module in ./*.lean; do basename "$module" .lean; done)

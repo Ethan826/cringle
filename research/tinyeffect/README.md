@@ -40,13 +40,13 @@ The other crossed an async boundary and failed. We waited for the parent
 to settle before releasing the first child's promise, then drained the
 microtasks through the next event-loop turn.
 
-- **Rejected promise.** After the parent rejected, the host work finished,
+- When a promise was rejected, the order was as follows. After the parent rejected, the host work finished,
   the child executed the next statement, then it closed. That statement
   could have been a write after the caller had started recovery.
-- **Typed failure caught around all.** After the parent returned the
+- When a typed failure was caught around all, the child was abandoned. After the parent returned the
   recovery value, the host work finished. The child neither resumed nor
   closed in the trace.
-- **Success control.** Both results arrived and the waiting child closed.
+- In the success control, both results arrived and the waiting child closed.
 
 Neither failure canceled the underlying work. Arbitrary promises have no
 general stop operation. A library can offer a signal to cooperative work,
@@ -65,7 +65,7 @@ property (TS2339).
 
 [Benchmark](bench.mjs) on Node 26.6.0, Apple M2 Pro, default stack.
 Both passed every sampled recursive yield* depth through 4,000 and threw
-RangeError at 5,000 and 20,000. These are sample points, not portable limits.
+RangeError at 5,000 and 20,000. These are sample points. Expect other limits on other machines.
 
 | One million synchronous price requests | Median | Range |
 | --- | ---: | ---: |

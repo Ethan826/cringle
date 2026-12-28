@@ -40,8 +40,8 @@ in the sibling Hodos project. The sketch itself has no package dependencies.
 
 ## Widening into a program
 
-[Program](program.ts) names the iterator interface the two data types
-already satisfy. Passing an Option to Program.map requires no conversion.
+The two data types already satisfy the iterator interface in
+[Program](program.ts). You can pass an Option to Program.map without converting it.
 [The mixed example](widening.ts) combines Option and Result directly.
 A yield delegates to a step, while returning the value keeps it as data.
 The inferred signal union distinguishes None from Failure<'BadCount'>.

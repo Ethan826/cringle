@@ -12,12 +12,12 @@ a domain error. No dependencies or runner are required by its caller.
 
 | Work | What it already offers | Consequence for Cringle |
 | --- | --- | --- |
-| [fp-ts](https://github.com/gcanti/fp-ts), [HKT](https://github.com/gcanti/fp-ts/blob/master/src/HKT.ts), [do](https://gcanti.github.io/fp-ts/guides/do-notation.html) | Shared type classes, a URI registry and record-based sequencing. [ReaderTaskEither](https://gcanti.github.io/fp-ts/modules/ReaderTaskEither.ts.html) has conversions such as fromIO and fromTaskEither. | Keep generic functions. Test the cost of changing requirements one at a time. The project calls Effect its successor. That alone does not establish formal deprecation. |
-| [Effect HKT](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/HKT.ts), [type classes](https://github.com/Effect-TS/effect/tree/main/packages/typeclass) | Local type lambdas with slots for input, two outputs and the target. Type classes are already available separately. | Use local instances. The sketch borrows the slots and uses a simpler fallback for abstract constructors. It makes no binary or type compatibility promise. |
+| [fp-ts](https://github.com/gcanti/fp-ts), [HKT](https://github.com/gcanti/fp-ts/blob/master/src/HKT.ts), [do](https://gcanti.github.io/fp-ts/guides/do-notation.html) | Shared type classes, a URI registry and record-based sequencing. [ReaderTaskEither](https://gcanti.github.io/fp-ts/modules/ReaderTaskEither.ts.html) has conversions such as fromIO and fromTaskEither. | Keep generic functions. Test the cost of changing requirements one at a time. The project calls Effect its successor. A named successor is weaker evidence than a formal deprecation. |
+| [Effect HKT](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/HKT.ts), [type classes](https://github.com/Effect-TS/effect/tree/main/packages/typeclass) | Local type lambdas with slots for input, two outputs and the target. Type classes are already available separately. | Use local instances. The sketch borrows the slots and uses a simpler fallback for abstract constructors. Do not expect binary or type compatibility with Effect. |
 | [Effect Option](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Option.ts) and [Result](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Result.ts) | Both have standalone gen. Running an [Effect program](https://effect.website/docs/runtime/) brings in fibers. | The closest baseline already meets the basic single-module goal. Compare cleanup and the later transition to tracked operations. |
 | [neverthrow safeTry](https://github.com/supermacro/neverthrow/blob/master/src/result.ts) | A generator delegates to results and returns a final result. A failure suspends the block. | Borrow the success-through-return protocol. Cringle wraps the final plain value, so returning a Result deliberately nests it. |
 | [better-result](https://github.com/dmmulroy/better-result) | Sync and async generator composition, inferred error unions and documented generator closure on early exit. | Cleanup is an existing expectation. Use this as a comparison for an async sketch. |
-| [True Myth](https://github.com/true-myth/true-myth) | Maybe, Result and Task in a library meant for local use. | Compare the path from synchronous validation to async lookup. This survey makes no assumption about Task eagerness. |
+| [True Myth](https://github.com/true-myth/true-myth) | A library meant for local use, with Maybe and Result, plus Task for async work. | Compare the path from synchronous validation to async lookup. We have not tested whether a Task starts eagerly. |
 
 ### One observed difference
 
@@ -67,9 +67,9 @@ need a different model.
   handled requests in TypeScript. Our [tests](tinyeffect/README.md) expose
   cleanup and sibling cancellation gaps. [Effection](https://frontside.com/effection/guides/v4/thinking-in-effection/)
   gives an alternative baseline for generator lifetimes and cancellation.
-- [Waxwing's memo](../../waxwing/research/effect-kinds/decision-memo.md)
+- [Waxwing's memo](../../../waxwing/research/effect-kinds/decision-memo.md)
   separates outstanding requirements, externally observable events and
-  lifetime guarantees. Its [language rules](../../waxwing/docs/language.md#L484)
+  lifetime guarantees. Its [language rules](../../../waxwing/docs/language.md#L484)
   specify cleanup independently. A handler that supplies a price might
   make a network call. Removing Price from the outstanding operations
   cannot establish that the call never happened.

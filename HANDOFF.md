@@ -6,6 +6,11 @@ handles only terminal signals. Read the [one-module sketch](sketch/do/README.md)
 [prior art survey](research/prior-art.md) and [single-shot model](research/laws/SingleShot.lean).
 The next comparison is in the vision.
 
+The folder became a Git repository on the evening of 2026-12-27, with vendored
+skills and `bun run verify`. Commands are in [AGENTS.md](AGENTS.md), decisions
+in [docs/decisions.md](docs/decisions.md) and open work, with the advice on
+tarlatan, in [docs/backlog.md](docs/backlog.md).
+
 Update after the first comparison. Ethan clarified that the starting point
 is fp-ts with Effect-style HKTs and generator-based do. Use Lean for useful
 proofs. See the updated [vision](VISION.md), [tinyeffect results](research/tinyeffect/README.md)
