@@ -141,3 +141,23 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     processes lands as an ordinary commit, after a fresh agent has reviewed it and Ethan
     has approved the commit. The rule that kept formal work on Astra is gone. "Approved
     as to all."
+46. 2026-12-28. We fix F35 with a test that fails first, make F36 report an error, and
+    add both shapes to the search. This waits for the draft of the formal model. Rule 1
+    of the design also names `break` and `continue` in a `finally` (F37), and a lint
+    rule against them is planned. After the session on unions of options, the
+    coordinator sends the Skills session a proposal about work before a session,
+    whichever way the numbers come out. "Approved as recommended."
+47. 2026-12-28. Cringle adopts the decision-core architecture as Hodos does, with a gate
+    for the imports between layers. The coordinator drafts a page with the layers as a
+    change to the design, for Ethan to approve. The next session also fixes the types of
+    `Result` for nested calls and for saved steps in a pipe, if types that work are
+    found. "I agree with both."
+48. 2026-12-28. If our closing protocol solves a problem of Effection, we give its
+    authors something that they can run: a pull request, or a folder in Ethan's
+    repository `issue-repros`. "Our work product, if we can solve Effection's problems,
+    should either be a PR or something in the repro repo."
+49. 2026-12-28. The session on unions of options may change how the functions read their
+    arguments, so that a call such as `reduce(O.map, start)` is refused or fails with a
+    clear error. The new types of `Result` ship only together with that. The gate for
+    250 lines may skip `sketch` for a time, and not for good. "Approve all as long as 3
+    isn't permanent."

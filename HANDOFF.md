@@ -36,10 +36,10 @@ The drafts of tasks 2 and 3 and their spike folders are in `docs/tasks` on Ethan
 and are not in Git yet. Load the tl-coordinator skill before a session. The wrapper is
 `~/.config/tarlatan/tl-cringle`.
 
-Six agents are preparing this work outside tarlatan ([decision 45](docs/decisions.md)).
-Their copies are in
-`/private/tmp/claude-501/s/904838804831/scratchpad/wave1`, which a restart of the Mac may
-delete.
+Six agents prepared this work outside tarlatan ([decision 45](docs/decisions.md)). Their reports and drafts are in
+`~/Desktop/projects/cringle-runs/wave1`. The draft of the formal model is not there yet. It
+is in `/private/tmp/claude-501/s/904838804831/scratchpad/wave1/model`, which a restart of the
+Mac may delete.
 
 1. **Stage 2, the Lean statements for C1 to C5.** Write definitions and
    statements only, and bring them to Ethan before proving any.
@@ -62,27 +62,57 @@ delete.
      operation.
 2. **`Option` and unions of options.** The draft, `2026-12-28-option-unions.md`,
    needs these changes before its Codex review.
-   - On `main`, a step saved from `flatMap(some)` keeps its exact type when it is called
-     later. With the draft's types, it does not. Look for types that keep it exact and
-     also accept a union of options. If there are none, Ethan decides.
+   - Take the types from `types/2026-12-28-option-unions-spike/option2.ts` in
+     `cringle-runs/wave1`. They accept a union and keep `flatMap(some)` exact. The agent that
+     wrote them tested them, and nobody has checked them since.
+   - Take the test table from `attack.md` there. It has 74 ordinary programs that fail
+     today. The coordinator ran four of them again.
+   - The session may change how the functions read their arguments, so that
+     `reduce(O.map, start)` is refused or fails with a clear error. The new types of `Result`
+     (`types/lab/S3`) ship only together with that ([decision 49](docs/decisions.md)).
    - Allow the implementer to change `src/result-map.ts` and the tests of `Result`. Ask
      for a comment that explains the limit of decision 38, and for a test that each
      callback gets the same object that the result contains.
 3. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,
-   works with its spike. `Result` is now three files and the draft lists
-   one, so add the other two.
+   works with its spike. `lean.patch` in
+   `cringle-runs/wave1` brings it up to date with `Result`. The coordinator ran it on a fresh
+   copy, and all 1,169 cases agreed. `literature.md` there has sources for C2b and C3, which
+   nobody has checked.
 
 ## Waiting for Ethan
 
-1. May we fix F35, and make F36 report an error?
-2. May rule 1 of the design also name `break` and `continue` in a `finally` (F37)? Should a
-   lint rule forbid them?
-3. May the coordinator send the Skills session a proposal about work before a session,
-   after the session on unions of options?
+Ethan has no open question here.
+
+[Decision 46](docs/decisions.md) settles F35 to F37. None of it is done yet.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a
 session's code and each push.
+
+## Effection
+
+Effection has the problem that C1b is about, in its
+[issue 1190](https://github.com/thefrontside/effection/issues/1190). Its authors know, and they
+recommend `ensure()` in a `scoped()` in place of cleanup in `finally`. We ran that on 4.3.0,
+and it works. Their `scoped` already uses our idea inside: it yields once more before it
+ends, so that the driver can answer with `return`. That is a source for C1b that nobody has
+checked yet.
+
+None of the seven shapes that we tried makes cleanup inside a `finally` safe there. A new
+wrapper, `shielded`, does, on a copy of their source at `dc642b3`. That answers a question left
+open in [issue 1154](https://github.com/thefrontside/effection/issues/1154).
+
+- The first version changed their `critical()` and broke 18 steps of their own suite. The
+  second lost errors, as in F35. The third passes our eight tests.
+- With the third version, their suite passed twice. In the run before those, the test "prints
+  falsy non-Error causes" failed once. It did not fail again in 20 runs under load, on
+  either version. We have no explanation.
+- A second `shielded` in one `finally` does not run, as in F36.
+
+The patch, the tests, a search over small programs and the results are in
+`~/Desktop/projects/cringle-runs/effection`. [Decision 48](docs/decisions.md) says what we
+give its authors. Ethan reads a folder for `issue-repros` and one comment before anything is
+posted. Both wait for F35.
 
 ## Waiting for others
 
@@ -113,7 +143,8 @@ suspect a hang.
 - `Result` passed every test and agreed with
   Lean while TypeScript refused ordinary programs. For a type, try code that a user
   would write without annotations.
-- No gate checks the limit of 250 lines, and the coordinator missed it twice.
+- The coordinator missed the limit of 250 lines twice while no gate checked it.
+  `tools/lines.mjs` now does.
 - An agent opened the retrospective skill, did not do what it says, and made three
   commits without a retrospective. It treated the prose review the same way and ran
   only the linter. When you open a skill, write down what it asks for before a commit

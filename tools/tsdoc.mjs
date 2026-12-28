@@ -11,11 +11,11 @@
 // comment is true, and it does not see a re-export from another file, an
 // export default of a name that another file declares, or a line comment
 // between the TSDoc and the declaration. It does not look inside a
-// namespace, apart from the types there. tools/gates.test.mjs holds the
+// namespace, apart from the types there. tools/gates-tsdoc.test.mjs holds the
 // cases that must fail.
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import ts from "typescript";
+import { filesInEach, resultOf, runAsCommand } from "./gate.mjs";
 
 const isExported = node =>
   ts.canHaveModifiers(node)
@@ -76,24 +76,6 @@ const needsComment = statements => {
     (isPublic(node) || isType(node)) && !isHidden(node, statements);
 };
 
-const fail = message => {
-  console.error(`tsdoc: FAIL: ${message}`);
-  process.exitCode = 1;
-};
-const isFolder = path =>
-  statSync(path, { throwIfNoEntry: false })?.isDirectory();
-/** The TypeScript files in a folder and below it, or none if no folder. */
-const filesIn = folder => {
-  if (!isFolder(folder)) {
-    fail(`${folder} is not a folder`);
-    return [];
-  }
-  const files = readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter(entry => entry.isFile() && entry.name.endsWith(".ts"))
-    .map(entry => join(entry.parentPath, entry.name));
-  if (files.length === 0) fail(`${folder} has no files to check`);
-  return files;
-};
 /** The types declared below a statement, at any depth. */
 const typesInside = statement => {
   const types = [];
@@ -104,7 +86,7 @@ const typesInside = statement => {
   statement.forEachChild(visit);
   return types;
 };
-/** Fails for each declaration in the file without a comment, and counts all. */
+/** The declarations of a file that need a comment, and those without one. */
 const checkFile = path => {
   const text = readFileSync(path, "utf8");
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
@@ -112,17 +94,26 @@ const checkFile = path => {
     ...source.statements.filter(needsComment(source.statements)),
     ...source.statements.flatMap(typesInside),
   ];
-  for (const node of declarations.filter(node => !isDocumented(node))) {
-    const { line } = source.getLineAndCharacterOfPosition(node.getStart());
-    fail(`${path}:${line + 1}: write a TSDoc comment`);
-  }
-  return declarations.length;
+  const failures = declarations
+    .filter(node => !isDocumented(node))
+    .map(node => {
+      const { line } = source.getLineAndCharacterOfPosition(node.getStart());
+      return `${path}:${line + 1}: write a TSDoc comment`;
+    });
+  return { count: declarations.length, failures };
 };
 
-const folders = process.argv.slice(2);
-if (folders.length === 0) fail("name at least one folder");
-const checked = folders
-  .flatMap(filesIn)
-  .map(checkFile)
-  .reduce((total, count) => total + count, 0);
-if (!process.exitCode) console.log(`tsdoc: ${checked} declarations checked`);
+const isChecked = name => name.endsWith(".ts");
+/** The exit code and output of the gate on the folders. */
+export const checkTsdoc = folders => {
+  const { files, failures } = filesInEach(folders, isChecked);
+  const checked = files.map(checkFile);
+  const total = checked.reduce((sum, { count }) => sum + count, 0);
+  return resultOf(
+    "tsdoc",
+    [...failures, ...checked.flatMap(each => each.failures)],
+    `${total} declarations checked`,
+  );
+};
+
+if (import.meta.main) runAsCommand(checkTsdoc);

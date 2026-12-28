@@ -16,8 +16,8 @@ Ethan asked for this on 2026-12-27.
 4. Tests use the constructors. A user's own error may be written as a literal.
 
 `bun tools/tags.mjs` checks rule 1 for `_tag` in `src` and `sketch/tracked`.
-Rule 2 has no check, so reviewers look for it. `bun tools/tsdoc.mjs` checks
-that `src` is documented.
+Rule 2 has no check, so reviewers look for it. `bun tools/tsdoc.mjs` checks that `src` is documented. `bun tools/lines.mjs` checks that no
+file in `src`, `test` or `tools` has more than 250 lines.
 
 ## Names
 

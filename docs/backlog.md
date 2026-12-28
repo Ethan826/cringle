@@ -79,15 +79,15 @@ The rules about CI branches do not apply, since Cringle has no CI.
 ## Gaps in the gates and tests
 
 The `Result` session closed the five gaps that the `Option` session left. The task about unions of options
-closes the first two below. A separate patch closes the next two
-([decision 45](decisions.md)).
+closes the first two below.
 
 | Gap | Fix |
 | --- | --- |
 | The tests of `Result` do not check that a callback gets the same object that the result contains. | Pass an object to each callback and compare with `Object.is`, in both call styles. |
 | No comment in `src/result-map.ts` explains the limit of [decision 38](decisions.md). | Add one. |
-| No gate checks the limit of 250 lines. `test/option.test.mjs` and `tools/gates.test.mjs` are over it. | Split both files and add a gate. |
-| Two tests in `tools/gates.test.mjs` failed on 2026-12-28 while three other groups of checks ran at the same time. Each ran for more than 5 seconds, which is Bun's limit for one test. The load average was about 32. All 61 tests later passed when they ran alone, at a load of 32 to 39, so the other checks are the likely cause. | Start fewer processes in each test. Until then, run `bun run gates` alone. |
+| The gate for 250 lines skips `sketch`. Four files there are over the limit: `tracked/tracked.mjs`, `tracked/adversarial.mjs`, `do/scopes.mjs` and `do/async.ts`. | Ethan allowed this for a time only ([decision 49](decisions.md)). When a part of the sketch moves to `src`, split its tests or delete them. When programs are in `src`, the gate covers `sketch` or `sketch` is gone. |
+| `tools/gates.test.mjs` cannot see that a test file of a gate has lost some tests or is empty. | Pin the number of tests, or their names. |
+| An unreadable file stops a gate before it prints what it found so far. It still exits 1. | Decide whether that matters. |
 | Nobody has run the tests of `tools/retro-hook.py` in tarlatan's sandbox. `bun run check` runs these tests. They create Git repositories in a temporary folder, which the sandbox may refuse. | Try `bun run check` there before the next session. Ethan approved this trial. |
 
 ## Tarlatan enrollment

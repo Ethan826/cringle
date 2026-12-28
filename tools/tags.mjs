@@ -16,10 +16,9 @@
 // It cannot see a key whose type is wider than the text "_tag", such as a
 // key of type string. Where the compiler cannot say where a tag was declared,
 // as for a value of type unknown, a file that declares some tag is trusted.
-// tools/gates.test.mjs holds the cases.
-import { readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+// tools/gates-tags.test.mjs and tools/gates-tag-cases.test.mjs hold the cases.
 import ts from "typescript";
+import { filesInEach, resultOf, runAsCommand } from "./gate.mjs";
 
 const tagName = "_tag";
 
@@ -110,51 +109,42 @@ const tagDeclarations = (checker, type) =>
         member => member.getProperty(tagName)?.declarations ?? [],
       );
 
-const fail = message => {
-  console.error(`tags: FAIL: ${message}`);
-  process.exitCode = 1;
-};
-const isFolder = path =>
-  statSync(path, { throwIfNoEntry: false })?.isDirectory();
 const isChecked = name => name.endsWith(".ts");
-/** The checked files in a folder and below it, or none if it is no folder. */
-const filesIn = folder => {
-  if (!isFolder(folder)) {
-    fail(`${folder} is not a folder`);
-    return [];
-  }
-  const files = readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter(entry => entry.isFile() && isChecked(entry.name))
-    .map(entry => join(entry.parentPath, entry.name));
-  if (files.length === 0) fail(`${folder} has no files to check`);
-  return files;
-};
-
-const folders = process.argv.slice(2);
-if (folders.length === 0) fail("name at least one folder");
-const files = folders.flatMap(filesIn);
-const program = ts.createProgram(files, {
-  strict: true,
-  noEmit: true,
-  allowImportingTsExtensions: true,
-  target: ts.ScriptTarget.ES2024,
-  module: ts.ModuleKind.NodeNext,
-  types: [],
-});
-const checker = program.getTypeChecker();
-const lookAt = lookedAt(checker);
-for (const file of files) {
+const programOf = files =>
+  ts.createProgram(files, {
+    strict: true,
+    noEmit: true,
+    allowImportingTsExtensions: true,
+    target: ts.ScriptTarget.ES2024,
+    module: ts.ModuleKind.NodeNext,
+    types: [],
+  });
+/** A message for each use in the file of a tag that another file owns. */
+const foreignUsesIn = (program, checker) => file => {
   const source = program.getSourceFile(file);
   const nodes = nodesOf(source);
   const isOwner = nodes.some(isDeclaration(checker));
-  for (const node of nodes) {
-    const use = lookAt(node);
-    if (use === undefined) continue;
+  return nodes.flatMap(node => {
+    const use = lookedAt(checker)(node);
+    if (use === undefined) return [];
     const declared = tagDeclarations(checker, use.type);
     const isForeign = declared.some(each => each.getSourceFile() !== source);
-    if (isOwner && !isForeign && !use.isRefused) continue;
+    if (isOwner && !isForeign && !use.isRefused) return [];
     const { line } = source.getLineAndCharacterOfPosition(node.getStart());
-    fail(`${file}:${line + 1}: use a constructor or predicate`);
-  }
-}
-if (!process.exitCode) console.log(`tags: ${files.length} files checked`);
+    return [`${file}:${line + 1}: use a constructor or predicate`];
+  });
+};
+
+/** The exit code and output of the gate on the folders. */
+export const checkTags = folders => {
+  const { files, failures } = filesInEach(folders, isChecked);
+  const program = programOf(files);
+  const leaks = files.flatMap(foreignUsesIn(program, program.getTypeChecker()));
+  return resultOf(
+    "tags",
+    [...failures, ...leaks],
+    `${files.length} files checked`,
+  );
+};
+
+if (import.meta.main) runAsCommand(checkTags);
