@@ -10,6 +10,15 @@
 - Pinning: exact, in `package.json` and `bun.lock`. Hodos and Heald use the
   same version.
 
+## prettier 3.10.3
+
+- Why: Ethan wants the same formatting as Hodos. `.prettierrc.json` is a copy
+  of the one in Hodos.
+- Alternatives considered: formatting by hand, which had already drifted.
+- Footprint: one dev-only package that depends on nothing else.
+- License: MIT.
+- Pinning: exact. Hodos uses the same version.
+
 ## Skills v6.1.0
 
 - Why: agents that tarlatan launches read only the project's own skills.

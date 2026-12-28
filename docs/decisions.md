@@ -46,3 +46,5 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     See [code style](code-style.md).
 17. 2026-12-27. Established functional programming names come before Effect's.
     "I do want to stick with more 'hardcore' FP names than what Effect chose."
+18. 2026-12-27. Prettier 3.10.3 is a dev dependency, with the settings of
+    Hodos. "Yes to Prettier."

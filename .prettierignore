@@ -1,0 +1,8 @@
+# Copied from another repository, and compared byte for byte.
+.claude/skills/
+.agents/
+# Written by other tools.
+bun.lock
+research/tinyeffect/package-lock.json
+# Prettier pads each table to its widest cell. The prose gate covers pages.
+*.md

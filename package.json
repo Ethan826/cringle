@@ -6,7 +6,9 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "check": "bun run baseline && bun run skills && bun run prose && bun run types && bun tools/pipes.mjs && bun tools/tags.mjs && bun run witnesses",
+    "check": "bun run baseline && bun run format:check && bun run skills && bun run prose && bun run types && bun tools/pipes.mjs && bun tools/tags.mjs && bun run witnesses",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "baseline": "bash .claude/skills/agent-baseline/scripts/baseline.sh check AGENTS.md",
     "skills": "bun test ./tools/skills.test.mjs && bun tools/skills.mjs",
     "prose": "bun tools/prose.mjs",
@@ -19,6 +21,7 @@
   },
   "devDependencies": {
     "fast-check": "5.0.1",
+    "prettier": "3.10.3",
     "typescript": "6.0.3"
   }
 }

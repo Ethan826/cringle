@@ -1,1 +1,7 @@
-{"private":true,"type":"module","dependencies":{"tinyeffect":"0.3.4"}}
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "tinyeffect": "0.3.4"
+  }
+}

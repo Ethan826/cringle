@@ -1,4 +1,4 @@
-import { gen, type Program, type Steps } from './program.ts'
+import { gen, type Program, type Steps } from "./program.ts";
 import {
   cleanupChange,
   isMarker,
@@ -7,36 +7,39 @@ import {
   withMore,
   type Marker,
   type Request,
-} from './signals.ts'
+} from "./signals.ts";
 
-export type Reply<S, S2> = (signal: S) => Steps<S2, void>
+export type Reply<S, S2> = (signal: S) => Steps<S2, void>;
 
 // Runs a program to its end. An error thrown by a reply, or by the runner, is
 // thrown at the step that asked. If this generator is closed, so is the program.
-export function* drive<S, A, S2>(iterator: Steps<S, A>, reply: Reply<S, S2>): Steps<S2, A> {
-  let live = true
+export function* drive<S, A, S2>(
+  iterator: Steps<S, A>,
+  reply: Reply<S, S2>,
+): Steps<S2, A> {
+  let live = true;
   const advance = (move: () => IteratorResult<S | Marker, A>) => {
-    live = false
-    const step = move()
-    live = !step.done
-    return step
-  }
+    live = false;
+    const step = move();
+    live = !step.done;
+    return step;
+  };
   try {
-    let step = advance(() => iterator.next())
+    let step = advance(() => iterator.next());
     while (!step.done) {
-      const signal = step.value
-      let move = () => iterator.next()
+      const signal = step.value;
+      let move = () => iterator.next();
       try {
-        if (isMarker(signal)) yield signal
-        else yield* reply(signal)
+        if (isMarker(signal)) yield signal;
+        else yield* reply(signal);
       } catch (error) {
-        move = () => iterator.throw(error)
+        move = () => iterator.throw(error);
       }
-      step = advance(move)
+      step = advance(move);
     }
-    return step.value
+    return step.value;
   } finally {
-    if (live) yield* close(iterator, reply)
+    if (live) yield* close(iterator, reply);
   }
 }
 
@@ -48,55 +51,55 @@ export function* close<S, S2>(
   iterator: Steps<S, unknown>,
   reply: Reply<S, S2>,
 ): Steps<S2, void> {
-  const shut = () => iterator.return(undefined)
-  let move = shut
-  let depth = 0
-  let closed = false
+  const shut = () => iterator.return(undefined);
+  let move = shut;
+  let depth = 0;
+  let closed = false;
   try {
     while (!closed) {
-      let signal: S | Marker
+      let signal: S | Marker;
       try {
-        const step = move()
-        if (step.done) break
-        signal = step.value
+        const step = move();
+        if (step.done) break;
+        signal = step.value;
       } catch (error) {
-        closed = true
-        yield report(error)
-        break
+        closed = true;
+        yield report(error);
+        break;
       }
-      const advance = () => iterator.next()
-      let isAhead = false
+      const advance = () => iterator.next();
+      let isAhead = false;
       if (isMarker(signal)) {
-        depth += cleanupChange(signal)
-        isAhead = signal.more
-        yield withMore(signal)
+        depth += cleanupChange(signal);
+        isAhead = signal.more;
+        yield withMore(signal);
       } else if (depth === 0) {
-        yield report(Error('Unexpected request during cleanup. Use ensuring.'))
+        yield report(Error("Unexpected request during cleanup. Use ensuring."));
       }
-      move = depth > 0 || isAhead ? advance : shut
-      if (isMarker(signal) || depth === 0) continue
+      move = depth > 0 || isAhead ? advance : shut;
+      if (isMarker(signal) || depth === 0) continue;
       try {
-        yield* reply(signal)
+        yield* reply(signal);
       } catch (error) {
-        move = () => iterator.throw(error)
+        move = () => iterator.throw(error);
       }
     }
-    closed = true
+    closed = true;
   } finally {
-    if (closed) yield mark('closed')
-    else yield* close(iterator, reply)
+    if (closed) yield mark("closed");
+    else yield* close(iterator, reply);
   }
 }
 
 /** Thrown at the end of a block that succeeded but whose cleanup failed. */
 export class CleanupError extends Error {
-  readonly value: unknown
-  readonly errors: readonly unknown[]
+  readonly value: unknown;
+  readonly errors: readonly unknown[];
   constructor(value: unknown, errors: readonly unknown[]) {
-    super('Cleanup failed after the block succeeded')
-    this.name = 'CleanupError'
-    this.value = value
-    this.errors = errors
+    super("Cleanup failed after the block succeeded");
+    this.name = "CleanupError";
+    this.value = value;
+    this.errors = errors;
   }
 }
 
@@ -107,31 +110,31 @@ export const guard = <A, S, C>(
   cleanup: () => Program<readonly unknown[], C>,
 ): Program<A, S | C> =>
   gen(function* () {
-    let done: { value: A } | undefined
+    let done: { value: A } | undefined;
     try {
-      done = { value: yield* body }
+      done = { value: yield* body };
     } finally {
-      yield mark('cleanup')
-      const errors = yield* cleanup()
-      if (!done) for (const error of errors) yield report(error)
-      yield mark('cleaned')
-      if (done && errors.length) throw new CleanupError(done.value, errors)
+      yield mark("cleanup");
+      const errors = yield* cleanup();
+      if (!done) for (const error of errors) yield report(error);
+      yield mark("cleaned");
+      if (done && errors.length) throw new CleanupError(done.value, errors);
     }
-    return done.value
-  })
+    return done.value;
+  });
 
 const errorsOf = <S>(program: Program<unknown, S>): Program<unknown[], S> =>
   gen(function* () {
     try {
-      yield* program
-      return []
+      yield* program;
+      return [];
     } catch (error) {
-      return [error]
+      return [error];
     }
-  })
+  });
 
 /** Run cleanup on every exit. The compiler rejects cleanup that can stop. */
 export const ensuring =
   <C extends Request>(cleanup: Program<unknown, C>) =>
   <A, S>(body: Program<A, S>): Program<A, S | C> =>
-    guard(body, () => errorsOf(cleanup))
+    guard(body, () => errorsOf(cleanup));
