@@ -7,7 +7,8 @@ records go to .superpowers/retrospectives as .txt files, and once the hook has r
 an error of its own refuses that commit. Every other command is allowed.
 Blind spots: aliases, scripts and `bash -c` that commit, `git merge` and `git rebase`, a second
 commit in one command, a directory it cannot read from the command, agents that do not run Claude
-Code hooks, and whether the agent really looked. Turn it off in .claude/settings.json.
+Code hooks, a code that somebody gets by running this file without a commit, and whether the agent
+really looked. Turn it off in .claude/settings.json.
 Tests: retro-hook.test.py beside this file.
 """
 import json, os, re, secrets, subprocess, sys, tempfile

@@ -28,10 +28,11 @@
 - Selection: the skills the baseline block refers to, and those for Lean,
   gates and functional TypeScript. `effect-v4` is a source of rules, and
   [code style](code-style.md) says how they apply without Effect. `decision-core-architecture` waits for a design.
-- Change from v6.1.0: the baseline block in `AGENTS.md` moved to v6. It names
-  the new `retrospective` skill, so that skill is copied too. The skill asks for a
+- Change from v6.1.0: the baseline block in `AGENTS.md` moved to v6. The new
+  block refers to the `retrospective` skill, so that skill is copied too. The skill asks for a
   look back after each piece of work and before each commit, even when the work went
-  well. The block asks for it only after a mistake.
+  well. The block asks for it only after a mistake. Here, follow the
+  skill. A hook asks for a retrospective before each commit.
 
 ## tinyeffect 0.3.4
 

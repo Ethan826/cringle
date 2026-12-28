@@ -78,15 +78,16 @@ The rules about CI branches do not apply, since Cringle has no CI.
 
 ## Gaps in the gates and tests
 
-The `Result` session closed the five gaps that the `Option` session left. These are
-open, and the next task takes them.
+The `Result` session closed the five gaps that the `Option` session left. The next
+task, about unions of options, closes the first three below.
 
 | Gap | Fix |
 | --- | --- |
-| The tests of `Result` do not check that a callback gets the very object and not a copy. | Pass an object to each callback and compare with `Object.is`, in both call styles. |
+| The tests of `Result` do not check that a callback gets the same object that the result contains. | Pass an object to each callback and compare with `Object.is`, in both call styles. |
 | No comment in `src/result-map.ts` explains the limit of [decision 38](decisions.md). | Add one. |
 | No gate checks the limit of 250 lines. `test/option.test.mjs` and `tools/gates.test.mjs` are over it. | Split both files and add a gate. |
-| Tests in `tools/gates.test.mjs` can fail when the Mac is busy. On 2026-12-28, at a load of 32 on 10 cores, two of them passed Bun's limit of 5 seconds, and Bun killed the gate that they had started. | Ethan decides. Either start fewer processes in each test, or set a longer limit for this file. Until then, run `bun run gates` with nothing beside it. |
+| Two tests in `tools/gates.test.mjs` failed on 2026-12-28 while three other groups of checks ran at the same time. Each ran for more than 5 seconds, which is Bun's limit for one test. The load average was about 32. All 61 tests later passed when they ran alone, at a load of 32 to 39, so the other checks are the likely cause. | Start fewer processes in each test. Until then, run `bun run gates` alone. |
+| Nobody has run the tests of `tools/retro-hook.py` in tarlatan's sandbox. `bun run check` runs these tests. They create Git repositories in a temporary folder, which the sandbox may refuse. | Try `bun run check` there before the next session. Ethan approved this trial. |
 
 ## Tarlatan enrollment
 
@@ -96,7 +97,10 @@ Done on 2026-12-28, with release v0.3.18. The configuration is
 `~/Desktop/projects/cringle-state` and the worktree in
 `~/Desktop/projects/cringle-wt/work`. Agents may run `bun run check`,
 `bun run proofs`, `bun run proofs --compare`, `bun run types` and
-`bun run format`. All but the second have run in the sandbox. `tl check` runs
+`bun run format`. Nobody has run
+`bun run proofs --compare` in the sandbox yet. The other four commands worked in the
+sandbox on 2026-12-28. The tests of the retrospective hook were added to
+`bun run check` after that. `tl check` runs
 `bun run check` and `bun run proofs --compare`. Ethan signed in to Codex for this
 project.
 

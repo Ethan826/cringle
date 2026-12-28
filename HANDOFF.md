@@ -10,8 +10,8 @@ they are right.
 [Next](#next-in-this-order).
 
 Stage 1 is over, and the [design](docs/design.md) and the
-[evidence standard](docs/evidence.md) are approved. The Lean statements of stage 2
-have not begun.
+[evidence standard](docs/evidence.md) are approved. Nobody has started
+the Lean statements of stage 2.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows all
   eleven rules of the design.
@@ -37,16 +37,18 @@ wrapper is `~/.config/tarlatan/tl-cringle`.
 
 1. **`Option` and unions of options.** The draft, `2026-12-28-option-unions.md`,
    needs these changes before its Codex review.
-   - On `main`, `flatMap(some)` keeps its exact type when it is saved and called
-     later. The draft loses that. Look for types that keep both. If there are none,
-     Ethan decides.
+   - On `main`, a step saved from `flatMap(some)` keeps its exact type when it is called
+     later. With the draft's types, it does not. Look for types that keep it exact and
+     also accept a union of options. If there are none, Ethan decides.
    - Split `test/option.test.mjs` (337 lines) and `tools/gates.test.mjs` (524 lines),
-     and add a gate for the limit of 250 lines. Ethan knows of this plan.
-   - Let it change `src/result-map.ts` and the tests of `Result`, for two things: a
-     comment that explains the limit of decision 38, and a test that each callback
-     gets the very object and not a copy.
+     and add a gate for the limit of 250 lines. Ethan has heard of
+     this plan, but [decisions](docs/decisions.md) has no approval of it.
+   - Allow the implementer to change `src/result-map.ts` and the tests of `Result`. Ask
+     for a comment that explains the limit of decision 38, and for a test that each
+     callback gets the same object that the result contains.
 2. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,
-   works with its spike. `Result` is now three files, and the draft names one.
+   works with its spike. `Result` is now three files and the draft lists
+   one, so add the other two.
 3. **Stage 2, the Lean statements for C1 to C5.** Write definitions and
    statements only, and bring them to Ethan before proving any.
    - Use the proof-dossier skill. Label each statement and its status.
@@ -64,21 +66,22 @@ wrapper is `~/.config/tarlatan/tl-cringle`.
 
 ## Waiting for Ethan
 
-Nothing is open. Later steps need an OK as the
-[delegation](docs/backlog.md#delegation) says: each session close, each commit of a session's code and each push.
+Ethan has no open question. Later steps need Ethan's OK, as the
+[delegation](docs/backlog.md#delegation) says: each session close, each commit of a
+session's code and each push.
 
 ## Waiting for others
 
 - The Skills session has our proposed rule about constructors and predicates for
-  tagged values in its backlog. Until it decides, the rule stays in
+  tagged values in its backlog. Until that session accepts or rejects it, the rule stays in
   [code style](docs/code-style.md).
 
 ## How to check the work
 
 `bun run verify` takes a few minutes. It is faster to run its parts side by side:
 `bun run types`, `bun run witnesses`, `bun run search`, the three parts of
-`bun run search:full`, and `bun run proofs --compare`. Run `bun run gates` with
-nothing beside it, since its tests have a limit of 5 seconds each. Other projects run proofs
+`bun run search:full`, and `bun run proofs --compare`. Run `bun run gates` alone,
+since each of its tests has a limit of 5 seconds. Other projects run proofs
 on this Mac, so a slow Lean check is usually load. Look at `uptime` before you
 suspect a hang.
 
@@ -93,14 +96,16 @@ suspect a hang.
 - Point a new search at an older commit. It should find the defects we know.
 - After Prettier runs, check that each `@ts-expect-error` is still beside its
   target. The compiler reports one that is not.
-- Tests of values say nothing about types. `Result` passed every test and agreed with
+- `Result` passed every test and agreed with
   Lean while TypeScript refused ordinary programs. For a type, try code that a user
   would write without annotations.
-- A rule without a gate gets missed. The limit of 250 lines was.
-- The baseline block asks for a retrospective only after a mistake. The skill asks
-  for one before each commit, even when the work went well. An agent followed the
-  block and skipped it, so [a hook](tools/retro-hook.py) now stops `git commit` in
-  Claude Code until there is one. Codex does not run the hook.
+- No gate checks the limit of 250 lines, and the coordinator missed it twice.
+- An agent opened the retrospective skill, did not do what it says, and made three
+  commits without a retrospective. It treated the prose review the same way and ran
+  only the linter. When you open a skill, write down what it asks for before a commit
+  or a push, and do those steps.
+- [A hook](tools/retro-hook.py) now stops `git commit` in Claude Code until there is a
+  retrospective. The Claude agents that tarlatan starts load it too. Codex does not.
 - `~/Desktop/projects/cringle-runs/kit` has the trial tools: the planted defects, the
   type cases and the Lean comparison. Its `README.txt` explains them.
 - `pipe` in the sketch takes three steps. In `.mjs` files a fourth is dropped

@@ -104,15 +104,17 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 36. 2026-12-28. The `Option` functions should accept a union of options. That fix
     comes before the comparison with Lean. Agents may run
     `bun run proofs --compare`, and `tl check` runs it in place of
-    `bun run proofs`, once the `Result` session is closed. "Yes".
+    `bun run proofs`, once the `Result` session is closed. "Yes."
 37. 2026-12-28. Update to Skills v7.0.0, with the rules block in `AGENTS.md`, in a
-    commit of its own after `Result` lands. "Yes to skills".
+    commit of its own after `Result` lands. "Yes to skills."
 38. 2026-12-28. A saved step made from a generic function, such as
     `flatMap(succeed)`, may give the value type `unknown` when it is called later.
     Ethan accepted that limit for `Result`. Ethan also approved closing the `Result`
-    session as finished, its local commit, and one push after the Skills commit. All
-    of it waits for a new session. "Yes to all your questions once we reset."
+    session as finished, its local commit, and one push after the Skills commit. These steps start
+    in a new session. "Yes to all your questions once we reset."
 39. 2026-12-28. A Claude Code hook in this project asks for a retrospective before
-    each `git commit`. A second reader checks the work before it is pushed. The
-    dependency page and the Skills commit say that the skill asks for a look back
-    also when the work went well. "Yes to all 3."
+    each `git commit`. "Yes to all 3."
+40. 2026-12-28. The hook stays as it is, also for the Claude agents that tarlatan
+    starts. The coordinator tries `bun run check` in the sandbox before the next session.
+    Before each push that includes code, a fresh agent reads the work, as the
+    retrospective skill describes under "The second reader." "Yes."
