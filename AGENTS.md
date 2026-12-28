@@ -30,6 +30,11 @@ Before a timing comparison, run each case once and measure the planted slowdown 
 
 Before asking to commit a workflow, run each `run:` step locally, and list those that did not run.
 
+When a stage or a part changes state, update the README in the same commit.
+
+When you ask to push, list `verify`, the second reader and the prose review of each page, and say
+which are done.
+
 When a change makes a check accept more, say so in the request to Ethan: how many
 runs it silences, one example, and the reason.
 

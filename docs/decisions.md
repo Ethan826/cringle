@@ -261,3 +261,18 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     them is in rule 9 of the design. `main` is pushed after it. The rules about CI branches stay
     off, and `actionlint` waits. `AGENTS.md` gets a line about running the steps of a workflow
     locally. "Approved."
+71. 2026-12-28. The Lean checks run in GitHub Actions, and drafts of statements may be public
+    before Ethan has read them. Each draft says that it is not proved and not approved. "I don't
+    mind drafts being public. We ledger them anyway right?"
+72. 2026-12-28. The README gets a section on running once around a loop, a table of what exists,
+    and a test that runs its examples. `AGENTS.md` asks for an update of the README when a stage or
+    a part changes state. One round of prose review comes before the commit. "Also the README is
+    out of date." "Yes." The README also compares Cringle with other libraries. "Let's say what
+    we're doing vs Effect, FP-Ts, etc. also our proof standards, modularity, etc."
+73. 2026-12-28. After a second round of prose review on the README, one commit has the README, the
+    Lean workflow, the draft statements and the findings F44 and F45. Then `main` is pushed, which
+    makes the draft statements public. "Yes."
+74. 2026-12-28. The coordinator asked for the push of decision 73 without saying that no second
+    reader had read the code, and that only the README had a prose review. Both reviews now come
+    first. `AGENTS.md` gets a line about what a request to push lists. If nothing serious stands
+    after the reviews, the coordinator commits and pushes `main`. "Okay let's do that."

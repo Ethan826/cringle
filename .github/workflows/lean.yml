@@ -1,0 +1,109 @@
+# The job `proofs` compiles the older Lean models, checks the axioms of their
+# theorems and compares the order model with TypeScript. The job `model` checks
+# the draft statements in research/laws/tracked: it looks for a run that breaks
+# one, and plants mistakes that the statements must reject. That does not prove
+# any of the claims C0 to C5.
+name: Lean
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The digest that GitHub lists for the Linux archive of the version in
+  # research/laws/lean-toolchain. A new version needs a new digest.
+  LEAN_SHA256: 2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
+
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    # Only an alarm for a run that hangs.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.6.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Keep the Lean archive between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/lean.tar.zst
+          key: lean-linux-${{ env.LEAN_SHA256 }}
+      - name: Install Lean
+        run: sh tools/install-lean.sh "$RUNNER_TEMP" "$LEAN_SHA256"
+      - name: Install
+        run: bun install --frozen-lockfile
+      - name: Check the proofs
+        run: bun run proofs --compare
+  model:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        # tools/lean-parts.mjs says what each part runs.
+        part: [searches, mutants-0, mutants-1, mutants-2, mutants-3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.6.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Keep the Lean archive between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/lean.tar.zst
+          key: lean-linux-${{ env.LEAN_SHA256 }}
+      - name: Install Lean
+        run: sh tools/install-lean.sh "$RUNNER_TEMP" "$LEAN_SHA256"
+      - name: Compile the statements
+        run: sh research/laws/tracked/build.sh
+      - name: Check
+        shell: bash # with pipefail, so that tee does not hide a failure
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          mkdir "$RUNNER_TEMP/report"
+          bun tools/lean-parts.mjs run "$PART" \
+            | tee "$RUNNER_TEMP/report/$PART.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lean-${{ matrix.part }}
+          path: ${{ runner.temp }}/report
+          if-no-files-found: error
+  together:
+    needs: model
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require every part to succeed
+        env:
+          RESULT: ${{ needs.model.result }}
+        run: test "$RESULT" = success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lean-*
+          path: ${{ runner.temp }}/reports
+          merge-multiple: true
+      - name: Check that no mutant and no search is missing
+        run: bun tools/lean-parts.mjs join "$RUNNER_TEMP/reports"

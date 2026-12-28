@@ -40,9 +40,9 @@ Do these in order.
    workflows are on GitHub. `search.yml` runs the slow searches on each push, in eight parts.
    Somebody starts `timings.yml` and gives it an older commit, such as `48b9571`. GitHub offers
    that only when the file is on `main`. The scripts are `tools/search-parts.mjs` and
-   `tools/timings`. After the push, start the timings three times: with the same code on both
-   sides, with `48b9571`, and with a planted slowdown on a branch. The branch is a push of its
-   own, so ask Ethan first.
+   `tools/timings`. The timings ran with the same code on both sides, which showed no
+   difference, and with `48b9571`. Still to do: a run with a planted slowdown. It needs a branch on
+   GitHub, so ask Ethan before you push that branch.
 2. **To run `verify` on the Mac,** run its parts side by side, and `closing 6` in four parts:
    `search.mjs closing 6 5 0/4` up to `3/4`. The gates have a limit of 5 seconds for each test,
    so look at `uptime` first.
@@ -50,20 +50,23 @@ Do these in order.
    clean: the strong findings are fixed, and most of the 70 weak ones are open. They are in
    `R/push-2026-12-28`. Second readers read the fixes and the CI work. What they left is F42,
    which is fixed, and rows in the [backlog](docs/backlog.md). Ask Ethan for the push.
-4. **The Lean statements.** An agent repairs them in `S/repair-lean`. Its report may never arrive, so
-   compare the files with `R/wave2/attack-lean/report.md`. Read its `REPORT.md` there, if it exists. Copy the folder to `R` first. Since the agent started,
-   F42 was fixed: the replacement of a recovery is a block too. Then a fresh agent attacks the
-   result ([decision 59](docs/decisions.md)), and Ethan reads the statements. Prove nothing before.
+4. **The Lean statements.** The repaired draft is in
+   [research/laws/tracked](research/laws/tracked/README.md), with C0, which is new. `lean.yml` runs
+   its searches and planted mistakes on each push. The report is
+   `R/wave2/repair-lean/final/REPORT.md`, and its section 5 says what to attack first. Now a fresh
+   agent attacks the result ([decision 59](docs/decisions.md)), and Ethan reads the statements.
+   Prove nothing until Ethan has approved them. The agent that repaired the draft compared the
+   prototype with it and found F44 and F45. F44 needs a fix, and F45 needs a decision by Ethan.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
    the trial is in `R/task2`. A fresh agent attacks both. Run `bun run check` once in the
    tarlatan sandbox (decision 40), and then open the session.
 6. **The alpha on npm** after task 2 ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
-7. **The cost of generators in loops.** Hodos asked, with a script, now `R/push-2026-12-28/hodos-per-name.ts`.
-   A new `function*` for each of 100,000 names cost about 200 ms, and one that is defined once
-   about 30. `fn` in `sketch/tracked/program.ts` may already avoid it. Measure in CI, and
-   tell the session Hodos the result. `R/push-2026-12-28/cost.mjs` measures each block. `tools/timings`
-   now measures depth: stacked `ensuring` went from 3,875 at `48b9571` to about 1,600 on Node, and
-   rule 11 asks for 500.
+7. **Done: the cost of generators in loops.** The session Hodos has the result, measured in CI.
+   For each name, `fn` costs about 1,300 ns on Node, and a new `Program.gen` about 2,100. One
+   `Program.gen` around the whole loop costs about 60. On Node, about 1,700
+   `ensuring` blocks can be stacked before the call stack runs out. At `48b9571` it was about 4,000.
+   The minimum in rule 11 is 500. On Bun, a program with no
+   block got about 1.2 times slower since `48b9571`, and one run is all the evidence for that.
 8. **Draft the page with the layers** ([decision 47](docs/decisions.md)), with the rule that data
    types never import programs, and small modules ([decision 64](docs/decisions.md)).
 9. **After the session of task 2,** send the Skills session the proposal about work before a

@@ -1,5 +1,6 @@
 # The slow part of the exhaustive search, which `bun run verify` also runs.
-# It leaves out `bun run check` and the Lean proofs. Those run on Ethan's Mac.
+# It leaves out `bun run check`, which runs on Ethan's Mac, and the Lean proofs,
+# which lean.yml runs.
 name: Search
 
 on:
@@ -13,8 +14,9 @@ jobs:
   part:
     strategy:
       fail-fast: false
-      # Other projects share the account's limit of 20 jobs.
-      max-parallel: 4
+      # With lean.yml, one push starts at most six jobs at once. Other projects
+      # share the account's limit of 20.
+      max-parallel: 3
       matrix:
         # tools/search-parts.mjs says what each part runs. The job `whole`
         # fails if this list and that one differ.

@@ -1,0 +1,10 @@
+810|3 wide
+8650|4 wide
+1398|5 closing
+5588|5 blocks
+12244|5 clauses
+4452|5 restarts
+7255|5 errors
+864|4 loops
+150000|150000 random 5 31
+60000|60000 random 7 32

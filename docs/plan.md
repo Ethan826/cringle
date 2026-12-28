@@ -1,7 +1,8 @@
 # Plan
 
 **Approved by Ethan on 2026-12-27**, with every recommendation below.
-We are in stage 2, which has not begun. Stage 1 ended on 2026-12-28.
+We are in stage 2. Stage 1 ended on 2026-12-28. A [draft](../research/laws/tracked/README.md) of
+the statements exists. A second agent attacks it next, and then Ethan reads it.
 
 Open research stops here. What remains is one design, written by answering
 the nine questions below. After that, we build in small slices.

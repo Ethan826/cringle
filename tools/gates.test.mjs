@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { root } from "./gates-helpers.mjs";
 import "./gates-folders.test.mjs";
+import "./gates-lean-parts.test.mjs";
 import "./gates-lines.test.mjs";
 import "./gates-search-parts.test.mjs";
 import "./gates-tag-cases.test.mjs";

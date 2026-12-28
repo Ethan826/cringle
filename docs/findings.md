@@ -98,6 +98,28 @@ missed it for three reasons. The oracle had the same mistake, the invariants lef
 events after a throw, and the smallest program that shows it had size 7. All three are corrected,
 and the search now finds the defect at size 5.
 
+### F44. A block inside cleanup can list its errors out of order. Open.
+
+In `ensuring(ensuring(raise close)(raise body))(stop)`, the inner block catches `body` before its
+own cleanup throws `close`. Rule 5 of the [design](design.md) lists errors in the order in which the
+library catches them, so the exit should list `body` first. It lists `close` first. The library
+numbers errors as it catches them. From reading the code, `guard` throws `body` again without its
+number, and the outer block then gives `body` a later one. The agent that repaired the draft
+[Lean model](../research/laws/tracked/README.md) found this when it compared the prototype with the
+model. The coordinator then ran the example on Node and Bun.
+
+The [search](../sketch/tracked/search/README.md) runs this program and accepts the wrong order. Its
+oracle has the same mistake: when an outer block catches an error that an inner block had caught
+before, the oracle also gives it a later number. No invariant checks the order of errors.
+
+### F45. The tag of a stop is read during cleanup. Open.
+
+A cleanup program stops with an error whose `_tag` throws when it is read, as in
+`catchTag("Stop", ...)(ensuring(bad)(raise body))`. The exit lists the error that the tag threw. The Lean model lists "Stop during cleanup" and
+never reads the tag. Rules 3 and 9 of the [design](design.md) do not say which is right.
+The same agent found this, and the coordinator ran it on Node and Bun. The search
+has no program with such a tag, which its page lists as left out.
+
 ### F43. Two copies of the library can list errors out of order. Limit.
 
 Each copy of the library numbers errors by itself. If one run uses blocks from two installed
