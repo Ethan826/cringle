@@ -25,3 +25,26 @@
 
 A test subject in `research/tinyeffect` with its own lockfile. It is MIT and
 no other folder imports it.
+
+## Effect 4.2.1 and Hodos 769d0e5
+
+The [port and notices](../sketch/do/THIRD_PARTY_NOTICES.txt) identify
+each source and modification. Both projects use the MIT license.
+We need Effect's four HKT slots and variance rules. Hodos's two slots
+cannot express them all. We adapted its type class instances and law
+checks instead. The port adds no packages, install hooks or binaries.
+We review upstream changes by hand. Importing Effect would make even
+type-only consumers resolve its declarations.
+
+## fast-check 5.0.1
+
+The property tests need generated functions and shrinking. The standard
+library and TypeScript supply neither. A hand-written list of examples
+is still useful for checking which failure wins. Hodos already uses
+fast-check, so we chose the same version over adding a different test
+framework. Nicolas Dubien maintains fast-check and its only dependency,
+pure-rand. Both use the MIT license and neither runs install scripts.
+Both are development tools. Only the law tests import fast-check.
+Bun pins fast-check exactly and locks pure-rand to 8.4.2. Review
+[upstream releases](https://github.com/dubzzz/fast-check/releases) before
+upgrading, particularly changes to async checks and counterexample replay.

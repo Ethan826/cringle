@@ -1,3 +1,4 @@
+import { pipe } from './pipe.ts'
 import * as P from './program.ts'
 import { order as mixed } from './widening.ts'
 import {
@@ -31,11 +32,13 @@ const option = O.gen(function* () {
   return n.toFixed()
 })
 type Text = Expect<Equal<typeof option, O.Option<string>>>
-const unit = replace(R.functor)(true as boolean)(order)
+const replaceResult = replace(R.functor)
+const unit = pipe(order, replaceResult(true))
 type Kept = Expect<
   Equal<typeof unit, R.Result<boolean, 'MissingItem' | 'BadCount'>>
 >
-const changed = replace(O.functor)(0 as number)(option)
+const replaceOption = replace(O.functor)
+const changed = pipe(option, replaceOption(0))
 type Changed = Expect<Equal<typeof changed, O.Option<number>>>
 
 // A local instance needs no declaration merging.
@@ -43,7 +46,8 @@ interface ListF extends TypeLambda {
   readonly type: ReadonlyArray<this['Target']>
 }
 const lists: Functor<ListF> = { map: (f) => (xs) => xs.map(f) }
-const flags = replace(lists)(true as boolean)([1, 2])
+const replaceList = replace(lists)
+const flags = pipe([1, 2], replaceList(true))
 type List = Expect<
   Equal<typeof flags, Kind<ListF, unknown, never, never, boolean>>
 >
@@ -75,7 +79,7 @@ const twice = (resume: Resume<number>) => {
   resume(1)
   alias(2)
 }
-const converted = R.fromOption(() => 'Missing' as const)(option)
+const converted = pipe(option, R.fromOption(() => 'Missing' as const))
 type Converted = Expect<Equal<typeof converted, R.Result<string, 'Missing'>>>
 
 const opt: P.Program<number, O.None> = O.some(1)
@@ -85,7 +89,7 @@ type Stops = O.None | R.Failure<'BadCount'>
 type Mixed = Expect<
   Equal<typeof mixedOrder, P.Program<{ item: string; count: number }, Stops>>
 >
-const mapped = P.map((x: number) => x.toString())(O.some(1))
+const mapped = pipe(O.some(1), P.map((x: number) => x.toString()))
 type Mapped = Expect<Equal<typeof mapped, P.Program<string, O.None>>>
 const nested = P.gen(function* () {
   return O.none()

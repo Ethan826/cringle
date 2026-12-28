@@ -25,8 +25,8 @@ study has its own install and runs by hand. Its README has the commands.
 
 Cringle is research. There is no approved design and no `src`. The Lean
 files prove facts about models. Before you prove a new statement, write it
-down and mark whether Ethan has approved it. No statement has been
-approved so far.
+down and mark whether Ethan has approved it. See the
+[guarantee catalog](docs/guarantees.md) for approval and proof status.
 
 ## Skills
 

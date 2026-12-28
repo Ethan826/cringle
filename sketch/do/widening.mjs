@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as O from './option.ts'
 import * as R from './result.ts'
+import { pipe } from './pipe.ts'
 import * as P from './program.ts'
 import { order } from './widening.ts'
 
@@ -19,11 +20,11 @@ assert.deepEqual(
   ),
   { _tag: 'Done', value: O.none() },
 )
-assert.deepEqual(P.run(P.map((n) => n + 1)(O.some(42))), {
+assert.deepEqual(pipe(O.some(42), P.map((n) => n + 1), P.run), {
   _tag: 'Done',
   value: 43,
 })
-assert.equal(P.run(P.map((n) => n + 1)(bad)), bad)
+assert.equal(pipe(bad, P.map((n) => n + 1), P.run), bad)
 const events = []
 const task = P.gen(function* () {
   try {

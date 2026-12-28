@@ -26,7 +26,7 @@ export interface Operation<K extends symbol, In, Out> {
   ) => signal is Exclude<S, Request<K, In, Out>>
 }
 
-/** Usage: operation<In, Out>()(key, name), with a unique symbol as the key. */
+/** Choose the input and answer types, then name each operation with a unique key. */
 export const operation =
   <In, Out>() =>
   <K extends symbol>(

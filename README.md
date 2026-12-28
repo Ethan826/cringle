@@ -13,6 +13,7 @@ A cringle is the rope ring in a sail where a sailor ties a line. Here, a program
 asks for what it needs, and you attach a handler that answers:
 
 ```ts
+import { pipe } from './pipe.ts'
 import * as P from './program.ts'
 import { fixed, price } from './price.ts'
 
@@ -21,7 +22,7 @@ const total = P.gen(function* () {
   return each * 3
 })
 
-const answered = fixed(4)(total)
+const answered = pipe(total, fixed(4))
 console.log(P.run(answered))
 ```
 
@@ -32,13 +33,15 @@ console.log(P.run(answered))
 TypeScript lists `price` in the type of `total` and removes it from the type of
 `answered`. If you call `P.run(total)`, it does not compile.
 
-This code runs in the [sketch](sketch/do/README.md). It is synchronous and has
-no support for promises yet.
+In `pipe(total, fixed(4))`, the handler supplies a price of 4 for every
+item. The [sketch](sketch/do/README.md) also has an
+[async runner](research/async.md) for handlers that wait for a promise.
 
 ## Read more
 
 - [The vision](VISION.md) explains what we want to build and why.
 - [The sketch](sketch/do/README.md) has the code, its tests and its limits.
+- [The guarantee catalog](docs/guarantees.md) starts with cancellation during acquisition.
 - [The Lean proofs](research/laws/README.md) check the laws on a model.
 - [The survey](research/prior-art.md) compares Cringle with fp-ts, Effect and
   other libraries.

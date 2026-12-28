@@ -5,8 +5,10 @@ Read [order.ts](order.ts) first. The caller gets a synchronous
 The error union is inferred. The parser accepts any string that Number
 converts to a positive safe integer. Validation policy is illustrative.
 
-[core.ts](core.ts) supplies the type lambda and one generic combinator.
-`replace(R.functor)(true)(order)` changes only the success. A list can
+[core.ts](core.ts) exports the [HKT definitions](hkt.ts) and a generic
+combinator called `replace`.
+Define `const replaceResult = replace(R.functor)`. Then
+`pipe(order, replaceResult(true))` changes only the success. A list can
 participate through a local Functor dictionary. See [types.ts](types.ts)
 for all three instances and the compiler's rejection cases.
 
@@ -63,9 +65,23 @@ handlers from the [vision](../../VISION.md). The order code in
 [order.ts](order.ts) and [widening.ts](widening.ts) did not change.
 
 For an order that passed validation, [the inferred types](price.types.ts)
-match the [Lean model](../../research/laws/Order.lean) in all three cases.
-For the whole order, TypeScript also lists the stops of validation. It
-cannot know that validation passed.
+match the signal kinds and error labels in the [Lean model](../../research/laws/Order.lean).
+Lean also specifies the exact item in the HTTP request. TypeScript infers
+`string` for the item, so we check the actual argument at runtime.
+
+`LookupError` means `'BadCount' | 'Unavailable'`.
+
+| Handler | Signals from `cost` after handling price | What happens if HTTP replies with BadCount |
+| --- | --- | --- |
+| `fixed` | `never` | The handler uses the fixed price directly |
+| `online` | `Http` or `Failure<LookupError>` | The caller gets BadCount |
+| `classified` | `Http` or `Failure<'Unavailable'>` | The caller gets Unavailable |
+
+The full `total` program also admits `None` and `Failure<'BadCount'>` from
+validation. Even with a known successful input, TypeScript uses the
+declared parameter types. A bad count stops the order before the lookup,
+so `classified` leaves that error alone. See the [direct comparison](../../research/laws/README.md#direct-comparison-with-typescript)
+for the test inputs and numeric limits.
 
 A unique symbol identifies each operation, so two operations may share a
 display name. The compiler rejects a key of type `symbol` or a union of
@@ -85,4 +101,24 @@ On 2026-12-27, with Node 26.6.0 on an Apple M2 Pro and the default stack:
 On the same machine, Bun 1.5.0 took about 360 ms for the million requests and
 passed both depth tests at 5,000, the deepest we tried.
 
-Handlers are synchronous. Nothing here covers promises or cancellation.
+The handlers above are synchronous. The [async runner](async.ts) can
+interpret a wait that a handler requests. See the [cancellation study](../../research/async.md)
+for the proposed release rules and the tests on Bun and Node.
+
+## Type class laws
+
+[The compiler checks](hkt.types.ts) exercise the four slots. For an
+abstract constructor, the input is contravariant, both outputs are
+covariant and the target is invariant. Concrete constructors use their
+own definitions. For example, applying a function in a Result to an
+argument in a Result preserves both possible error types.
+
+Run `bun run witnesses` to exercise the [shared law suite](properties.mjs)
+on Bun and Node. Each runtime checks ten properties for each instance,
+with 100 trials per property. fast-check generates integers, strings and
+functions, including functions that return a stop. A separate example
+checks which failure wins when both operands fail. Keep the seed and
+path from a failure to replay it.
+
+See the [upstream notices](THIRD_PARTY_NOTICES.txt) for the sources of
+the HKT definitions, instances and tests.

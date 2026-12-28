@@ -52,3 +52,13 @@ esac
 # Module names here hold no spaces, so the list may split into words.
 # shellcheck disable=SC2046
 check_axioms $(for module in ./*.lean; do basename "$module" .lean; done)
+
+# Reuse the freshly checked modules. Keep the proof-only command independent
+# of the JavaScript runtimes.
+if [ "${1:-}" = "--compare" ]; then
+  lean -DwarningAsError=true --run OrderCases.lean > "$build_dir/orders.json"
+  for runtime in bun node; do
+    printf 'Checking price handlers on %s\n' "$runtime"
+    "$runtime" ../../sketch/do/compare-order.mjs "$build_dir/orders.json"
+  done
+fi

@@ -2,14 +2,19 @@
 
 ## Next
 
-1. Decide how a program waits for a promise, and what cancellation does. The
-   handlers in `sketch/do/handler.ts` are synchronous.
+1. Model the [approved acquisition statements](../research/laws/acquisition.md)
+   in Lean, prove S1 through S6 and compare traces with the
+   [async experiment](../research/async.md). Scope lifetime, waits outside
+   acquisition and release, and yields during cleanup remain open.
 2. Decide how deep programs may nest. The limits measured so far are in
    `sketch/do/README.md`. `Option.gen` blocks overflowed earlier, at 3,000
    levels.
 3. Decide whether a program may catch an exception that a handler's clause
    throws. Today its blocks close and the exception escapes.
-4. Write a design for Ethan to approve.
+4. Decide how to represent prices and totals. The [comparison](../research/laws/README.md#direct-comparison-with-typescript)
+   found a rounding error even when both inputs were safe integers.
+   Check the product too, or use exact arithmetic.
+5. Write a design for Ethan to approve.
 
 ## Settled by the price experiment
 
@@ -18,6 +23,21 @@
   `sketch/effects.ts` and tinyeffect still lose it.
 - `Result.succeed` widens with a leftover `Failure<never>` in the type.
   `Program.succeed` avoids it. Making `Result.succeed` precise is open.
+
+## Candidates from Hodos
+
+- Try `Option.fromNullishOr`, `match` on both types and `Result.mapError`
+  in the parser. Keep missing values distinct from domain errors.
+- Try `flow` and `identity` when composing functions without an initial value.
+- Compare `all` with `validateAll` before choosing collection behavior.
+  Use a lazy input to check when traversal stops. Keep error accumulation
+  separate from the function-first `ap` we use for monadic sequencing.
+- Later, consider schemas for decoding unknown input. Decide which
+  conversions lose information before choosing round-trip laws.
+
+The sketch already adapts Hodos's type class instances and law checks.
+For further ports, keep the existing generator protocol and the notices
+from each source.
 
 ## If code comes from Hodos
 

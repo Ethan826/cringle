@@ -1,4 +1,5 @@
-import type { Functor, TypeLambda } from './core.ts'
+import type { TypeLambda } from './hkt.ts'
+import { apFrom, type Functor, type Monad } from './type-classes.ts'
 import { run, success } from './stop.ts'
 
 export type None = {
@@ -34,6 +35,14 @@ export const flatMap =
     x._tag === 'None' ? x : f(x.value)
 export const map = <A, B>(f: (a: A) => B) => flatMap((a: A) => some(f(a)))
 export const functor: Functor<Lambda> = { map }
+
+/** Share the same operations with generic code that sequences steps. */
+export const monad: Monad<Lambda> = {
+  map,
+  of: some,
+  flatMap,
+  ap: apFrom<Lambda>({ map, flatMap }),
+}
 
 export function gen<A>(body: () => Generator<None, A, unknown>): Option<A> {
   const step = run(body)

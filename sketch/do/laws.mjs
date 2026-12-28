@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as O from './option.ts'
 import * as R from './result.ts'
+import { pipe } from './pipe.ts'
 import * as P from './program.ts'
 
 function observe(outcome, successTag = 'Done') {
@@ -36,12 +37,12 @@ for (const [name, M, pure, successTag, firstStop, secondStop] of [
       return n === 0 ? secondStop : pure({ doubled: n * 2 })
     }
 
-    const mapped = observe(M.map(map)(source), successTag)
+    const mapped = observe(pipe(source, M.map(map)), successTag)
     assert.deepEqual(calls.splice(0), expectedCalls, `${name} map calls`)
-    assert.deepEqual(observe(P.run(P.map(map)(source))), mapped, `${name} map`)
+    assert.deepEqual(observe(pipe(source, P.map(map), P.run)), mapped, `${name} map`)
     assert.deepEqual(calls.splice(0), expectedCalls, `${name} widened map calls`)
 
-    const bound = observe(M.flatMap(bind)(source), successTag)
+    const bound = observe(pipe(source, M.flatMap(bind)), successTag)
     assert.deepEqual(calls.splice(0), expectedCalls, `${name} bind calls`)
     const program = P.gen(function* () {
       return yield* bind(yield* source)

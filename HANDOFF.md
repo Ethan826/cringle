@@ -2,8 +2,10 @@
 
 Current starting point. Read the [vision](VISION.md), which Ethan updated on
 2026-12-27. Its three price handlers now work in TypeScript, and `finally`
-runs across nested handlers. See [the sketch](sketch/do/README.md). Async
-operations, cancellation and deep programs come next, before a design.
+runs across nested handlers. See [the sketch](sketch/do/README.md). The
+[async experiment](research/async.md) tests cooperative cancellation
+and release order. Scope lifetime, unresponsive operations and deep
+programs remain open.
 
 The folder became a Git repository on the evening of 2026-12-27, with vendored
 skills and `bun run verify`. Commands are in [AGENTS.md](AGENTS.md), decisions

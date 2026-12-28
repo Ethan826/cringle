@@ -80,3 +80,40 @@ cleanup, cancellation or concurrency. The TypeScript
 [price handlers](../../sketch/do/price.ts) are separate code. Their
 [tests](../../sketch/do/price.mjs) compare them with values worked out by
 hand from these theorems, on a finite set of examples.
+
+## Direct comparison with TypeScript
+
+Run `bun run verify` from the root. [OrderCases.lean](OrderCases.lean)
+runs the handlers in [Order.lean](Order.lean) and supplies the HTTP replies.
+[compare-order.mjs](../../sketch/do/compare-order.mjs) runs the TypeScript
+handlers on Bun and Node. It checks the inputs for duplicates and omissions
+before accepting the results. Neither side contacts a server.
+
+The comparison uses every combination in this table. It starts after
+parsing, so an empty string and a zero count are valid inputs to the model.
+
+| Input | Values |
+| --- | --- |
+| Item | Missing, empty string, `tea`, `café` |
+| Count | `BadCount`, 0, 1, 3, 94906265 |
+| Fixed price | 0, 1, 4, 94906265 |
+| HTTP response for each of online and classified | The four prices, `BadCount`, `Unavailable` |
+
+The two runtimes each matched Lean on 80 fixed cases and 120 for each
+HTTP handler. We compared the ordered HTTP arguments and the final outcome,
+including the failure payload.
+Each case permits at most one HTTP request. Any residual price request
+or second request is a test failure. The largest product fits within
+JavaScript's safe integer range. Lean uses natural numbers. The TypeScript
+count input admits only `BadCount` as an error, so the comparison excludes
+Lean's additional case of an unavailable count. This finite test supplies
+evidence about the implementation. It cannot establish equivalence for
+every input.
+
+Outside that range, set the fixed price and count to 94,906,267.
+Lean returned 9,007,199,515,875,289. Bun and Node both returned
+9,007,199,515,875,288. Both inputs are safe integers. Their product is
+too large for JavaScript's `number` to represent exactly.
+
+See [proposed Lean work](proposals.md) for the open questions about
+cancellation and cleanup.

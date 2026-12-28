@@ -1,15 +1,18 @@
+import { pipe } from './pipe.ts'
 import assert from 'node:assert/strict'
 import { Option as O, Result as R, replace } from './core.ts'
 import { parseOrder } from './order.ts'
 
+const replaceResult = replace(R.functor)
+const replaceOption = replace(O.functor)
 assert.deepEqual(parseOrder(' tea ', '3'), R.succeed({ item: 'tea', count: 3 }))
 assert.deepEqual(parseOrder('', '0'), R.fail('MissingItem'))
 assert.deepEqual(parseOrder('tea', '0'), R.fail('BadCount'))
 assert.deepEqual(
-  replace(R.functor)(true)(parseOrder('', '2')),
+  pipe(parseOrder('', '2'), replaceResult(true)),
   R.fail('MissingItem'),
 )
-assert.deepEqual(replace(O.functor)(true)(O.some(0)), O.some(true))
+assert.deepEqual(pipe(O.some(0), replaceOption(true)), O.some(true))
 
 for (const [M, pure, stop] of [
   [O, O.some, O.none()],
@@ -20,7 +23,12 @@ for (const [M, pure, stop] of [
       const sum = M.gen(function* () {
         return (yield* x) + (yield* y)
       })
-      assert.deepEqual(sum, M.flatMap((a) => M.map((b) => a + b)(y))(x))
+      const addToY = (a) =>
+        pipe(
+          y,
+          M.map((b) => a + b),
+        )
+      assert.deepEqual(sum, pipe(x, M.flatMap(addToY)))
     }
   const events = []
   const failed = M.gen(function* () {
@@ -84,3 +92,7 @@ assert.deepEqual(required(O.none()), R.fail('missing'))
 assert.equal(errors, 1)
 assert.deepEqual(parseOrder(undefined, '3'), R.fail('MissingItem'))
 console.log('Explicit, lazy Option conversion passed')
+
+const increment = (n) => n + 1
+const double = (n) => n * 2
+assert.equal(pipe(3, increment, double, String), '8')

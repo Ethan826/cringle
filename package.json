@@ -6,16 +6,17 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "check": "bun run baseline && bun run skills && bun run prose && bun run types && bun run witnesses",
+    "check": "bun run baseline && bun run skills && bun run prose && bun run types && bun tools/pipes.mjs && bun run witnesses",
     "baseline": "bash .claude/skills/agent-baseline/scripts/baseline.sh check AGENTS.md",
     "skills": "bun test ./tools/skills.test.mjs && bun tools/skills.mjs",
     "prose": "bun tools/prose.mjs",
     "types": "tsc -p sketch/do",
     "witnesses": "bun sketch/do/witnesses.mjs && node sketch/do/witnesses.mjs",
     "proofs": "sh research/laws/check.sh",
-    "verify": "bun run check && bun run proofs"
+    "verify": "bun run check && bun run proofs --compare"
   },
   "devDependencies": {
+    "fast-check": "5.0.1",
     "typescript": "6.0.3"
   }
 }

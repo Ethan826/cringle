@@ -16,3 +16,12 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 6. 2026-12-27. Cringle will not work on tinyeffect. "I disagree with updating
    tinyeffect." Cringle has its own interpreter. "That choice is not open."
 7. 2026-12-27. The license is MIT. "MIT is."
+8. 2026-12-27. "We will use HKTs from Effect". The reference is Effect's
+   `TypeLambda` and `Kind`, with four slots. Hodos has a smaller version.
+9. 2026-12-27. "Let's port Effect's HKTs with attribution and keep Cringle dependency-free."
+   The library has no runtime dependencies. Ethan also approved a property
+   testing tool. The sketch uses fast-check for development.
+10. 2026-12-27. "I approve. Please write to docs." Ethan approved
+    [S1 through S6 and their assumptions](../research/laws/acquisition.md)
+    for the [guarantee catalog](guarantees.md). Cancellation waits for an
+    outstanding acquisition to settle, even if that takes forever.

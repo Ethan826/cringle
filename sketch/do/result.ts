@@ -1,5 +1,6 @@
 import type { Option } from './option.ts'
-import type { Functor, TypeLambda } from './core.ts'
+import type { TypeLambda } from './hkt.ts'
+import { apFrom, type Functor, type Monad } from './type-classes.ts'
 import { run, success } from './stop.ts'
 
 export type Failure<E> = {
@@ -37,6 +38,14 @@ export const flatMap =
     x._tag === 'Failure' ? x : f(x.value)
 export const map = <A, B>(f: (a: A) => B) => flatMap((a: A) => succeed(f(a)))
 export const functor: Functor<Lambda> = { map }
+
+/** Share the same operations with generic code that sequences steps. */
+export const monad: Monad<Lambda> = {
+  map,
+  of: succeed,
+  flatMap,
+  ap: apFrom<Lambda>({ map, flatMap }),
+}
 
 export function gen<S extends Failure<unknown>, A>(
   body: () => Generator<S, A, unknown>,

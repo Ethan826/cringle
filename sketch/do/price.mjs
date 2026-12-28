@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import * as O from './option.ts'
 import * as R from './result.ts'
+import { pipe } from './pipe.ts'
 import * as P from './program.ts'
 import { handle, operation } from './handler.ts'
 import { classified, cost, fixed, http, online, price, total } from './price.ts'
@@ -17,10 +18,11 @@ const observe = (outcome) => {
 // Runs a program whose only open request is HTTP and records each request.
 const trace = (program, response) => {
   const asked = []
-  const answered = handle(http, (item) => {
+  const answerHttp = handle(http, (item) => {
     asked.push(item)
     return P.succeed(response)
-  })(program)
+  })
+  const answered = pipe(program, answerHttp)
   return { asked, outcome: observe(P.run(answered)) }
 }
 
@@ -53,7 +55,8 @@ for (const [name, handler, item, count, response, asked, outcome] of [
   )
 
 // Equal display names, different identities.
-const resale = operation()(Symbol('Price'), 'price')
+const makeOperation = operation()
+const resale = makeOperation(Symbol('Price'), 'price')
 const seen = []
 const answer = (label, value) => (item) => {
   seen.push(`${label} ${item}`)
@@ -64,13 +67,13 @@ const both = P.gen(function* () {
 })
 const outer = handle(resale, answer('resale', 2))
 const inner = handle(price, answer('price', 1))
-assert.deepEqual(observe(P.run(outer(inner(both)))), done([1, 2]))
+assert.deepEqual(observe(pipe(both, inner, outer, P.run)), done([1, 2]))
 assert.deepEqual(seen.splice(0), ['price tea', 'resale cup'])
-assert.deepEqual(observe(P.run(inner(outer(both)))), done([1, 2]))
+assert.deepEqual(observe(pipe(both, outer, inner, P.run)), done([1, 2]))
 
 // Handler laws from Handlers.lean, on examples.
 const unused = handle(resale, () => assert.fail('resale was never asked'))
-assert.deepEqual(trace(unused(online(cost({ item: 'tea', count: 3 }))), R.succeed(4)), {
+assert.deepEqual(trace(pipe(cost({ item: 'tea', count: 3 }), online, unused), R.succeed(4)), {
   asked: ['tea'],
   outcome: done(12),
 })
@@ -87,7 +90,7 @@ for (const response of [R.succeed(3), unavailable])
 // Cleanup. Each block notes when it closes. Two unrelated handlers sit
 // between the block and the code that stops it.
 const events = []
-const log = operation()(Symbol('Log'), 'log')
+const log = makeOperation(Symbol('Log'), 'log')
 const noting = handle(log, (line) => {
   events.push(line)
   return P.succeed(undefined)
@@ -100,7 +103,7 @@ const scope = (name, body) =>
       events.push(`close ${name}`)
     }
   })
-const idle = operation()(Symbol('Idle'), 'idle')
+const idle = makeOperation(Symbol('Idle'), 'idle')
 const unrelated = handle(idle, () => assert.fail('idle was never asked'))
 const nested = (body) => scope('outer', unrelated(inner(scope('inner', body))))
 const closed = ['close inner', 'close outer']

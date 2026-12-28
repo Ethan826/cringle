@@ -71,11 +71,18 @@ We'd like to keep the same helpers and let TypeScript infer each new requirement
 
 ## Which operations can we share?
 
-The [type class sketch](sketch/do/core.ts) uses Effect's `TypeLambda` and
-`Kind` approach. You can write a function once in terms of `map` and use
-it with `Option`, `Result` or a list. You can define the list instance in
-your own module. The sketch uses four type parameters. Compatibility
-with Effect remains open.
+Write a function once in terms of `map` and use it with `Option`, `Result`
+or a list. You can define the list instance in your own module.
+
+We use [Effect's higher-kinded types](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/HKT.ts).
+`TypeLambda` describes a type constructor and `Kind` applies it to four
+slots, `In`, `Out2`, `Out1` and `Target`. For example, mapping over a
+`Result` changes `Target` and preserves the error in `Out1`.
+
+The [local port](sketch/do/hkt.ts) preserves Effect's variance rules for
+abstract constructors. Cringle has no runtime dependencies. We adapted
+Hodos's [type classes](sketch/do/type-classes.ts) to the four slots and
+use fast-check in tests to check the laws for `Option` and `Result`.
 
 Generator blocks have a stricter limit. After a step, the rest of the
 block may run once or never. A list's `flatMap` can run it once per
@@ -134,13 +141,31 @@ and [tinyeffect study](research/tinyeffect/README.md) show what existing
 libraries do and where they lose cleanup. We can also use what we learn
 from Hodos's small, pipe-friendly `Option` and `Result`.
 
-## The next experiment
+## What changed when we added prices?
 
-Add the three price handlers to the TypeScript order example. Compare
-the inferred types and the execution traces with the Lean model. Count
-which helpers and caller signatures had to change. Give two operations
-the same display name and check that handling one leaves the other open.
+The [three TypeScript handlers](sketch/do/price.ts) use the original order
+block. No validation helper or existing caller signature changed. Code
+that needs a total calls `total` and supplies a price handler. The HTTP
+handlers also need someone to answer the HTTP request. Two operations
+can share a display name because each has its own symbol.
 
-Before settling on a design, test cleanup across nested handlers and
-decide how to handle cancellation and deep programs. The
-[backlog](docs/backlog.md) records the failures we've seen so far.
+After validation, TypeScript infers the signal kinds and error labels in
+the table above. For the whole order, it also includes the ways validation
+can stop. The [direct comparison](research/laws/README.md#direct-comparison-with-typescript)
+checks the requested items and outcomes against Lean on Bun and Node.
+The two implementations can disagree on large products because JavaScript
+rounds some integers that Lean represents exactly.
+
+## Cancellation and cleanup
+
+The [async experiment](research/async.md) uses promises and an abort
+signal. If the caller cancels while a file opens, the runner waits for
+the handle and closes it before reporting cancellation. A pair of programs
+can also cancel a sibling and wait for both sets of releases. Neither case
+requires a fiber scheduler.
+
+The [acquisition guarantee](docs/guarantees.md) has no deadline. An open
+or release that never settles can keep the caller waiting forever.
+How should other waits handle cancellation? Should a resource last
+until the whole run ends or only until an inner block returns? The
+[backlog](docs/backlog.md) also covers nesting depth and numeric limits.

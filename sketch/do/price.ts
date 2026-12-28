@@ -8,11 +8,13 @@ export const Price: unique symbol = Symbol('Price')
 export const Http: unique symbol = Symbol('Http')
 export type LookupError = 'BadCount' | 'Unavailable'
 
-export const price = operation<string, number>()(Price, 'price')
-export const http = operation<string, R.Result<number, LookupError>>()(
-  Http,
-  'http',
-)
+const makePrice = operation<string, number>()
+const makeHttp = operation<string, R.Result<number, LookupError>>()
+
+/** Ask for a unit price by item name. */
+export const price = makePrice(Price, 'price')
+/** Request a price from a service that may return a lookup error. */
+export const http = makeHttp(Http, 'http')
 
 export const cost = (valid: { item: string; count: number }) =>
   P.gen(function* () {
@@ -25,7 +27,8 @@ export const total = (
   quantity: R.Result<number, 'BadCount'>,
 ) =>
   P.gen(function* () {
-    return yield* cost(yield* order(name, quantity))
+    const valid = yield* order(name, quantity)
+    return yield* cost(valid)
   })
 
 export const fixed = (each: number) => handle(price, () => P.succeed(each))
@@ -33,7 +36,8 @@ export const fixed = (each: number) => handle(price, () => P.succeed(each))
 /** Asks HTTP and passes on every error that its response type allows. */
 export const online = handle(price, (item) =>
   P.gen(function* () {
-    return yield* yield* http(item)
+    const response = yield* http(item)
+    return yield* response
   }),
 )
 
