@@ -19,16 +19,19 @@
 - License: MIT.
 - Pinning: exact. Hodos uses the same version.
 
-## Skills v6.1.0
+## Skills v7.0.0
 
 - Why: agents that tarlatan launches read only the project's own skills.
-- Source: github.com/Ethan826/skills, commit `9917148`, MIT. On 2026-12-27
-  each copied file was compared with the tag.
+- Source: github.com/Ethan826/skills, commit `06ff728`, MIT. On 2026-12-28
+  the files were copied from an archive of the tag. `VENDORED.json` has the hash of
+  each one, and `bun run skills` compares them.
 - Selection: the skills the baseline block refers to, and those for Lean,
   gates and functional TypeScript. `effect-v4` is a source of rules, and
   [code style](code-style.md) says how they apply without Effect. `decision-core-architecture` waits for a design.
-- Next: v7.0.0 is in preparation. It moves the baseline block to v6, which
-  needs the new `retrospective` skill, so take both together.
+- Change from v6.1.0: the baseline block in `AGENTS.md` moved to v6. It names
+  the new `retrospective` skill, so that skill is copied too. The skill asks for a
+  look back after each piece of work and before each commit, even when the work went
+  well. The block asks for it only after a mistake.
 
 ## tinyeffect 0.3.4
 
