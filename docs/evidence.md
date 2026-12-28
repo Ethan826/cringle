@@ -35,11 +35,12 @@ Required layers come first. "None" marks a gap.
 
 | Claim | Rules | Base | Middle | Top |
 | --- | --- | --- | --- | --- |
-| C1. After an exit, only cleanup runs. | 1, 2, 3, 5 | P1 to P4 | Yes, within bounds. Includes a `finally` entered by an exception. | **None** |
+| C1a. If the close ends, the cleanup of each block that the program had entered starts, from the inside out. Cleanup in `ensuring` or `scoped` is not closed early. It goes on until it returns, throws or stops. | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds. Includes a `finally` entered by an exception. No program has `ensuring` or `scoped` inside a `finally` ([F36](findings.md)). | **None** |
+| C1b. While a program closes, no code outside its cleanup resumes, unless JavaScript replaces the close ([F8, F37](findings.md)). | 1, 2, 3, 5 | P1 to P4 | Yes, within bounds. The search leaves out the exceptions. | **None** |
 | C2a. A cancellation cannot come between an open and its release. | 1, 2, 3, 4 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | **None** |
 | C2b. Each opened resource gets one release attempt, in the right order. | 1, 2, 3, 5 | The same as C2a | The same as C2a | **None** |
 | C3. Once the runner sees a cancellation, only cleanup runs. | 1, 2, 3, 4 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive | **None** |
-| C4. No error disappears, except in a plain `finally` (rule 2 of the design). | 1, 2, 3, 4, 5 | P8 | Yes, within bounds | **None** |
+| C4. No error disappears, except in a plain `finally` (rule 2 of the design). **The prototype breaks this ([F35](findings.md)).** | 1, 2, 3, 4, 5 | P8 | Yes, within bounds that leave out F35 | **None** |
 | C5. An abort is told apart from another rejection. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Strange errors have tests only. | **None** |
 | C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3, 4 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes, over [listed types](../sketch/tracked/search/README.md#types) | Part. Proved for requests in an older model. Nothing on recovery. |
 | C7. A request gets the answer meant for it. | 1, 2, 3, 4 | Compiler tests that a key is one literal | Part. The search over handler types checks inputs, answers and results for one request at a time. | Part, in an older model |
@@ -52,10 +53,11 @@ that a value has the type TypeScript gives it. That is false after a cast, for
 design says so. It also needs one key to mean one operation, which rule 10 of the
 design provides.
 
-Rule 4 has three notes, [below](#what-the-design-borrows). C6 and C7 still need one,
-about Koka's handlers. Rule 5 applies to three parts of the design: the closing protocol
-for generators (C1), one release attempt in the right order (C2b), and keeping an error
-when an abort arrives (C4). They have had four reviews and have no recorded fallback.
+Rule 4 has four notes, [below](#what-the-design-borrows). C6 and C7 still need one,
+about Koka's handlers. Rule 5 applies to three parts of the design: the markers that
+close a generator safely (C1b), one release attempt in the right order (C2b), and
+keeping an error when an abort arrives (C4). They have had four reviews and have no
+recorded fallback.
 
 ## What the design borrows
 
@@ -67,12 +69,13 @@ something about Cringle's own code.
 
 | Claim | Who already does it | What Cringle changes | Why the condition still holds |
 | --- | --- | --- | --- |
+| C1a. An exit closes the program from the inside out. | [Leijen](../research/finalizers.md). A handler clause that does not resume can call `finalize`, which unwinds the program and runs each `finally` clause. | Each request is answered at most once. Cleanup may wait for the host. If one release or one `ensuring` cleanup fails, the others still run. | Leijen assumes that each handler clause finalizes and that the run ends. In Cringle, `drive`, a recovery and the runner each close a program that is still live. That the run ends stays an assumption. Leijen's paper does not prove the theorem, so we borrow only the design. |
 | C2a. A cancellation cannot come between an open and its release. | Effect. It defers a cancellation until the open has ended and the release is registered. | Cringle has no fibers, so it cannot defer a cancellation as Effect does. The step that opens a resource also registers its release. | The runner never drops a step that has started. The step registers the release as soon as the open succeeds, before any code of the program runs, and whether or not the caller has canceled. |
 | C3. Once the runner sees a cancellation, only cleanup runs. | CAF, Effection and Effect. They stop a generator at a `yield`. | The runner first waits for the step that has started. | During a run, no generator of the program moves unless the runner resumes the outermost one. The step may succeed after the cancellation, so the runner checks the signal again before it resumes the body. |
 | C4, in part. A failed close does not hide the first error. | Java's suppressed exceptions, JavaScript's `SuppressedError`, and Effect | The exit has the first outcome and a list of the cleanup errors in order. It does not nest them. | The scope catches the error of each release, records it, and runs the next release. C4 does not cover an error thrown in a plain `finally`, where JavaScript itself drops the first error. |
 
-The last column is an argument from reading the code. The searches test C2a, C3 and C4
-within the bounds of the searches, and nobody has proved the three claims.
+The last column is an argument from reading the code. The searches test C1a, C2a, C3 and
+C4 within the bounds of the searches, and nobody has proved the four claims.
 
 Ethan split C2 on 2026-12-28 ([decision 43](decisions.md)). Effect already registers a
 release as part of the open, so C2a falls under rule 4. C2b stays under rule 5 until
@@ -81,16 +84,20 @@ both, all six libraries, Cringle among them, tried to close each file once, the 
 first, so a source is likely. Effection and CAF never closed a file that opened after
 the cancellation.
 
-We searched the web twice for a source for C1, on 2026-12-28.
+Ethan split C1 on the same day ([decision 44](decisions.md)). C1a follows Leijen's
+design. C1b is about how JavaScript closes generators, and stays under rule 5 without a
+fallback.
+
+We searched the web twice for a source for C1, on 2026-12-28. The first query is about C1b
+and the second about C1a.
 
 | Query | What it found |
 | --- | --- |
 | JavaScript generator return() yield inside finally nested yield* delegation closing generator resumes caller async cleanup coroutine library | Descriptions of the language, and no protocol for closing |
 | algebraic effects handlers finalizers one-shot continuation discontinue resource cleanup "finally" effects performed during unwinding semantics paper | Two papers about cleanup and effect handlers: [Leijen, 2018](https://www.microsoft.com/en-us/research/publication/algebraic-effect-handlers-resources-deep-finalization), with a design for finalizers, and [Voigt, Schuster and Brachthäuser, 2025](https://doi.org/10.1145/3763155), whose semantics respects resource bracketing according to its abstract. It also found [Retrofitting Effect Handlers onto OCaml](https://arxiv.org/abs/2104.00250), which assumes that each continuation is resumed exactly once, and the documentation of [Bluefin](https://hackage.haskell.org/package/bluefin-algae-0.1.0.0/docs/Bluefin-Algae.html), a Haskell library, on cleanup. |
 
-We have seen only summaries of these sources. Read the first two papers before anyone
-writes a Lean statement, since they may move C1 or C2b to rule 4. The OCaml paper may
-matter too, because a handler in Cringle answers at most once. We have not searched for
+We then read what the three papers say about cleanup. The [notes](../research/finalizers.md)
+compare them with C1a, C1b, C2b and C3. None of them gives us C2b. We have not searched for
 a source for C2b, or for the part of C4 that is under rule 5.
 
 ## The Lean proofs

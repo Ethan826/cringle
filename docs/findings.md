@@ -3,6 +3,46 @@
 Reviews of the sketch, newest first. Each finding stays here until a commit
 fixes it or Ethan decides against a fix.
 
+## 2026-12-28, found while checking the claims
+
+An agent checked the wording of C1a, C1b and C4 against the prototype. The coordinator
+ran each program again, on Node and Bun, except where the text says otherwise. None of
+them has a test yet.
+
+### F35. A cleanup error disappears inside a plain `finally`. Defect, open.
+
+```ts
+try {
+  yield* fail("stop")
+} finally {
+  yield* ensuring(closeThatThrows)(succeed(1))
+}
+```
+
+The exit is `Failure("stop")` with no cleanup error. A `scoped` in the same place loses the
+error of its release too. Rules 2 and 5 of the design say that no such error is lost, so
+the [design](design.md) is wrong where it says that the prototype follows its rules. Both
+functions use `guard`. It sees that its own body succeeded, so it plans to throw
+`CleanupError` after its last marker. `close` calls `return` at that marker, and the
+throw never happens. The searches missed it because their programs have no `ensuring`
+or `scoped` inside a `finally`.
+
+### F36. A plain `finally` ends early without a report. Open.
+
+While a program closes, `finally { yield* ensuring(a)(ok); rest() }` runs `a` and then
+stops. `rest` never runs, and the exit does not say so. The same happens after a `scoped`
+or a recovery. `close` cannot use `next` after their last marker, because the helper
+could end there and resume its caller (P1).
+
+### F37. A jump out of `finally` resumes the program. Limit of JavaScript.
+
+After a stop, `finally { break }` in a loop runs the code after the loop, and the exit is
+still the stop. `finally { continue }` starts the loop again. Each later stop or request is
+then refused and listed as a cleanup error, and an endless loop would never let the run
+end. The checking agent also ran a `for...of` whose iterator throws while the loop
+closes. A `catch` around the loop handles that error, and the program goes on. Like F8, no
+runner can prevent any of this. Rule 1 of the design names only the throw.
+
 ## 2026-12-28, review of the fifth design draft
 
 Ethan sent this review of commit `9f59915`. It recommends approval with two

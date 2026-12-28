@@ -78,8 +78,9 @@ The rules about CI branches do not apply, since Cringle has no CI.
 
 ## Gaps in the gates and tests
 
-The `Result` session closed the five gaps that the `Option` session left. The next
-task, about unions of options, closes the first three below.
+The `Result` session closed the five gaps that the `Option` session left. The task about unions of options
+closes the first two below. A separate patch closes the next two
+([decision 45](decisions.md)).
 
 | Gap | Fix |
 | --- | --- |

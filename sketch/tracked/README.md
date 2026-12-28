@@ -1,7 +1,7 @@
 # Tracked effects
 
 This prototype follows the numbered rules of the
-[version 1 design](../../docs/design.md). It reuses `Option`, `Result`, `pipe`
+[version 1 design](../../docs/design.md), except for [F35](../../docs/findings.md). It reuses `Option`, `Result`, `pipe`
 and the type classes from the [first sketch](../do/README.md).
 
 Read the files in this order.

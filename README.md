@@ -41,7 +41,8 @@ item. The [sketch](sketch/do/README.md) also has an
 
 - [The vision](VISION.md) explains what we want to build and why.
 - [The design](docs/design.md) of version 1 is approved. We have not built it yet.
-- [The prototype](sketch/tracked/README.md) follows the design.
+- [The prototype](sketch/tracked/README.md) follows the design, except for one
+  [open defect](docs/findings.md) in cleanup.
 - [The sketch](sketch/do/README.md) has the code, its tests and its limits.
 - [The guarantee catalog](docs/guarantees.md) starts with cancellation during acquisition.
 - [The Lean proofs](research/laws/README.md) check the laws on a model.

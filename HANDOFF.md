@@ -13,8 +13,8 @@ Stage 1 is over, and the [design](docs/design.md) and the
 [evidence standard](docs/evidence.md) are approved. Nobody has started
 the Lean statements of stage 2.
 
-- [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows all
-  eleven rules of the design.
+- [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
+  the design, except for [F35](docs/findings.md).
 - [src/option.ts](src/option.ts) is the first library file. It has eight functions
   and neither `yield*` nor instances. Its [task](docs/tasks/2026-12-28-option.md)
   has the record of the session.
@@ -28,32 +28,23 @@ the Lean statements of stage 2.
 
 ## Next, in this order
 
-Ethan's [standing permission](docs/backlog.md#delegation) covers the sessions of
-tasks 1 and 2. Task 3 does not depend on them.
+Stage 2 comes first ([decision 44](docs/decisions.md)). Ethan's
+[standing permission](docs/backlog.md#delegation) covers the sessions of tasks 2 and 3,
+which do not depend on stage 2.
 
-The drafts of tasks 1 and 2 and their spike folders are in `docs/tasks` on Ethan's
-Mac, and are not in Git yet. Load the tl-coordinator skill before a session. The
-wrapper is `~/.config/tarlatan/tl-cringle`.
+The drafts of tasks 2 and 3 and their spike folders are in `docs/tasks` on Ethan's Mac,
+and are not in Git yet. Load the tl-coordinator skill before a session. The wrapper is
+`~/.config/tarlatan/tl-cringle`.
 
-1. **`Option` and unions of options.** The draft, `2026-12-28-option-unions.md`,
-   needs these changes before its Codex review.
-   - On `main`, a step saved from `flatMap(some)` keeps its exact type when it is called
-     later. With the draft's types, it does not. Look for types that keep it exact and
-     also accept a union of options. If there are none, Ethan decides.
-   - Split `test/option.test.mjs` (337 lines) and `tools/gates.test.mjs` (524 lines),
-     and add a gate for the limit of 250 lines. Ethan approved
-     this in [decision 41](docs/decisions.md).
-   - Allow the implementer to change `src/result-map.ts` and the tests of `Result`. Ask
-     for a comment that explains the limit of decision 38, and for a test that each
-     callback gets the same object that the result contains.
-2. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,
-   works with its spike. `Result` is now three files and the draft lists
-   one, so add the other two.
-3. **Stage 2, the Lean statements for C1 to C5.** Write definitions and
+Six agents are preparing this work outside tarlatan ([decision 45](docs/decisions.md)).
+Their copies are in
+`/private/tmp/claude-501/s/904838804831/scratchpad/wave1`, which a restart of the Mac may
+delete.
+
+1. **Stage 2, the Lean statements for C1 to C5.** Write definitions and
    statements only, and bring them to Ethan before proving any.
-   - First read the two papers on finalizers that the
-     [evidence page](docs/evidence.md#what-the-design-borrows) links. They may have
-     definitions for C1 and C2b.
+   - Start from the [notes on finalizers](research/finalizers.md). They compare three papers
+     with C1a, C1b, C2b and C3, and end with a plan for the model.
    - Use the proof-dossier skill. Label each statement and its status.
    - Take the kinds of program from the
      [search](sketch/tracked/search/README.md). `search/oracle.mjs` is a draft of
@@ -62,14 +53,32 @@ wrapper is `~/.config/tarlatan/tl-cringle`.
    - Treat an open as one step that also hands over ownership.
    - Each statement has to rule out the cases listed in the design under
      [stage 2](docs/design.md#stage-2-what-to-state-and-prove).
-   - A second agent then tries to break the statements. AGENTS.md says which
-     model does formal work.
+   - [F35 to F37](docs/findings.md) are new. F35 is a defect in the prototype. Fix it with a
+     test that fails first, and add `ensuring`, `scoped` and a recovery inside a `finally`
+     to the search.
+   - A second agent then tries to break the statements. Lean checks a proof against its
+     statement, and cannot tell whether the statement says what we mean.
    - C6 and C7 come after. They need the premise that one key type means one
      operation.
+2. **`Option` and unions of options.** The draft, `2026-12-28-option-unions.md`,
+   needs these changes before its Codex review.
+   - On `main`, a step saved from `flatMap(some)` keeps its exact type when it is called
+     later. With the draft's types, it does not. Look for types that keep it exact and
+     also accept a union of options. If there are none, Ethan decides.
+   - Allow the implementer to change `src/result-map.ts` and the tests of `Result`. Ask
+     for a comment that explains the limit of decision 38, and for a test that each
+     callback gets the same object that the result contains.
+3. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,
+   works with its spike. `Result` is now three files and the draft lists
+   one, so add the other two.
 
 ## Waiting for Ethan
 
-Ethan has no open question.
+1. May we fix F35, and make F36 report an error?
+2. May rule 1 of the design also name `break` and `continue` in a `finally` (F37)? Should a
+   lint rule forbid them?
+3. May the coordinator send the Skills session a proposal about work before a session,
+   after the session on unions of options?
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

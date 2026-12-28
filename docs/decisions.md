@@ -130,3 +130,14 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     Lean statement. One push of `main` follows if a fresh agent finds no false statement
     in the corrected pages. It has commits `6f2b865` and `57e59c6` and the correction.
     "Yes to all, including push."
+44. 2026-12-28. We prove the version of Leijen's theorem that Cringle needs, and leave
+    the original alone. C1 becomes two claims. C1a, about closing a program from the
+    inside out, falls under rule 4. C1b, about JavaScript's generators, stays under rule
+    5. The statements of stage 2 come before the task about unions of options. A fresh
+    agent checks the notes on finalizers, and the coordinator then commits them locally.
+    "Yes."
+45. 2026-12-28. Agents prepare the next tasks outside tarlatan, in two waves. The patch
+    that splits the long test files, adds the gate for 250 lines and starts fewer
+    processes lands as an ordinary commit, after a fresh agent has reviewed it and Ethan
+    has approved the commit. The rule that kept formal work on Astra is gone. "Approved
+    as to all."
