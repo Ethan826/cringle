@@ -96,3 +96,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     of them, and the evidence exception that `Option` has. Its session runs under
     the same standing rules. "Yes, though what would it look like to improve 4?"
     The fourth item was the evidence exception.
+34. 2026-12-28. A direct comparison of `Option` and `Result` with Lean is the next
+    task after `Result`. "Yes".
+35. 2026-12-28. For both `Option` and `Result`, tests alone support the claims that
+    Lean's proof of the monad laws does not cover. Both task pages list them.
+    "Approve your other recommendations".
