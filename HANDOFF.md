@@ -77,7 +77,8 @@ Nothing is open. Later steps need an OK as the
 
 `bun run verify` takes a few minutes. It is faster to run its parts side by side:
 `bun run types`, `bun run witnesses`, `bun run search`, the three parts of
-`bun run search:full`, and `bun run proofs --compare`. Other projects run proofs
+`bun run search:full`, and `bun run proofs --compare`. Run `bun run gates` with
+nothing beside it, since its tests have a limit of 5 seconds each. Other projects run proofs
 on this Mac, so a slow Lean check is usually load. Look at `uptime` before you
 suspect a hang.
 
@@ -96,6 +97,10 @@ suspect a hang.
   Lean while TypeScript refused ordinary programs. For a type, try code that a user
   would write without annotations.
 - A rule without a gate gets missed. The limit of 250 lines was.
+- The baseline block asks for a retrospective only after a mistake. The skill asks
+  for one before each commit, even when the work went well. An agent followed the
+  block and skipped it, so [a hook](tools/retro-hook.py) now stops `git commit` in
+  Claude Code until there is one. Codex does not run the hook.
 - `~/Desktop/projects/cringle-runs/kit` has the trial tools: the planted defects, the
   type cases and the Lean comparison. Its `README.txt` explains them.
 - `pipe` in the sketch takes three steps. In `.mjs` files a fourth is dropped

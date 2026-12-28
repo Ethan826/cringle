@@ -86,6 +86,7 @@ open, and the next task takes them.
 | The tests of `Result` do not check that a callback gets the very object and not a copy. | Pass an object to each callback and compare with `Object.is`, in both call styles. |
 | No comment in `src/result-map.ts` explains the limit of [decision 38](decisions.md). | Add one. |
 | No gate checks the limit of 250 lines. `test/option.test.mjs` and `tools/gates.test.mjs` are over it. | Split both files and add a gate. |
+| Tests in `tools/gates.test.mjs` can fail when the Mac is busy. On 2026-12-28, at a load of 32 on 10 cores, two of them passed Bun's limit of 5 seconds, and Bun killed the gate that they had started. | Ethan decides. Either start fewer processes in each test, or set a longer limit for this file. Until then, run `bun run gates` with nothing beside it. |
 
 ## Tarlatan enrollment
 
