@@ -41,7 +41,8 @@ Tasks 1 and 2 do not depend on each other.
      model does formal work.
    - C6 and C7 come after. They need the premise that one key type means one
      operation.
-2. **Tarlatan, for `Result` without `gen`.** The task is the next draft. The
+2. **Tarlatan, for `Result` without `gen`.** The
+   [task](docs/tasks/2026-12-28-result.md) is approved. The
    [backlog](docs/backlog.md#gaps-in-the-gates-and-tests) has five gaps to close,
    one of them before `src` gets a second file. The
    [delegation](docs/backlog.md#delegation) says what needs Ethan's OK.

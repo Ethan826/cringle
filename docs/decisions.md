@@ -91,3 +91,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 32. 2026-12-28. Ethan approved closing the `Option` session as finished, a local
     commit and one push. Ethan also asked for the draft of the next task. "Yes.
     Then push and do the next task draft."
+33. 2026-12-28. Ethan approved the [`Result` task](tasks/2026-12-28-result.md): its
+    nine functions, exact error types, overloaded `function` declarations for five
+    of them, and the evidence exception that `Option` has. Its session runs under
+    the same standing rules. "Yes, though what would it look like to improve 4?"
+    The fourth item was the evidence exception.
