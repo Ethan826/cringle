@@ -1,19 +1,56 @@
 # Cringle
 
-Cringle is research toward a small functional programming library for
-TypeScript. It would have `Option` and `Result`, generator `do` notation
-and typed effects, without a fiber runtime. There is no package to install
-and no public API.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/artwork/the-sailmaker-dark.png">
+  <img src="docs/artwork/the-sailmaker.png" width="60%" alt="The Sailmaker: an old sailor kneels on a dock and ties a red rope to the rope ring in the corner of a sail, while a gull tugs at the other end.">
+</picture>
 
-Start with [the vision](VISION.md), then [the handoff](HANDOFF.md).
+Cringle is an experiment toward a small functional programming library for
+TypeScript, with `Option`, `Result` and typed effects. You write each program
+as a generator. There is no package to install yet.
 
-| Folder | Contents |
-| --- | --- |
-| [sketch](sketch/do/README.md) | `Option`, `Result`, generator blocks and handlers for one module |
-| [research/laws](research/laws/README.md) | Lean models of sequencing, widening and handlers |
-| [research/tinyeffect](research/tinyeffect/README.md) | Tests of the closest existing library |
-| [research/prior-art.md](research/prior-art.md) | A survey of related libraries |
+A cringle is the rope ring in a sail where a sailor ties a line. Here, a program
+asks for what it needs, and you attach a handler that answers:
 
-[AGENTS.md](AGENTS.md) has the commands and the rules for agents.
+```ts
+import * as P from './program.ts'
+import { fixed, price } from './price.ts'
 
-Cringle is available under the [MIT License](LICENSE).
+const total = P.gen(function* () {
+  const each = yield* price('tea')
+  return each * 3
+})
+
+const answered = fixed(4)(total)
+console.log(P.run(answered))
+```
+
+```text
+{ _tag: "Done", value: 12 }
+```
+
+TypeScript lists `price` in the type of `total` and removes it from the type of
+`answered`. If you call `P.run(total)`, it does not compile.
+
+This code runs in the [sketch](sketch/do/README.md). It is synchronous and has
+no support for promises yet.
+
+## Read more
+
+- [The vision](VISION.md) explains what we want to build and why.
+- [The sketch](sketch/do/README.md) has the code, its tests and its limits.
+- [The Lean proofs](research/laws/README.md) check the laws on a model.
+- [The survey](research/prior-art.md) compares Cringle with fp-ts, Effect and
+  other libraries.
+
+To run the checks, install [Bun](https://bun.sh), Node 26, Python 3 and
+[Lean](https://lean-lang.org), then:
+
+```sh
+bun install --frozen-lockfile
+bun run verify
+```
+
+## License
+
+[MIT](LICENSE)

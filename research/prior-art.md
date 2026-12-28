@@ -67,9 +67,9 @@ need a different model.
   handled requests in TypeScript. Our [tests](tinyeffect/README.md) expose
   cleanup and sibling cancellation gaps. [Effection](https://frontside.com/effection/guides/v4/thinking-in-effection/)
   gives an alternative baseline for generator lifetimes and cancellation.
-- [Waxwing's memo](../../../waxwing/research/effect-kinds/decision-memo.md)
+- [Waxwing's memo](https://github.com/Ethan826/waxwing/blob/main/research/effect-kinds/decision-memo.md)
   separates outstanding requirements, externally observable events and
-  lifetime guarantees. Its [language rules](../../../waxwing/docs/language.md#L484)
+  lifetime guarantees. Its [language rules](https://github.com/Ethan826/waxwing/blob/main/docs/language.md#L484)
   specify cleanup independently. A handler that supplies a price might
   make a network call. Removing Price from the outstanding operations
   cannot establish that the call never happened.

@@ -82,8 +82,8 @@ It says little about async throughput or a real application's latency.
 
 ## What Waxwing contributes
 
-Waxwing at b194d141 distinguishes the [research memo](../../../../waxwing/research/effect-kinds/decision-memo.md)
-from the [language rules](../../../../waxwing/docs/language.md#L484).
+Waxwing at b194d141 distinguishes the [research memo](https://github.com/Ethan826/waxwing/blob/main/research/effect-kinds/decision-memo.md)
+from the [language rules](https://github.com/Ethan826/waxwing/blob/main/docs/language.md#L484).
 The memo considers tracking deliberate crashes. The current empty row
 still permits crashes and divergence. TypeScript also lets ordinary code
 perform I/O behind the library's back. Describe a closed program as having
