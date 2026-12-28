@@ -2,7 +2,7 @@
 
 Ethan approved S1 through S6 and their assumptions on 2026-12-27.
 See [decision 10](../../docs/decisions.md) and the
-[guarantee catalog](../../docs/guarantees.md). Lean proofs are pending.
+[guarantee catalog](../../docs/guarantees.md). Proofs are on hold pending [review](#review-before-proof).
 
 ## Promise to the caller
 
@@ -79,3 +79,59 @@ The [acquisition test](../../sketch/do/async.mjs) controls fulfillment and
 release independently. The [cancellation tests](../../sketch/do/cancellation.mjs)
 exercise additional races. These tests supply examples only. Compare
 generated Lean traces with the TypeScript runner once the model exists.
+
+## Review before proof
+
+These proposals amend the approved text above. They need Ethan's approval.
+The [runner](../../sketch/do/async.ts) currently keeps one stack per run.
+
+### Decide lifetime and cleanup together
+
+- Try an explicit inner scope. Each iteration can open and
+  close a file before the next iteration starts. The review found that
+  the current loop kept all 1,000 files open. Keep a root scope for
+  programs that omit the inner one. A helper that returns a handle must
+  be able to register it in the caller's scope. Making every generator a
+  scope would close that handle too soon.
+- A synchronous log in a closing generator can work until
+  its handler starts yielding async requests. The runner calls `return`
+  again and skips the rest of the block. Try running cleanup in a
+  separate program that can await the handler without resuming the body.
+  Test nested generators, a failing log and code after the outer
+  `yield*`. That code must stay unreachable on cancellation. If ordinary
+  `finally` cannot support this, decide how to expose the restriction
+  before relying on a separate cleanup API.
+- Today a body can abort its own signal and yield `defer`.
+  The pre-start check discards that registration. Try accepting a
+  submitted release before honoring cancellation. Keep the check for
+  new work. The [regression test](../../sketch/do/cancellation.mjs)
+  cancels inside the body after entry and checks the open never starts.
+
+### Proposed changes to S1 through S6
+
+1. **S1.** Distinguish cancellation before the run starts from cancellation
+   before a later open starts. The latter can have older obligations.
+   Both a skipped open and a rejected open leave older obligations intact.
+2. **S2.** Keep registration before the check and handoff. Name the
+   owning scope at registration.
+3. **S3.** Keep unique IDs across scopes. Only the owner can release a
+   registration. An inner exit leaves outer registrations intact.
+4. **S4.** On every modeled exit, including a skipped or rejected open,
+   finish closing the exiting scope's iterator before starting releases.
+   Await each registered release exactly once in reverse order before
+   leaving that scope. Continue after failures. Unwind inner scopes first.
+5. **S5.** When the signal has aborted, accept the reason itself or an
+   `AbortError` whose direct `cause` matches the reason by `Object.is`.
+   A matching name alone is insufficient. Test the wrappers reported
+   for `timers/promises`, `events.once` and `fs.readFile` on both runtimes, plus an
+   unrelated cause. Preserve the primary outcome and report every error
+   observed during iterator closure and release exactly once in order.
+   A generator can hide an earlier throw with a later one. The proof
+   cannot recover errors the iterator never exposes.
+6. **S6.** Require finite scope depth and eventual completion of any
+   asynchronous cleanup in addition to the existing progress assumptions.
+   Keep a trace where the open never settles.
+
+Separately specify release after successful handoff and normal scope
+exit. Check that an inner scope finishes cleanup before its caller
+continues. The current acquisition model ends too early to prove this.

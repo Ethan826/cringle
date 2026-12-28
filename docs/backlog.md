@@ -2,10 +2,9 @@
 
 ## Next
 
-1. Model the [approved acquisition statements](../research/laws/acquisition.md)
-   in Lean, prove S1 through S6 and compare traces with the
-   [async experiment](../research/async.md). Scope lifetime, waits outside
-   acquisition and release, and yields during cleanup remain open.
+1. Resolve [resource lifetime and asynchronous cleanup](../research/laws/acquisition.md#review-before-proof)
+   together. Then review the revised acquisition statements with Ethan.
+   Hold the Lean proofs and trace comparison until he approves the revision.
 2. Decide how deep programs may nest. The limits measured so far are in
    `sketch/do/README.md`. `Option.gen` blocks overflowed earlier, at 3,000
    levels.

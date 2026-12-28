@@ -5,6 +5,10 @@
 **Approved on 2026-12-27. Lean proof pending.** See [decision 10](decisions.md)
 and the [six statements and their assumptions](../research/laws/acquisition.md).
 
+**Scope under review.** The model stops at successful handoff. It says
+nothing about release after normal completion. The approved wording also
+leaves gaps on early exit. See the [proposed revisions](../research/laws/acquisition.md#review-before-proof).
+
 Suppose you cancel while a file opens. Cringle waits for the open to
 settle, even if the provider ignores cancellation. Otherwise the caller
 could get a cancellation result just before the file opens. Nobody

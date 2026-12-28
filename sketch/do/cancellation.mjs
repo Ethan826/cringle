@@ -16,6 +16,26 @@ const rejection = A.wait(async () => {
 })
 const cancellation = (reason) => ({ _tag: 'Cancelled', reason })
 
+// Abort inside the body after run's entry check, before acquire starts.
+{
+  const controller = new AbortController()
+  const events = []
+  const body = P.gen(function* () {
+    yield* A.defer(() => { events.push('older release') })
+    try {
+      controller.abort('before open')
+      yield* A.acquire(
+        async () => { events.push('open') },
+        () => { events.push('new release') },
+      )
+    } finally {
+      events.push('finally')
+    }
+  })
+  assert.deepEqual(await A.run(body, controller.signal), cancellation('before open'))
+  assert.deepEqual(events, ['finally', 'older release'])
+}
+
 // Equivalent to the tinyeffect sibling probes. Keep the failing scope
 // open to check that cancellation reaches its sibling before cleanup ends.
 for (const [body, primary] of [
