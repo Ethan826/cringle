@@ -16,8 +16,8 @@
     "witnesses": "bun run witnesses:bun && bun run witnesses:node",
     "proofs": "sh research/laws/check.sh",
     "verify": "bun run check && bun run proofs --compare",
-    "witnesses:bun": "bun sketch/do/witnesses.mjs && bun sketch/tracked/tracked.mjs",
-    "witnesses:node": "node sketch/do/witnesses.mjs && node sketch/tracked/tracked.mjs"
+    "witnesses:bun": "bun sketch/do/witnesses.mjs && bun sketch/tracked/tracked.mjs && bun test ./sketch/tracked/adversarial.mjs",
+    "witnesses:node": "node sketch/do/witnesses.mjs && node sketch/tracked/tracked.mjs && node --test sketch/tracked/adversarial.mjs"
   },
   "devDependencies": {
     "fast-check": "5.0.1",

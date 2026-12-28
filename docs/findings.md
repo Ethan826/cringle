@@ -3,6 +3,28 @@
 Reviews of the sketch, newest first. Each finding stays here until a commit
 fixes it or Ethan decides against a fix.
 
+## 2026-12-27, review of the second design draft
+
+Ethan sent this review. We wrote each case as a test, saw it fail on Bun and
+Node, and then fixed the prototype. The tests are
+[adversarial.mjs](../sketch/tracked/adversarial.mjs) and
+[adversarial.types.ts](../sketch/tracked/adversarial.types.ts). The rules are in
+the [design](design.md#rules).
+
+| ID | What happened | Now |
+| --- | --- | --- |
+| F10 (B1) | `catchTag` with a tag of type `'A' \| 'B'` removed both failures and handled one. | The tag must be one literal. |
+| F11 (B2) | An operation could be widened to `Operation<symbol, ...>`. Handling it then removed other operations from the type. | An operation's types are exact, and `handle` rejects a wide key. |
+| F12 (B3) | A database opened inside a cursor's open closed before the cursor. | A release takes its place in the order when the open succeeds. |
+| F13 (B4) | After a cancellation, an open could still start, a second wait could start, and an outer open could receive an inner resource. | A canceled program starts nothing new. |
+| F14 (B5) | If building a release threw, the open resource had no release. | The release is built when it is due, and a throw is a failed release. |
+| F15 | The recovery callback ran before cleanup. | It runs after cleanup. |
+| F16 | Two operations could share one symbol and answer each other. | `operation` throws on the second. |
+| F17 | If an error's own tag was a union, `catchTag` gave its callback a value of type `never`. We found this while testing F10. | The callback gets the error with the tag that matched. |
+
+All of these had passed our tests before. The tests checked exits more often
+than order, and used one wrapper or one open at a time.
+
 ## 2026-12-27, review of commit 1326302
 
 Observed on Bun 1.5.0 and Node 26.6.0, with the same results on both.

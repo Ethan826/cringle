@@ -36,8 +36,9 @@ code that runs programs waits for stage 3.
 ## The first law to prove
 
 After a stop, a defect or a cancellation, no code of the body runs except its
-cleanup. The statement must fail for the handler loop that has F1. Then
-revise S1 through S6 for scopes. O1 through O6 are short and can follow.
+cleanup. The statement must fail for the handler loop that has F1. The
+[design](design.md#stage-2-what-to-state-and-prove) lists the four groups of
+statements and the cases that each must rule out.
 
 A Lean proof covers the model. For each law, tests must also compare the
 model with the TypeScript code on generated programs. Those programs need
@@ -69,4 +70,5 @@ has the steps.
 
 1. Done: fix F1 in the sketch, with a test that failed first.
 2. Done: Ethan answered Q1 through Q9.
-3. Ethan reviews the second draft of the [design](design.md).
+3. Done: a review of the second draft, with five blockers.
+4. Ethan reviews the third draft of the [design](design.md).

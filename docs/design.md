@@ -1,16 +1,18 @@
 # Cringle version 1 design
 
-**Second draft of 2026-12-27. Ethan has not approved it.** It replaces the
-first draft, which left out effect tracking. The code in
-[sketch/tracked](../sketch/tracked/README.md) follows the ten numbered rules, and its
+**Third draft of 2026-12-27. Ethan has not approved it.** It answers a
+[review of the second draft](findings.md#2026-12-27-review-of-the-second-design-draft)
+that found five ways to break it. The code in
+[sketch/tracked](../sketch/tracked/README.md) follows the rules below, and its
 tests run on Bun and Node.
 
 ## The main idea
 
-A program's type lists its effects. Every supported way to stop, to reach the
-outside world, to wait or to hold something open adds an entry. A handler
-removes an entry and adds whatever it needs itself. A runner accepts a program
-only if it can perform every entry that is left.
+A program's type lists its effects. The list is an upper bound on the declared
+effects: a run may meet any of them, and meets no other declared effect. Every
+supported way to stop, to reach the outside world, to wait or to hold something
+open adds an entry. A handler removes an entry and adds whatever it needs
+itself. A runner accepts a program only if it can perform every entry left.
 
 ```ts
 const greet = gen(function* greet() {
@@ -26,10 +28,16 @@ const greet = gen(function* greet() {
 | `greet` with a handler that calls a server | `Program<number, Async>` |
 | `greet` with a handler that does nothing | `Program<number, never>` |
 
-An empty list means that no declared effects are left. TypeScript cannot see a
-direct call to `console.log` or `fetch` inside a block, and it cannot see a
-throw or an endless loop. A lint rule in version 1 rejects the direct calls we
-can recognize.
+The bound can be loose. A block with `if (false) yield* log('never')` still
+lists `Log`. It covers declared effects only. TypeScript cannot see a direct
+call to `console.log` or `fetch` inside a block, a throw or an endless loop. A
+lint rule in version 1 finds the direct calls we can recognize. It helps a team
+keep the discipline, and it cannot show that an imported function is pure.
+
+**Removing an entry needs evidence.** The type may drop an effect only if the
+handler covers all of it at run time. So `handle` takes an operation with one
+exact key, and `catchTag` takes one literal tag. A tag chosen at run time, a
+wide `string` or a union of keys does not compile.
 
 ## The entries
 
@@ -50,6 +58,11 @@ can recognize.
 
 No runner accepts an open scope, so the compiler finds a resource that nobody
 closes.
+
+`Async` stands for a wait and for everything the awaited function does,
+including synchronous work. `IO` is for a synchronous step of its own. A
+function that logs and then fetches lists `Async` alone. To see the log
+separately, make it a step of its own.
 
 ## What can stand in for what
 
@@ -92,39 +105,73 @@ and the cleanup errors in the order they happened.
 
 ## Rules
 
-1. **Nothing runs after an exit except cleanup.** Cleanup runs from the inside
-   out, and each cleanup finishes before the next one starts. The rule assumes
-   that no plain `finally` throws during an early exit. If one does and a
-   `catch` handles it, JavaScript resumes the code after the `catch`
+1. **After an exit, only cleanup runs.** When a block stops, no more of that
+   block runs except its cleanup. A recovery around the block may then continue
+   the program. When the whole run exits, or is canceled, nothing continues.
+   Cleanup runs from the inside out, one at a time. The rule assumes that no
+   plain `finally` throws during an early exit. If one does and a `catch`
+   handles it, JavaScript resumes the code after the `catch`
    ([F8](findings.md)).
 2. **Cleanup that makes requests goes in `ensuring`.** A plain `finally` may
    make requests when its block ends normally. During an early exit they are
    refused and reported.
-3. **Cleanup cannot stop.** The compiler rejects cleanup that lists `None` or
-   `Failure`. If a handler stops during cleanup, that is a cleanup error.
+3. **Cleanup lists no stops.** The compiler rejects cleanup whose own type lists
+   `None` or `Failure`. Cleanup may still ask for an operation, and the handler
+   added later may stop. The compiler cannot see that. It is then a cleanup
+   error at run time.
 4. **An error is thrown at the step that asked.** This holds for `sync`, for a
    rejected promise and for a handler that throws. A `catch` around the step
    sees it, through `scoped`, `ensuring` and handlers. Stops and cancellations
    do not reach a `catch`. Use `catchTag` for a stop.
-5. **Each error is reported once.** If cleanup fails while another exit is on
-   its way, the error is added to the run's cleanup errors, and stays there
-   even if the program recovers. If the block had succeeded, `CleanupError` is
-   thrown at the end of the block, with the block's value and the errors.
-6. **Recovery closes first.** `catchTag` closes the program that stopped, runs
-   its cleanup and then starts the replacement.
-7. **The nearest scope around a request owns the resource.** Requests made by a
-   handler go to the scope around the handler, so a shared connection outlives
-   the block that first asked for it. Releases run newest first. Returning a
-   resource from its own scope hands over a closed one, and the compiler does
-   not catch that.
-8. **Cancellation waits.** The runner checks before a wait starts and after it
-   ends, and never abandons one. Opening a resource is not interrupted, but the
-   abort signal still reaches it. Cleanup gets a signal that is not aborted.
+5. **A cleanup error is lost only if someone catches it.** There are two cases.
+   - The block had succeeded. `CleanupError` is thrown at the end of the block,
+     with the block's value and the errors. The caller must not go on as if a
+     failed commit had worked. A `catch` that handles it settles it, and the
+     run can still end as `Done`.
+   - Another exit was on its way. The error joins the run's cleanup errors, in
+     the order they happened. Recovering from the other exit does not remove it,
+     so the run ends as `CleanupFailed`.
+6. **Recovery comes last.** The matching stop selects the recovery. The stopped
+   program closes and its cleanup finishes. Only then does the recovery's own
+   code run.
+7. **A scope owns what is opened in it.** Three events are separate.
+   - Before the open, the acquisition reserves its scope. That is the nearest
+     scope around the request. A request made by a handler goes to the scope
+     around the handler, so a shared connection outlives the block that first
+     asked for it.
+   - When the open succeeds, the scope takes over the release and gives it its
+     place in the order. If a cursor's open also opens a database, the cursor
+     closes first.
+   - When the scope ends, it runs each release once, newest first. If building
+     or running a release throws, that is a cleanup error, and the others still
+     run.
+
+   The promise is one attempt for each resource, and a report of how it went. A
+   broken release can leave its resource open. Returning a resource from its own
+   scope hands over a closed one, and the compiler does not catch that.
+8. **A canceled program starts nothing new.** The runner checks before each
+   step of `IO` or waiting and after it. A step that has started is never
+   abandoned. If it was opening a resource, the acquisition may finish taking it
+   over, so that the scope can release it. No other code receives it. An open
+   with several steps stops before the next one. Give each step that opens
+   something its own `acquireRelease`, since the scope knows only those.
+
+   There is no deadline. A step or a release that never ends keeps the caller
+   waiting forever. A canceled run ends if every started step ends, every
+   release ends and the cleanup is finite.
 9. **An abort counts as cancellation** if the rejection is the abort reason, or
    an `AbortError` whose `cause` is that reason. After an abort, any other error
    ends the run as the defect. No `catch` in the program sees either one.
-10. **Each operation has its own unique symbol.** The compiler rejects a wider
-    key, because handling it would remove other operations from the list.
+   Cleanup gets a signal that is not aborted.
+10. **One symbol names one operation.** `operation` accepts one unique symbol
+    and throws if that symbol already has an operation, since two would answer
+    each other's requests. An operation's key, input and answer types are exact,
+    so it cannot be widened later.
+11. **Programs may nest 500 deep.** That is 500 wrappers in total around one
+    step. Tests cover each kind alone and one repeating mixture of blocks,
+    handlers, recovery, scopes and `ensuring`, with the default stack. They do
+    not cover every mixture, and code that already uses much of the stack has
+    less room.
 
 ## Names in stack traces
 
@@ -133,45 +180,70 @@ the stack trace. We tested that on both runtimes, including after a wait. A
 promise that rejects is the exception. Its trace shows only the runner. Adding
 the program's path costs time on every wait, so it waits for a measurement.
 
-## Limits we measured
+## What we measured
 
-- Tests cover 500 nested wrappers of any one kind. In one
-  measurement on Node 26.6.0, stacked scopes failed near 900, and a warm process
-  reached about 1,400 stacked handlers. A cold one failed at 1,000. Version 1
-  promises 500. An explicit stack could remove the limit later.
-- One million handled requests took about 1.4 seconds on Node and
-  0.5 seconds on Bun, on an Apple M2 Pro with other work running. The first
-  sketch took about the same.
+These are observations from 2026-12-27 on an Apple M2 Pro with Bun 1.5.0 and
+Node 26.6.0. They promise nothing.
+
+| Step | Node | Bun |
+| --- | ---: | ---: |
+| One step of `sync` | 0.8 us | 0.3 us |
+| A scope that opens and closes one resource | 5.5 us | 1.9 us |
+| `ensuring` | 0.8 us | 0.3 us |
+| Recovery from a failure | 0.9 us | 0.3 us |
+
+On Node, stacked scopes failed near 900 levels, and a cold process failed at
+1,000 stacked handlers. An explicit stack could raise the limit later.
 
 ## What version 1 leaves out
 
 Running programs side by side, retries, schemas, tracing, list branching and
 answering twice. The library has no runtime dependencies.
 
-## What we promise and how we know
+## Stage 2: what to state and prove
 
-Stage 2 of the [plan](plan.md) turns these into exact statements.
+| Group | Main guarantee |
+| --- | --- |
+| Control flow | After an exit that nobody recovers, only cleanup runs. |
+| Ownership | Each successful open creates one release obligation, with the right owner and place in the order. |
+| Outcomes | Cleanup errors survive recovery from another exit and stay in order. |
+| Effect tracking | Handling and recovery remove only effects that they cover completely. |
 
-| Law | Rules | Evidence planned |
-| --- | --- | --- |
-| After an exit, only cleanup runs. | 1, 2, 6 | Lean, and generated programs compared with TypeScript |
-| Each registered release starts exactly once, newest first, inner scopes first. | 7 | the same |
-| No cleanup error is lost or repeated. | 5 | the same |
-| A program never receives a resource after cancellation. | 8 | Lean and controlled races |
-| Handling removes one entry and adds only the handler's own. | 10 | Proved for the [current model](../research/laws/README.md); compiler tests |
-| Recovery removes one failure and keeps the rest. | 6 | Lean and compiler tests |
-| The monad laws hold. | | Proved for the current model; property tests |
+A statement is too weak if it allows any of these. Each one broke a version of
+the code.
 
-## Changes from what Ethan approved before
+| Case | Group |
+| --- | --- |
+| A caller resumes after its helper stopped (F1) | Control flow |
+| A canceled program starts another step, or an outer open receives an inner resource (F13) | Control flow, ownership |
+| A database closes before the cursor that uses it (F12) | Ownership |
+| A resource whose release cannot be built has no release at all (F14) | Ownership |
+| A recovery runs before cleanup (F15) | Control flow |
+| A handler drops a failure or request that it does not handle (F10, F11) | Effect tracking |
 
-- The approved answer Q5 reports a failed release alike in every scope. Here no
-  runner accepts an open scope, so only `scoped` has to report it.
-- The approved [acquisition statements](../research/laws/acquisition.md) put
-  registration after the open. Here a slot is registered before the open and
-  filled when it succeeds, which removes the race. The statements need new
-  wording and approval.
+The ownership model needs an open inside an open. One pending open above a stack
+of older resources cannot show F12 or the last case of F13.
+
+Lean can show that removing a covered effect is sound in the model. It cannot
+show that TypeScript's types ask for the coverage. F10 and F11 happened exactly
+there, so [compiler tests](../sketch/tracked/adversarial.types.ts) must hold
+that boundary. The existing [handler proof](../research/laws/README.md) has the
+same limit.
+
+For the other groups, tests compare the model with the code on generated
+programs. The proofs say nothing about code that calls `fetch` directly, loops
+forever or keeps working after its promise settles.
+
+## What this replaces
+
+If Ethan approves this draft, it takes the place of two earlier pages.
+
 - The [outcome laws](../research/laws/outcomes.md) keep `Done` when a release
-  fails after success. Rule 5 throws `CleanupError` there.
+  fails after success. Rule 5 throws `CleanupError` there, and limits O6 to
+  recovery from another exit.
+- The approved [acquisition statements](../research/laws/acquisition.md) register
+  a release after the open succeeds, with a gap that cancellation could hit.
+  Rule 7 reserves the scope first. Stage 2 writes the new statements.
 
 ## Order of the build
 

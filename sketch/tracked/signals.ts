@@ -83,6 +83,10 @@ export const cleanupChange = (signal: unknown): -1 | 0 | 1 => {
   if (signal.at === "cleanup") return 1;
   return signal.at === "cleaned" ? -1 : 0;
 };
+/** Whether an acquisition has just ended, with or without a resource. */
+export const isUnmask = (signal: unknown): boolean =>
+  isMarker(signal) && signal.at === "unmask";
+
 /** How a marker changes the number of blocks that hold off cancellation. */
 export const maskChange = (signal: unknown): -1 | 0 | 1 => {
   if (!isMarker(signal)) return 0;

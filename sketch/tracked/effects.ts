@@ -1,7 +1,7 @@
 // The three effects the library supplies: IO, waiting and open scopes.
 import { fail, type Failure } from "../do/result.ts";
 import { drive, guard } from "./exits.ts";
-import { operation } from "./handler.ts";
+import { ask, operation } from "./handler.ts";
 import { gen, type Program, type Steps } from "./program.ts";
 import { asksFor, mark, type Request } from "./signals.ts";
 
@@ -78,50 +78,58 @@ export const tryPromise = <A, const E>(
 ): Program<A, Async | Failure<E>> =>
   orFail(promise(options.try), options.catch);
 
-type Slot<C> = { release?: Program<unknown, C> };
+type Release<C> = () => Program<unknown, C>;
+/** Takes over the release of something that has just been opened. */
+type Commit<C> = (release: Release<C>) => void;
 /** The program opened something whose release has effects C. */
-export type Scope<C> = Request<typeof scopeKey, Slot<C>, void>;
+export type Scope<C> = Request<typeof scopeKey, void, Commit<C>>;
 type Releases<S> =
-  S extends Request<typeof scopeKey, Slot<infer C>, void> ? C : never;
+  S extends Request<typeof scopeKey, void, Commit<infer C>> ? C : never;
 type WithoutScope<S> = S extends { readonly key: typeof scopeKey } ? never : S;
 
-const register = <C>(slot: Slot<C>): Program<void, Scope<C>> => {
-  const makeRegister = operation<Slot<C>, void>();
-  const enter = makeRegister(scopeKey, "Scope");
-  return enter(slot);
-};
+// Finds the scope that will own a resource, before the resource is opened.
+const reserve = <C>(): Program<Commit<C>, Scope<C>> =>
+  ask<typeof scopeKey, void, Commit<C>>(scopeKey, "Scope", undefined);
 
 /** Release this when the nearest scope ends. */
-export const addFinalizer = <C extends Request>(release: Program<unknown, C>) =>
-  register({ release });
+export const addFinalizer = <C extends Request>(
+  release: Program<unknown, C>,
+): Program<void, Scope<C>> =>
+  gen(function* () {
+    const commit = yield* reserve<C>();
+    commit(() => release);
+  });
 
 /**
- * Open something and release it when the nearest scope ends. The scope learns
- * of it first, and the program cannot be canceled between open and release.
+ * Open something and release it when the nearest scope ends. The scope is
+ * known before the open, and the release takes its place in the order when the
+ * open succeeds. Between the two, a canceled program may finish a step that
+ * has started, and may not start another.
  */
 export const acquireRelease = <A, S, C extends Request>(
   open: Program<A, S>,
   release: (value: A) => Program<unknown, C>,
 ): Program<A, S | Scope<C>> =>
   gen(function* () {
-    const slot: Slot<C> = {};
-    yield* register(slot);
+    const commit = yield* reserve<C>();
     try {
       yield mark("mask");
       const value = yield* open;
-      slot.release = release(value);
+      commit(() => release(value));
       return value;
     } finally {
       yield mark("unmask");
     }
   });
 
-const drain = <C>(slots: Slot<C>[]): Program<unknown[], C> =>
+// Building a release runs the caller's code, so a throw there is a failed
+// release like any other.
+const drain = <C>(releases: Release<C>[]): Program<unknown[], C> =>
   gen(function* () {
     const errors: unknown[] = [];
-    for (let slot = slots.pop(); slot; slot = slots.pop())
+    for (let next = releases.pop(); next; next = releases.pop())
       try {
-        if (slot.release) yield* slot.release;
+        yield* next();
       } catch (error) {
         errors.push(error);
       }
@@ -137,14 +145,15 @@ export const scoped = <A, S>(
     asksFor(signal, scopeKey);
   const isRest = (signal: unknown): signal is Rest => !isScope(signal);
   return gen(function* () {
-    const slots: Slot<Releases<S>>[] = [];
+    const releases: Release<Releases<S>>[] = [];
+    const commit = (release: Release<Releases<S>>): void => {
+      releases.push(release);
+    };
     function* reply(signal: S): Steps<Rest, void> {
-      if (isScope(signal)) {
-        slots.push(signal.input);
-        signal.resume();
-      } else if (isRest(signal)) yield signal;
+      if (isScope(signal)) signal.resume(commit);
+      else if (isRest(signal)) yield signal;
     }
     const body = gen(() => drive(source[Symbol.iterator](), reply));
-    return yield* guard(body, () => drain(slots));
+    return yield* guard(body, () => drain(releases));
   });
 };

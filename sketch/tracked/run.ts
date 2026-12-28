@@ -15,6 +15,7 @@ import {
   isMarker,
   isReport,
   isStop,
+  isUnmask,
   maskChange,
   type Stop,
 } from "./signals.ts";
@@ -45,8 +46,11 @@ function* interpret<A, S>(
     closing: boolean,
   ): Generator<Need, Primary<B, S>, void> {
     const isFree = () => !closing && cleaning === 0;
-    const isInterrupted = () =>
-      isFree() && masked === 0 && signal?.aborted === true;
+    const isAborted = () => isFree() && signal?.aborted === true;
+    // An acquisition may take over the result of a step that has started. Once
+    // it has, or if it wants to start another, the program is canceled.
+    const isInterrupted = (after: unknown) =>
+      isAborted() && !isReport(after) && (masked === 0 || isUnmask(after));
     let step = iterator.next();
     while (!step.done) {
       const request = step.value;
@@ -60,21 +64,21 @@ function* interpret<A, S>(
         const cause = request;
         move = () => iterator.throw(Error("Stop during cleanup", { cause }));
       } else if (isIO(request) || isAsync(request)) {
-        if (isAsync(request) && isInterrupted()) return cancelled(reason());
+        if (isAborted()) return cancelled(reason());
         try {
           yield { request, shielded: !isFree() };
           request.resume();
         } catch (error) {
           // After an abort the program stops here. An unrelated error stays
           // visible as the defect.
-          if (isFree() && signal?.aborted)
-            return isAbortOf(error, signal.reason)
-              ? cancelled(signal.reason)
+          if (isAborted())
+            return isAbortOf(error, reason())
+              ? cancelled(reason())
               : defect(error);
           move = () => iterator.throw(error);
         }
       } else move = () => iterator.throw(Error("No handler for a request"));
-      if (!isReport(request) && isInterrupted()) return cancelled(reason());
+      if (isInterrupted(request)) return cancelled(reason());
       step = move();
     }
     return done(step.value);

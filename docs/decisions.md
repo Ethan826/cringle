@@ -48,3 +48,7 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     "I do want to stick with more 'hardcore' FP names than what Effect chose."
 18. 2026-12-27. Prettier 3.10.3 is a dev dependency, with the settings of
     Hodos. "Yes to Prettier."
+19. 2026-12-27. Ethan sent a review of the second draft. It keeps the
+    architecture and the contents of version 1, and asks for a third draft that
+    fixes five blockers. "I would keep the architecture and request a third
+    draft before approving it."
