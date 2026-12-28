@@ -290,8 +290,8 @@ for (const answer of [say, later]) {
   // block that asked for it.
   const file = name =>
     acquireRelease(
-      gen(function* () {
-        yield* log("open " + name);
+      sync(() => {
+        note("open " + name);
         return name;
       }),
       opened => log("close " + opened),

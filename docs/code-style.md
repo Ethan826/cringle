@@ -41,7 +41,7 @@ that nobody expects the wrong thing.
 | `gen`, `fn`, `succeed`, `map`, `flatMap` | same | Our `fn` takes no name string and adds no tracing. |
 | `sync`, `promise`, `try`, `tryPromise` | same | Ours list `IO` or `Async` in the type. |
 | `catchTag`, `ensuring`, `scoped` | same | Our cleanup errors are kept after recovery. |
-| `acquireRelease`, `addFinalizer` | same | Our `addFinalizer` takes a program. Effect's takes a function of the exit. |
+| `acquireRelease`, `addFinalizer` | same | Our `acquireRelease` opens in one step, where Effect's takes any program. Our `addFinalizer` takes a program. Effect's takes a function of the exit. |
 | `runSyncExit`, `runPromiseExit` | same | Both return the exit. |
 | `catchNone`, `handle`, `handleWith`, `operation`, `run` | none | |
 

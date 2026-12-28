@@ -3,13 +3,7 @@ import { fail, type Failure } from "../do/result.ts";
 import { drive, guard } from "./exits.ts";
 import { ask, operation } from "./handler.ts";
 import { gen, type Program, type Steps } from "./program.ts";
-import {
-  asksFor,
-  mark,
-  thrown,
-  type Leaving,
-  type Request,
-} from "./signals.ts";
+import { asksFor, type Request } from "./signals.ts";
 
 const ioKey: unique symbol = Symbol("IO");
 const asyncKey: unique symbol = Symbol("Async");
@@ -30,29 +24,46 @@ export const isIO = (signal: unknown): signal is IO => asksFor(signal, ioKey);
 export const isAsync = (signal: unknown): signal is Async =>
   asksFor(signal, asyncKey);
 
+/**
+ * A program that does one step of work outside itself. Taking hands its result
+ * over inside that step, before any other code of the program can run.
+ */
+export interface Step<A, S> extends Program<A, S> {
+  readonly taking: (take: (value: A) => void) => Program<A, S>;
+}
+const step = <A, S>(
+  make: (take: (value: A) => void) => Program<A, S>,
+): Step<A, S> => ({ ...make(() => {}), taking: make });
+
 /** Do synchronous work when the program reaches this step. */
-export const sync = <A>(work: () => A): Program<A, IO> =>
-  gen(function* () {
-    let result: { value: A } | undefined;
-    yield* performIO(() => {
-      result = { value: work() };
-    });
-    if (!result) throw Error("The runner skipped IO");
-    return result.value;
-  });
+export const sync = <A>(work: () => A): Step<A, IO> =>
+  step(take =>
+    gen(function* () {
+      let result: { value: A } | undefined;
+      yield* performIO(() => {
+        result = { value: work() };
+        take(result.value);
+      });
+      if (!result) throw Error("The runner skipped IO");
+      return result.value;
+    }),
+  );
 
 /** Wait for a promise that starts when the program reaches this step. */
 export const promise = <A>(
   start: (signal: AbortSignal) => Promise<A>,
-): Program<A, Async> =>
-  gen(function* () {
-    let result: { value: A } | undefined;
-    yield* performAsync(async signal => {
-      result = { value: await start(signal) };
-    });
-    if (!result) throw Error("The runner skipped a wait");
-    return result.value;
-  });
+): Step<A, Async> =>
+  step(take =>
+    gen(function* () {
+      let result: { value: A } | undefined;
+      yield* performAsync(async signal => {
+        result = { value: await start(signal) };
+        take(result.value);
+      });
+      if (!result) throw Error("The runner skipped a wait");
+      return result.value;
+    }),
+  );
 
 /** How to do work that may throw, and what a thrown value becomes. */
 interface Attempt<Work, E> {
@@ -61,28 +72,29 @@ interface Attempt<Work, E> {
 }
 
 const orFail = <A, S, E>(
-  work: Program<A, S>,
+  work: Step<A, S>,
   toError: (thrown: unknown) => E,
-): Program<A, S | Failure<E>> =>
-  gen(function* () {
-    try {
-      return yield* work;
-    } catch (thrown) {
-      return yield* fail(toError(thrown));
-    }
-  });
+): Step<A, S | Failure<E>> =>
+  step(take =>
+    gen(function* () {
+      try {
+        return yield* work.taking(take);
+      } catch (thrown) {
+        return yield* fail(toError(thrown));
+      }
+    }),
+  );
 
 const try_ = <A, const E>(
   options: Attempt<() => A, E>,
-): Program<A, IO | Failure<E>> => orFail(sync(options.try), options.catch);
+): Step<A, IO | Failure<E>> => orFail(sync(options.try), options.catch);
 /** Do IO that may throw, and turn what it throws into a typed failure. */
 export { try_ as try };
 
 /** Turn a rejection into a typed failure. Cancellation passes through. */
 export const tryPromise = <A, const E>(
   options: Attempt<(signal: AbortSignal) => Promise<A>, E>,
-): Program<A, Async | Failure<E>> =>
-  orFail(promise(options.try), options.catch);
+): Step<A, Async | Failure<E>> => orFail(promise(options.try), options.catch);
 
 type Release<C> = () => Program<unknown, C>;
 /** Takes over the release of something that has just been opened. */
@@ -107,29 +119,17 @@ export const addFinalizer = <C extends Request>(
   });
 
 /**
- * Open something and release it when the nearest scope ends. The scope is
- * known before the open, and the release takes its place in the order when the
- * open succeeds. Between the two, a canceled program may finish a step that
- * has started, and may not start another.
+ * Open something in one step and release it when the nearest scope ends. The
+ * scope is known before the open and owns the result before the step is over,
+ * so a cancellation cannot come between the two.
  */
 export const acquireRelease = <A, S, C extends Request>(
-  open: Program<A, S>,
+  open: Step<A, S>,
   release: (value: A) => Program<unknown, C>,
 ): Program<A, S | Scope<C>> =>
   gen(function* () {
     const commit = yield* reserve<C>();
-    let leaving: Leaving | undefined;
-    try {
-      yield mark("mask");
-      const value = yield* open;
-      commit(() => release(value));
-      return value;
-    } catch (error) {
-      leaving = thrown(error);
-      throw error;
-    } finally {
-      yield mark("unmask", leaving);
-    }
+    return yield* open.taking(value => commit(() => release(value)));
   });
 
 // Building a release runs the caller's code, so a throw there is a failed

@@ -3,7 +3,8 @@
 import { pipe } from "../do/pipe.ts";
 import type { Failure } from "../do/result.ts";
 import { handle, handleWith, operation, type Operation } from "./handler.ts";
-import { succeed, type Program } from "./program.ts";
+import { acquireRelease, sync } from "./effects.ts";
+import { gen, succeed, type Program } from "./program.ts";
 import { catchTag } from "./recover.ts";
 import type { Request } from "./signals.ts";
 
@@ -66,3 +67,36 @@ pipe(right("x"), handleWith(wideKey, clause));
 const closed: Program<number, never> = pipe(right("x"), handle(right, one));
 type Open = Request<typeof Right, string, number>;
 const open: Program<number, Open> = pipe(right("x"), handle(left, one));
+
+// F23. A type that is neither a union nor all of string can still be wide.
+declare const pattern: `Read:${string}`;
+declare const numbered: `${number}`;
+declare const upper: Uppercase<string>;
+declare const branded: string & { readonly brand: "Id" };
+declare const anything: any;
+declare const failing: <T>(tag: T) => Program<number, Failure<{ _tag: T }>>;
+// @ts-expect-error a pattern stands for many tags
+pipe(failing(pattern), catchTag(pattern, one));
+// @ts-expect-error so does a pattern of numbers
+pipe(failing(numbered), catchTag(numbered, one));
+// @ts-expect-error and all strings in upper case
+pipe(failing(upper), catchTag(upper, one));
+// @ts-expect-error and a branded string
+pipe(failing(branded), catchTag(branded, one));
+// @ts-expect-error and any
+pipe(failing(anything), catchTag(anything, one));
+const inGeneric = <T extends "A" | "B">(tag: T) =>
+  // @ts-expect-error a type parameter may turn out to be a union
+  pipe(failing(tag), catchTag(tag, one));
+
+// F19. An open is one step. A longer program would run between it and its scope.
+const twoSteps = gen(function* () {
+  yield* sync(() => 1);
+  return yield* sync(() => 2);
+});
+// @ts-expect-error this program is not one step
+acquireRelease(twoSteps, () => succeed(0));
+acquireRelease(
+  sync(() => 1),
+  () => succeed(0),
+);

@@ -1,6 +1,6 @@
 // Removing an effect from a type needs evidence that the handler covers all of
-// it. A handler matches one key or one tag at run time, so its type must name
-// exactly one.
+// it. A handler matches one key or one tag at run time, so its type must stand
+// for exactly one value.
 
 type IsUnion<T, All = T> = T extends unknown
   ? [All] extends [T]
@@ -8,14 +8,19 @@ type IsUnion<T, All = T> = T extends unknown
     : true
   : never;
 
-/** T if it is exactly one literal or unique symbol, and never otherwise. */
-export type Single<T> = string extends T
-  ? never
-  : symbol extends T
+// A record needs a property for a literal key. For string, symbol, or a pattern
+// such as `Read:${string}`, it has an index signature, which {} satisfies.
+type IsOpen<T extends PropertyKey> =
+  {} extends Record<T, unknown> ? true : false;
+
+/** T if it is one literal or unique symbol, and never otherwise. */
+export type Single<T> = [T] extends [PropertyKey]
+  ? IsOpen<T> extends true
     ? never
     : IsUnion<T> extends true
       ? never
-      : T;
+      : T
+  : never;
 
 /** Accepts anything if T is single, and nothing otherwise. */
 export type IfSingle<T> = [Single<T>] extends [never] ? never : unknown;

@@ -143,6 +143,20 @@ test("P6: host waits reject with an AbortError caused by the reason", async () =
   await assert.rejects(readFile("no such file"), { code: "ENOENT" });
 });
 
+test("P8: reading a thrown value can run code and throw", () => {
+  class Hostile extends Error {
+    get name() {
+      throw Error("name was read");
+    }
+  }
+  const { proxy, revoke } = Proxy.revocable({}, {});
+  revoke();
+  assert.throws(() => new Hostile().name, /name was read/);
+  assert.throws(() => proxy instanceof Error, TypeError);
+  // Control. An ordinary error can be read.
+  assert.equal(Error("plain").name, "Error");
+});
+
 test("P7: work that has fulfilled can still be canceled before its reader", async () => {
   const controller = new AbortController();
   const fulfilled = Promise.resolve("value");

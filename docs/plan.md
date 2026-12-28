@@ -71,4 +71,5 @@ has the steps.
 1. Done: fix F1 in the sketch, with a test that failed first.
 2. Done: Ethan answered Q1 through Q9.
 3. Done: a review of the second draft, with five blockers.
-4. Ethan reviews the third draft of the [design](design.md).
+4. Done: a review of the third draft, with six findings.
+5. Ethan reviews the fourth draft of the [design](design.md).

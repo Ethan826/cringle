@@ -1,11 +1,18 @@
-// Counterexamples from the review of the second design draft. Each one broke
-// the prototype on 2026-12-27. See findings F10 to F16 in docs/findings.md.
+// Counterexamples from two reviews of the design. Each one broke the prototype
+// on 2026-12-27. See findings F10 to F24 in docs/findings.md.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fail } from "../do/result.ts";
-import { acquireRelease, addFinalizer, promise } from "./effects.ts";
-import { scoped, sync } from "./effects.ts";
-import { cancelled, defect, done, isCleanupFailed } from "./exit.ts";
+import * as Effects from "./effects.ts";
+import {
+  acquireRelease,
+  addFinalizer,
+  promise,
+  scoped,
+  sync,
+  tryPromise,
+} from "./effects.ts";
+import { cancelled, defect, done, isCleanupFailed, isDefect } from "./exit.ts";
 import { ensuring } from "./exits.ts";
 import { handle, operation } from "./handler.ts";
 import { gen, succeed } from "./program.ts";
@@ -21,11 +28,10 @@ const journal = () => {
 };
 const boom = Error("boom");
 const stop = fail({ _tag: "Stop" });
-const fileIn = ({ say }, name, before = succeed(undefined)) =>
+const fileIn = ({ note, say }, name) =>
   acquireRelease(
-    gen(function* () {
-      yield* before;
-      yield* say(`open ${name}`);
+    sync(() => {
+      note(`open ${name}`);
       return name;
     }),
     opened => say(`close ${opened}`),
@@ -38,27 +44,25 @@ const withBlock = body =>
     return yield* body;
   });
 
-test("B3: a resource opened during an open closes after it", () => {
+test("B3: a resource opened to open another closes after it", () => {
   const log = journal();
-  const cursor = fileIn(log, "cursor", fileIn(log, "database"));
+  const cursor = gen(function* () {
+    yield* fileIn(log, "database");
+    return yield* fileIn(log, "cursor");
+  });
   runSyncExit(scoped(cursor));
   const expected = ["open database", "open cursor", "close cursor"];
   assert.deepEqual(log.events, [...expected, "close database"]);
 });
 
 test("B4: no open starts after the program was canceled", async () => {
-  for (const step of [say => say("opened"), say => promise(async () => say)]) {
-    const log = journal();
+  const log = journal();
+  const work = () => log.note("opened");
+  for (const open of [sync(work), promise(async () => work())]) {
     const controller = new AbortController();
     const body = gen(function* () {
       controller.abort("self");
-      yield* acquireRelease(
-        gen(function* () {
-          yield* step(log.say);
-          log.note("started");
-        }),
-        () => log.say("closed"),
-      );
+      yield* acquireRelease(open, () => log.say("closed"));
     });
     const exit = await runPromiseExit(scoped(body), controller.signal);
     assert.deepEqual(exit, cancelled("self"));
@@ -66,40 +70,88 @@ test("B4: no open starts after the program was canceled", async () => {
   }
 });
 
-test("B4: a second wait of one open does not start", async () => {
-  const log = journal();
-  const controller = new AbortController();
-  const body = acquireRelease(
-    gen(function* () {
-      yield* promise(async () => controller.abort("first"));
-      yield* promise(async () => log.note("second wait"));
-    }),
-    () => log.say("closed"),
-  );
-  const exit = await runPromiseExit(scoped(body), controller.signal);
-  assert.deepEqual(exit, cancelled("first"));
-  assert.deepEqual(log.events, []);
+test("F19: no code of the program runs between an abort and cleanup", async () => {
+  const opens = {
+    sync: work => sync(work),
+    promise: work => promise(async () => work()),
+    try: work => Effects.try({ try: work, catch: () => "typed" }),
+    tryPromise: work =>
+      tryPromise({ try: async () => work(), catch: () => "typed" }),
+  };
+  for (const [name, open] of Object.entries(opens)) {
+    const log = journal();
+    const controller = new AbortController();
+    const opened = open(() => {
+      controller.abort("opening");
+      return "file";
+    });
+    const body = gen(function* () {
+      const file = acquireRelease(opened, () => log.say("closed"));
+      log.note(`received ${yield* file}`);
+      return yield* stop;
+    });
+    const exit = await runPromiseExit(scoped(body), controller.signal);
+    assert.deepEqual(exit, cancelled("opening"), name);
+    assert.deepEqual(log.events, ["closed"], name);
+  }
 });
 
-test("B4: an outer open never receives an inner resource", async () => {
-  const log = journal();
-  const controller = new AbortController();
-  const inner = acquireRelease(
-    promise(async () => {
-      controller.abort("inner");
-      return "inner";
-    }),
-    name => log.say(`close ${name}`),
-  );
-  const outer = acquireRelease(
-    gen(function* () {
-      log.note(`received ${yield* inner}`);
-    }),
-    () => log.say("close outer"),
-  );
-  const exit = await runPromiseExit(scoped(outer), controller.signal);
-  assert.deepEqual(exit, cancelled("inner"));
-  assert.deepEqual(log.events, ["close inner"]);
+test("F21: a rejection that throws when read cannot stop cleanup", async () => {
+  class Hostile extends Error {
+    get name() {
+      throw Error("name was read");
+    }
+  }
+  const revoked = Proxy.revocable({}, {});
+  revoked.revoke();
+  for (const error of [new Hostile(), revoked.proxy, undefined, null, 0]) {
+    const log = journal();
+    const controller = new AbortController();
+    const body = gen(function* () {
+      yield* fileIn(log, "file");
+      yield* promise(async () => {
+        controller.abort("reason");
+        throw error;
+      });
+    });
+    const exit = await runPromiseExit(scoped(body), controller.signal);
+    assert.ok(isDefect(exit));
+    assert.ok(Object.is(exit.error, error));
+    assert.deepEqual(log.events, ["open file", "close file"]);
+  }
+});
+
+test("F22: a plain finally may ask while a throw passes, not after a stop", async () => {
+  const thrown = gen(function* () {
+    throw boom;
+  });
+  const rejected = promise(async () => {
+    throw boom;
+  });
+  for (const [body, isRefused] of [
+    [succeed(1), false],
+    [thrown, false],
+    [rejected, false],
+    [stop, true],
+  ]) {
+    const log = journal();
+    const program = gen(function* () {
+      try {
+        return yield* body;
+      } finally {
+        yield* log.say("asked");
+      }
+    });
+    const exit = await runPromiseExit(program);
+    assert.equal(isCleanupFailed(exit), isRefused);
+    assert.deepEqual(log.events, isRefused ? [] : ["asked"]);
+  }
+});
+
+test("F24: a function can be a tagged error", () => {
+  const callable = Object.assign(() => 0, { _tag: "Read" });
+  const recover = catchTag("Read", () => succeed("recovered"));
+  assert.deepEqual(runSyncExit(recover(fail(callable))), done("recovered"));
 });
 
 test("B5: a release that cannot be built is a failed release", () => {

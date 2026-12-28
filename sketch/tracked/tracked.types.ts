@@ -10,7 +10,7 @@ import {
   sync,
   tryPromise,
 } from "./effects.ts";
-import type { Async, IO, Scope } from "./effects.ts";
+import type { Async, IO, Scope, Step } from "./effects.ts";
 import { ensuring } from "./exits.ts";
 import { handle, handleWith, operation } from "./handler.ts";
 import { fn, gen, monad, succeed, type Program } from "./program.ts";
@@ -71,12 +71,11 @@ const parsed = Effects.try({
   try: () => 1,
   catch: () => ({ _tag: "BadJson" }),
 });
-same<
-  typeof parsed,
-  Program<number, IO | Failure<{ readonly _tag: "BadJson" }>>
->(true);
+same<typeof parsed, Step<number, IO | Failure<{ readonly _tag: "BadJson" }>>>(
+  true,
+);
 const fetched = tryPromise({ try: async () => 1, catch: () => "offline" });
-same<typeof fetched, Program<number, Async | Failure<"offline">>>(true);
+same<typeof fetched, Step<number, Async | Failure<"offline">>>(true);
 
 // Recovery removes one failure and keeps the rest.
 type BadJson = { readonly _tag: "BadJson"; readonly text: string };

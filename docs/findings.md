@@ -3,6 +3,23 @@
 Reviews of the sketch, newest first. Each finding stays here until a commit
 fixes it or Ethan decides against a fix.
 
+## 2026-12-27, review of the third design draft
+
+Ethan sent this review of commit `8149468`. We reproduced each finding, wrote
+tests for it and then changed the prototype.
+
+| ID | What happened | Now |
+| --- | --- | --- |
+| F19 | An open could be any program. If an abort came during its first step, the rest of its code ran, and a stop there replaced the cancellation. The oracle of the search had the same mistake and accepted it. | An open is one step. The search also checks invariants that use no oracle. |
+| F20 | The library and the oracle disagreed about an open that contained another open and a recovery, at size 7. | Such programs no longer compile. Random programs now go beyond the exhaustive bounds. |
+| F21 | An error whose `name` threw when read stopped the runner. The program was never closed, and nothing was released. | Reading an error cannot throw, and the runner closes any program that is still open. |
+| F22 | A plain `finally` could make requests while an exception passed, though rule 2 said no. | The behavior stays, since JavaScript decides it. Rule 2 now says so. |
+| F23 | A tag of a pattern type such as `` `Read:${string}` `` passed as a single tag. | The type must stand for exactly one value. |
+| F24 | A function with a `_tag` counted as tagged in the types and not at run time. | Both accept it. |
+
+F19 shows the limit of comparing with an oracle. One author read the rules, wrote
+the library and wrote the oracle, and made the same mistake in both.
+
 ## 2026-12-27, exhaustive search
 
 ### F18. An error disappeared if an abort arrived during cleanup. Fixed.

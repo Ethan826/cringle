@@ -3,15 +3,23 @@
 import type { None } from "../do/option.ts";
 import type { Failure } from "../do/result.ts";
 
-/** Whether a value is an object with this tag. */
-export const isTagged = <const T extends string>(
+/** Reads something that may run the caller's code. If that throws, it is no. */
+export const isTrue = (test: () => boolean): boolean => {
+  try {
+    return test();
+  } catch {
+    return false;
+  }
+};
+
+/** Whether a value has this tag. A function may have one too. */
+export const isTagged = <const T extends PropertyKey>(
   value: unknown,
   tag: T,
 ): value is { readonly _tag: T } =>
-  typeof value === "object"
+  (typeof value === "object" || typeof value === "function")
   && value !== null
-  && "_tag" in value
-  && value._tag === tag;
+  && isTrue(() => "_tag" in value && value._tag === tag);
 
 // Stops end a program.
 
@@ -51,9 +59,9 @@ export const asksFor = (signal: unknown, key: symbol): boolean =>
 // Markers are notes from the library to whoever runs or closes a program. They
 // never appear in a program's list of effects.
 
-type Phase = "cleanup" | "cleaned" | "mask" | "unmask" | "closed";
+type Phase = "cleanup" | "cleaned" | "closed";
 /**
- * What is on its way out when a cleanup or an open ends. If the run is
+ * What is on its way out when a cleanup ends. If the run is
  * canceled there, the runner has to keep it, since nobody else will see it.
  */
 export type Leaving =
@@ -110,15 +118,4 @@ export const matchLeaving = <B>(
   return leaving._tag === "Thrown"
     ? onThrown(leaving.error)
     : onOther(leaving.errors);
-};
-
-/** Whether an acquisition has just ended, with or without a resource. */
-export const isUnmask = (signal: unknown): boolean =>
-  isMarker(signal) && signal.at === "unmask";
-
-/** How a marker changes the number of blocks that hold off cancellation. */
-export const maskChange = (signal: unknown): -1 | 0 | 1 => {
-  if (!isMarker(signal)) return 0;
-  if (signal.at === "mask") return 1;
-  return signal.at === "unmask" ? -1 : 0;
 };

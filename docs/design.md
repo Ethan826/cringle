@@ -1,8 +1,8 @@
 # Cringle version 1 design
 
-**Third draft of 2026-12-27. Ethan has not approved it.** It answers a
-[review of the second draft](findings.md#2026-12-27-review-of-the-second-design-draft)
-that found five ways to break it. The code in
+**Fourth draft of 2026-12-27. Ethan has not approved it.** It answers a
+[review of the third draft](findings.md#2026-12-27-review-of-the-third-design-draft).
+The largest change is rule 7, where an open is now one step. The code in
 [sketch/tracked](../sketch/tracked/README.md) follows the rules below, and its
 tests run on Bun and Node.
 
@@ -37,7 +37,9 @@ keep the discipline, and it cannot show that an imported function is pure.
 **Removing an entry needs evidence.** The type may drop an effect only if the
 handler covers all of it at run time. So `handle` takes an operation with one
 exact key, and `catchTag` takes one literal tag. A tag chosen at run time, a
-wide `string` or a union of keys does not compile.
+wide `string`, a pattern such as `` `Read:${string}` `` or a union of keys does
+not compile. The types and the running code must also agree on what has a tag.
+Any object or function with a `_tag` does.
 
 ## The entries
 
@@ -112,9 +114,17 @@ and the cleanup errors in the order they happened.
    plain `finally` throws during an early exit. If one does and a `catch`
    handles it, JavaScript resumes the code after the `catch`
    ([F8](findings.md)).
-2. **Cleanup that makes requests goes in `ensuring`.** A plain `finally` may
-   make requests when its block ends normally. During an early exit they are
-   refused and reported.
+2. **Cleanup that makes requests goes in `ensuring`.** What a plain `finally`
+   may do depends on how it was entered.
+   - The block returned, or an exception is passing through it. JavaScript runs
+     the `finally` as ordinary code, before anyone knows whether a `catch` will
+     handle the exception. It may make requests. If one of them throws, that
+     error replaces the first, and if the run is canceled there, the first is
+     lost.
+   - The program is being closed, after a stop or a cancellation. Requests are
+     refused and reported.
+
+   `ensuring` may make requests in every case and loses no error.
 3. **Cleanup lists no stops.** The compiler rejects cleanup whose own type lists
    `None` or `Failure`. Cleanup may still ask for an operation, and the handler
    added later may stop. The compiler cannot see that. It is then a cleanup
@@ -134,27 +144,37 @@ and the cleanup errors in the order they happened.
 6. **Recovery comes last.** The matching stop selects the recovery. The stopped
    program closes and its cleanup finishes. Only then does the recovery's own
    code run.
-7. **A scope owns what is opened in it.** Three events are separate.
-   - Before the open, the acquisition reserves its scope. That is the nearest
+7. **A scope owns what is opened in it.** `acquireRelease` takes an open that is
+   one step: `sync`, `promise`, `try` or `tryPromise`. A longer program does not
+   compile.
+   - Before the step, the acquisition reserves its scope. That is the nearest
      scope around the request. A request made by a handler goes to the scope
      around the handler, so a shared connection outlives the block that first
      asked for it.
-   - When the open succeeds, the scope takes over the release and gives it its
-     place in the order. If a cursor's open also opens a database, the cursor
-     closes first.
+   - Inside the step, as soon as the open succeeds, the scope takes over the
+     release and gives it its place in the order. None of the program's code
+     runs between the open and this.
    - When the scope ends, it runs each release once, newest first. If building
      or running a release throws, that is a cleanup error, and the others still
      run.
 
+   To open one thing with another, acquire them in turn. The second closes
+   first.
+
+   ```ts
+   const cursor = gen(function* () {
+     const db = yield* acquireRelease(openDatabase, closeDatabase)
+     return yield* acquireRelease(openCursor(db), closeCursor)
+   })
+   ```
+
    The promise is one attempt for each resource, and a report of how it went. A
    broken release can leave its resource open. Returning a resource from its own
    scope hands over a closed one, and the compiler does not catch that.
-8. **A canceled program starts nothing new.** The runner checks before each
-   step of `IO` or waiting and after it. A step that has started is never
-   abandoned. If it was opening a resource, the acquisition may finish taking it
-   over, so that the scope can release it. No other code receives it. An open
-   with several steps stops before the next one. Give each step that opens
-   something its own `acquireRelease`, since the scope knows only those.
+8. **A canceled program runs no more of its own code, except cleanup.** The
+   runner checks before each step and after it. A step that has started is never
+   abandoned. If it was opening a resource, the scope owns the result, and the
+   program does not receive it.
 
    There is no deadline. A step or a release that never ends keeps the caller
    waiting forever. A canceled run ends if every started step ends, every
@@ -163,8 +183,12 @@ and the cleanup errors in the order they happened.
    an `AbortError` whose `cause` is that reason. After an abort, any other error
    ends the run as the defect. No `catch` in the program sees either one. The
    same holds for an error already on its way out when the abort arrives during
-   cleanup. A cleanup error is listed beside `Cancelled`.
-   Cleanup gets a signal that is not aborted.
+   cleanup. A cleanup error is listed beside `Cancelled`. Cleanup gets a signal
+   that is not aborted.
+
+   A program may throw anything, and reading it can run its code. If that
+   throws, the value is not an abort. Whatever goes wrong in the runner itself,
+   a program that is still open gets closed.
 10. **One symbol names one operation.** `operation` accepts one unique symbol
     and throws if that symbol already has an operation, since two would answer
     each other's requests. An operation's key, input and answer types are exact,
@@ -221,18 +245,20 @@ the code.
 | --- | --- |
 | A caller resumes after its helper stopped (F1) | Control flow |
 | A canceled program starts another step, or an outer open receives an inner resource (F13) | Control flow, ownership |
+| A program runs its own code after an abort, because it was opening something (F19) | Control flow, ownership |
+| A failure in the runner leaves a program open (F21) | Ownership |
 | A database closes before the cursor that uses it (F12) | Ownership |
 | A resource whose release cannot be built has no release at all (F14) | Ownership |
 | A recovery runs before cleanup (F15) | Control flow |
 | An error disappears because an abort arrives during cleanup (F18) | Outcomes |
-| A handler drops a failure or request that it does not handle (F10, F11) | Effect tracking |
+| A handler drops a failure or request that it does not handle (F10, F11, F23, F24) | Effect tracking |
 
-The ownership model needs an open inside an open. One pending open above a stack
-of older resources cannot show F12 or the last case of F13.
+The model must treat an open as one step that also hands over ownership. If it
+let other code run between the two, it would allow F13 and F19.
 
 Lean can show that removing a covered effect is sound in the model. It cannot
-show that TypeScript's types ask for the coverage. F10 and F11 happened exactly
-there, so [compiler tests](../sketch/tracked/adversarial.types.ts) must hold
+show that TypeScript's types ask for the coverage. F10, F11, F23 and F24 all
+happened there, so [compiler tests](../sketch/tracked/adversarial.types.ts) must hold
 that boundary. The existing [handler proof](../research/laws/README.md) has the
 same limit.
 
@@ -249,7 +275,7 @@ If Ethan approves this draft, it takes the place of two earlier pages.
   recovery from another exit.
 - The approved [acquisition statements](../research/laws/acquisition.md) register
   a release after the open succeeds, with a gap that cancellation could hit.
-  Rule 7 reserves the scope first. Stage 2 writes the new statements.
+  Rule 7 closes the gap. Stage 2 writes the new statements.
 
 ## Order of the build
 

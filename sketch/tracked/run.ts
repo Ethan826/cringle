@@ -15,9 +15,9 @@ import {
   isMarker,
   isReport,
   isStop,
-  isUnmask,
-  maskChange,
+  isTrue,
   matchLeaving,
+  type Marker,
   type Stop,
 } from "./signals.ts";
 
@@ -25,11 +25,15 @@ type Host = IO | Async;
 /** Work for the host, and whether cancellation should reach it. */
 type Need = { readonly request: Host; readonly shielded: boolean };
 
+// The error may be anything, and reading it can run its own code.
 const isAbortOf = (error: unknown, reason: unknown): boolean =>
   Object.is(error, reason)
-  || (error instanceof Error
-    && error.name === "AbortError"
-    && Object.is(error.cause, reason));
+  || isTrue(
+    () =>
+      error instanceof Error
+      && error.name === "AbortError"
+      && Object.is(error.cause, reason),
+  );
 
 // Decides everything about a run except how the host does its work. The
 // runners below share it, so they agree on exits, cleanup and errors.
@@ -39,31 +43,25 @@ function* interpret<A, S>(
 ): Generator<Need, Exit<A, S>, void> {
   const errors: unknown[] = [];
   let cleaning = 0;
-  let masked = 0;
   const reason = (): unknown => signal?.reason;
 
   function* pump<B>(
-    iterator: Steps<S, B>,
+    source: Source<S, B>,
     closing: boolean,
   ): Generator<Need, Primary<B, S>, void> {
     const isFree = () => !closing && cleaning === 0;
     const isAborted = () => isFree() && signal?.aborted === true;
-    // An acquisition may take over the result of a step that has started. Once
-    // it has, or if it wants to start another, the program is canceled.
-    const isInterrupted = (after: unknown) =>
-      isAborted() && !isReport(after) && (masked === 0 || isUnmask(after));
-    let step = iterator.next();
+    let step = source.next();
     while (!step.done) {
       const request = step.value;
-      let move = () => iterator.next();
+      let move = source.next;
       if (isMarker(request)) {
         cleaning += cleanupChange(request);
-        masked += maskChange(request);
         if (isReport(request)) errors.push(request.error);
       } else if (isStop(request)) {
         if (cleaning === 0) return request;
         const cause = request;
-        move = () => iterator.throw(Error("Stop during cleanup", { cause }));
+        move = () => source.throw(Error("Stop during cleanup", { cause }));
       } else if (isIO(request) || isAsync(request)) {
         if (isAborted()) return cancelled(reason());
         try {
@@ -76,10 +74,10 @@ function* interpret<A, S>(
             return isAbortOf(error, reason())
               ? cancelled(reason())
               : defect(error);
-          move = () => iterator.throw(error);
+          move = () => source.throw(error);
         }
-      } else move = () => iterator.throw(Error("No handler for a request"));
-      if (isInterrupted(request))
+      } else move = () => source.throw(Error("No handler for a request"));
+      if (isAborted() && !isReport(request))
         return matchLeaving(
           request,
           (error): Primary<B, S> => defect(error),
@@ -95,16 +93,39 @@ function* interpret<A, S>(
 
   if (signal?.aborted) return cancelled(signal.reason);
   const iterator = program[Symbol.iterator]();
+  const source = watched(iterator);
   let primary: Primary<A, S>;
   try {
-    primary = yield* pump(iterator, false);
-    if (!isDone(primary)) yield* pump(close(iterator, pass), true);
+    primary = yield* pump(source, false);
   } catch (error) {
-    // The program threw, so it has already closed itself.
     primary = defect(error);
   }
+  // Ask the program itself whether it still has to close. An error does not
+  // tell, since it may have come from this function.
+  if (source.isLive()) yield* pump(watched(close(iterator, pass)), true);
   return withErrors(primary, errors);
 }
+
+/** A program's iterator that knows whether it has ended. */
+interface Source<S, A> {
+  readonly next: () => IteratorResult<S | Marker, A>;
+  readonly throw: (error: unknown) => IteratorResult<S | Marker, A>;
+  readonly isLive: () => boolean;
+}
+const watched = <S, A>(iterator: Steps<S, A>): Source<S, A> => {
+  let live = true;
+  const watch = (move: () => IteratorResult<S | Marker, A>) => {
+    live = false;
+    const step = move();
+    live = !step.done;
+    return step;
+  };
+  return {
+    next: () => watch(() => iterator.next()),
+    throw: error => watch(() => iterator.throw(error)),
+    isLive: () => live,
+  };
+};
 
 function* pass<S>(signal: S): Steps<S, void> {
   yield signal;

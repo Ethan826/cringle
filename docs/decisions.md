@@ -55,3 +55,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 20. 2026-12-27. Ethan asked for a full evaluation of the proofs against the
     pyramid of proof. "Please fully evaluate proofs and our pyramid of proof."
     The result is [evidence](evidence.md). Its rules for Cringle await approval.
+21. 2026-12-27. Ethan sent a review of the third draft. "I would hold approval
+    for another round." It asks to resolve F19 to F24 before the oracle becomes
+    a Lean model.
