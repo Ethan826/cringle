@@ -101,3 +101,14 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 35. 2026-12-28. For both `Option` and `Result`, tests alone support the claims that
     Lean's proof of the monad laws does not cover. Both task pages list them.
     "Approve your other recommendations".
+36. 2026-12-28. The `Option` functions should accept a union of options. That fix
+    comes before the comparison with Lean. Agents may run
+    `bun run proofs --compare`, and `tl check` runs it in place of
+    `bun run proofs`, once the `Result` session is closed. "Yes".
+37. 2026-12-28. Update to Skills v7.0.0, with the rules block in `AGENTS.md`, in a
+    commit of its own after `Result` lands. "Yes to skills".
+38. 2026-12-28. A saved step made from a generic function, such as
+    `flatMap(succeed)`, may give the value type `unknown` when it is called later.
+    Ethan accepted that limit for `Result`. Ethan also approved closing the `Result`
+    session as finished, its local commit, and one push after the Skills commit. All
+    of it waits for a new session. "Yes to all your questions once we reset."

@@ -6,17 +6,20 @@ they are right.
 
 ## Where we are
 
-Stage 1 is over. On 2026-12-28 Ethan approved the fifth draft of the design with
-string keys, the [evidence standard](docs/evidence.md), the start of stage 2 and
-the setup of tarlatan. See decisions 24 and 25 in
-[docs/decisions.md](docs/decisions.md). The Lean statements of
-stage 2 have not begun.
+`Option` and `Result` are done, and no tarlatan session is open. Start with
+[Next](#next-in-this-order).
+
+Stage 1 is over, and the [design](docs/design.md) and the
+[evidence standard](docs/evidence.md) are approved. The Lean statements of stage 2
+have not begun.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows all
   eleven rules of the design.
 - [src/option.ts](src/option.ts) is the first library file. It has eight functions
   and neither `yield*` nor instances. Its [task](docs/tasks/2026-12-28-option.md)
   has the record of the session.
+- `Result` has nine functions, in [src/result.ts](src/result.ts) and two files beside
+  it. Its [task](docs/tasks/2026-12-28-result.md) has the record of the session.
 - The first sketch, `sketch/do`, is older. The prototype still imports `Option`,
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
@@ -25,9 +28,26 @@ stage 2 have not begun.
 
 ## Next, in this order
 
-Tasks 1 and 2 do not depend on each other.
+Ethan's [standing permission](docs/backlog.md#delegation) covers the sessions of
+tasks 1 and 2. Task 3 does not depend on them.
 
-1. **Stage 2, the Lean statements for C1 to C5.** Write definitions and
+The drafts of tasks 1 and 2 and their spike folders are in `docs/tasks` on Ethan's
+Mac, and are not in Git yet. Load the tl-coordinator skill before a session. The
+wrapper is `~/.config/tarlatan/tl-cringle`.
+
+1. **`Option` and unions of options.** The draft, `2026-12-28-option-unions.md`,
+   needs these changes before its Codex review.
+   - On `main`, `flatMap(some)` keeps its exact type when it is saved and called
+     later. The draft loses that. Look for types that keep both. If there are none,
+     Ethan decides.
+   - Split `test/option.test.mjs` (337 lines) and `tools/gates.test.mjs` (524 lines),
+     and add a gate for the limit of 250 lines. Ethan knows of this plan.
+   - Let it change `src/result-map.ts` and the tests of `Result`, for two things: a
+     comment that explains the limit of decision 38, and a test that each callback
+     gets the very object and not a copy.
+2. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,
+   works with its spike. `Result` is now three files, and the draft names one.
+3. **Stage 2, the Lean statements for C1 to C5.** Write definitions and
    statements only, and bring them to Ethan before proving any.
    - Use the proof-dossier skill. Label each statement and its status.
    - Take the kinds of program from the
@@ -41,21 +61,17 @@ Tasks 1 and 2 do not depend on each other.
      model does formal work.
    - C6 and C7 come after. They need the premise that one key type means one
      operation.
-2. **Tarlatan, for `Result` without `gen`.** The
-   [task](docs/tasks/2026-12-28-result.md) is approved. The
-   [backlog](docs/backlog.md#gaps-in-the-gates-and-tests) has five gaps to close,
-   one of them before `src` gets a second file. The
-   [delegation](docs/backlog.md#delegation) says what needs Ethan's OK.
 
 ## Waiting for Ethan
 
-Nothing is open. Each push still needs its own OK.
+Nothing is open. Later steps need an OK as the
+[delegation](docs/backlog.md#delegation) says: each session close, each commit of a session's code and each push.
 
 ## Waiting for others
 
-- The Skills session has a proposed rule about constructors and predicates for
-  tagged values. It has not answered. When skills v7.0.0 is out, update the
-  copies and the agent baseline to v6 together with the `retrospective` skill.
+- The Skills session has our proposed rule about constructors and predicates for
+  tagged values in its backlog. Until it decides, the rule stays in
+  [code style](docs/code-style.md).
 
 ## How to check the work
 
@@ -76,6 +92,12 @@ suspect a hang.
 - Point a new search at an older commit. It should find the defects we know.
 - After Prettier runs, check that each `@ts-expect-error` is still beside its
   target. The compiler reports one that is not.
+- Tests of values say nothing about types. `Result` passed every test and agreed with
+  Lean while TypeScript refused ordinary programs. For a type, try code that a user
+  would write without annotations.
+- A rule without a gate gets missed. The limit of 250 lines was.
+- `~/Desktop/projects/cringle-runs/kit` has the trial tools: the planted defects, the
+  type cases and the Lean comparison. Its `README.txt` explains them.
 - `pipe` in the sketch takes three steps. In `.mjs` files a fourth is dropped
   without an error (F9).
 - In this shell, `grep` skips ignored files and zsh rejects a pattern that matches

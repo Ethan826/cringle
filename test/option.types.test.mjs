@@ -1,24 +1,9 @@
 // The types of src/option.ts. Each case is a small program given to the
-// compiler with the options of src/tsconfig.json. A program that must compile
-// has no diagnostic. A program that must fail has exactly the diagnostic
-// expected, and a corrected twin that compiles. Runs under `bun test` and
-// `node --test`.
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-import ts from "typescript";
-
-const root = fileURLToPath(new URL("..", import.meta.url));
-const configPath = join(root, "src", "tsconfig.json");
-const { config } = ts.readConfigFile(configPath, path =>
-  readFileSync(path, "utf8"),
-);
-const { options, errors } = ts.convertCompilerOptionsFromJson(
-  config.compilerOptions,
-  join(root, "src"),
-);
+// compiler with the options of src/tsconfig.json, through the helpers in
+// test/programs.mjs. A program that must compile has no diagnostic. A
+// program that must fail has exactly the diagnostic expected, and a
+// corrected twin that compiles. Runs under `bun test` and `node --test`.
+import { checkPrograms, helperLines } from "./programs.mjs";
 
 /** The lines that every program starts with. */
 const header = [
@@ -26,18 +11,12 @@ const header = [
   "  flatMap, fromNullishOr, isNone, isSome, map, match, none, some,",
   "  type Option,",
   '} from "../src/option.ts";',
-  "type Equal<X, Y> =",
-  "  (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2",
-  "    ? true : false;",
-  "const pipe = <A, B>(value: A, step: (value: A) => B): B =>",
-  "  step(value);",
+  ...helperLines,
   "declare const option: Option<number>;",
   "declare const nullable: string | null | undefined;",
   "type Absent = Exclude<Option<number>, { readonly value: unknown }>;",
   "type Present = Extract<Option<number>, { readonly value: unknown }>;",
 ];
-/** Line 1 of a case is the first line after the header. */
-const firstLine = header.length + 1;
 
 /** Each program that must compile, by the fact it shows. */
 const accepted = {
@@ -77,6 +56,16 @@ const accepted = {
     "const e = pipe(option, map(n => String(n)));",
     "export const f: Equal<typeof e, Option<string>> = true;",
   ],
+  "the input of a map callback is exactly number in both styles": [
+    "map(option, n => {",
+    "  const direct: Equal<typeof n, number> = true;",
+    "  return direct;",
+    "});",
+    "pipe(option, map(n => {",
+    "  const piped: Equal<typeof n, number> = true;",
+    "  return piped;",
+    "}));",
+  ],
   "flatMap has exact types in both styles": [
     "const a = flatMap(option, n => some(String(n)));",
     "export const b: Equal<typeof a, Option<string>> = true;",
@@ -85,6 +74,16 @@ const accepted = {
     "export const d: Equal<typeof c, Piped> = true;",
     "const e = pipe(option, flatMap(n => some(String(n))));",
     "export const f: Equal<typeof e, Option<string>> = true;",
+  ],
+  "the input of a flatMap callback is exactly number in both styles": [
+    "flatMap(option, n => {",
+    "  const direct: Equal<typeof n, number> = true;",
+    "  return some(direct);",
+    "});",
+    "pipe(option, flatMap(n => {",
+    "  const piped: Equal<typeof n, number> = true;",
+    "  return some(piped);",
+    "}));",
   ],
   "isSome and isNone narrow both branches": [
     "if (isSome(option)) {",
@@ -139,61 +138,4 @@ const rejected = {
   },
 };
 
-/** Each program by file name, with the lines after the header. */
-const programs = [
-  ...Object.values(accepted).map((lines, index) => [`accepted${index}`, lines]),
-  ...Object.values(rejected).flatMap(({ wrong, right }, index) => [
-    [`wrong${index}`, wrong],
-    [`right${index}`, right],
-  ]),
-].map(([name, lines]) => ({
-  path: join(root, "test", `${name}.ts`),
-  text: [...header, ...lines, ""].join("\n"),
-}));
-
-/** Compiles every program at once and returns its diagnostics by path. */
-const compile = () => {
-  const texts = new Map(programs.map(({ path, text }) => [path, text]));
-  const host = ts.createCompilerHost(options);
-  const { fileExists, getSourceFile } = host;
-  host.fileExists = path => texts.has(path) || fileExists(path);
-  host.getSourceFile = (path, target) =>
-    texts.has(path)
-      ? ts.createSourceFile(path, texts.get(path), target)
-      : getSourceFile(path, target);
-  const program = ts.createProgram([...texts.keys()], options, host);
-  assert.deepEqual(program.getGlobalDiagnostics(), []);
-  assert.deepEqual(program.getOptionsDiagnostics(), []);
-  const diagnosticsOf = path => {
-    const source = program.getSourceFile(path);
-    return [
-      ...program.getSyntacticDiagnostics(source),
-      ...program.getSemanticDiagnostics(source),
-    ].map(({ code, start }) => ({
-      code,
-      line: source.getLineAndCharacterOfPosition(start).line + 1,
-    }));
-  };
-  return new Map([...texts.keys()].map(path => [path, diagnosticsOf(path)]));
-};
-const diagnostics = compile();
-const diagnosticsFor = name =>
-  diagnostics.get(join(root, "test", `${name}.ts`));
-
-test("the options of src/tsconfig.json are read without error", () => {
-  assert.deepEqual(errors, []);
-  assert.equal(options.strict, true);
-});
-
-for (const [index, fact] of Object.keys(accepted).entries())
-  test(`types: ${fact}`, () => {
-    assert.deepEqual(diagnosticsFor(`accepted${index}`), []);
-  });
-
-for (const [index, [fact, { code }]] of Object.entries(rejected).entries())
-  test(`types: ${fact}`, () => {
-    assert.deepEqual(diagnosticsFor(`wrong${index}`), [
-      { code, line: firstLine },
-    ]);
-    assert.deepEqual(diagnosticsFor(`right${index}`), []);
-  });
+checkPrograms({ name: "option", header, accepted, rejected });

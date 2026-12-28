@@ -249,6 +249,58 @@ test("tags: names a bad file in the first folder and in the second", () => {
   assert.deepEqual(run("tags", [good, bad]), expected);
 });
 
+test("tags: rejects another file's tag in a .types.ts file", () => {
+  const folder = folderWith({
+    "owner.ts": owner,
+    "reader.types.ts": [importLine, foreignUses.property, ""].join("\n"),
+  });
+  const at = `${join(folder, "reader.types.ts")}:2`;
+  assert.deepEqual(
+    run("tags", [folder]),
+    failure("tags", [`${at}: use a constructor or predicate`]),
+  );
+});
+
+/** The folders that the check gives to the tag gate. */
+const taggedFolders = ["src", "sketch/tracked"];
+/** Every TypeScript file in a folder of the repository and below it. */
+const sourcesIn = folder =>
+  readdirSync(join(root, folder), { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith(".ts"))
+    .map(entry => entry.name);
+
+test("tags: the run on src and the sketch counts every .types.ts file", () => {
+  const counts = taggedFolders.map(folder => ({
+    all: sourcesIn(folder).length,
+    types: sourcesIn(folder).filter(name => name.endsWith(".types.ts")).length,
+  }));
+  // The count must include files that end in .types.ts, so the sketch needs
+  // some, or the check below would say nothing about them.
+  assert.ok(counts.every(({ all }) => all > 0));
+  assert.ok(counts.some(({ types }) => types > 0));
+  const total = counts.reduce((sum, { all }) => sum + all, 0);
+  assert.deepEqual(
+    run("tags", taggedFolders),
+    success("tags", `${total} files checked`),
+  );
+});
+
+/**
+ * Names called _tag that take nothing out of an object. Each runs in a file
+ * without a tagged type, where any use of a tag would fail.
+ */
+const harmlessNames = {
+  "the first element of an array": "const [_tag] = [1]; export const y = _tag;",
+  "the rest of an object":
+    "const { ..._tag } = { value: 1 }; export const y = _tag;",
+};
+
+for (const [form, line] of Object.entries(harmlessNames))
+  test(`tags: a _tag that is ${form} passes without a tagged type`, () => {
+    const folder = folderWith({ "plain.ts": `${line}\n` });
+    assert.deepEqual(run("tags", [folder]), success("tags", "1 files checked"));
+  });
+
 // The TSDoc gate.
 
 const documented = [
@@ -359,6 +411,63 @@ test("tsdoc: accepts a private const without a comment", () => {
     success("tsdoc", "1 declarations checked"),
   );
 });
+
+/** A file that takes `f` out of a nested value on line 2 and exports it. */
+const nestedExport = comment =>
+  [comment, "const { a: [, f] } = { a: [0, 1] };", "export { f };", ""].join(
+    "\n",
+  );
+
+test("tsdoc: rejects an undocumented f taken out of a nested value", () => {
+  const folder = folderWith({ "bad.ts": nestedExport("") });
+  const at = `${join(folder, "bad.ts")}:2`;
+  assert.deepEqual(
+    run("tsdoc", [folder]),
+    failure("tsdoc", [`${at}: write a TSDoc comment`]),
+  );
+});
+
+test("tsdoc: accepts a documented f taken out of a nested value", () => {
+  assert.deepEqual(
+    run("tsdoc", [folderWith({ "good.ts": nestedExport("/** One. */") })]),
+    success("tsdoc", "1 declarations checked"),
+  );
+});
+
+/** Types that a function may declare inside its body. */
+const innerTypes = {
+  "a type alias": "  type Doubled = number;",
+  "an interface": "  interface Doubled { readonly n: number }",
+};
+/** A documented function with `type` on line 4, under `comment` on line 3. */
+const withInnerType = (comment, type) =>
+  [
+    "/** Twice a number. */",
+    "export function twice(n: number) {",
+    comment,
+    type,
+    "  return 2 * n;",
+    "}",
+    "",
+  ].join("\n");
+
+for (const [kind, type] of Object.entries(innerTypes)) {
+  test(`tsdoc: rejects an undocumented ${kind} inside a function`, () => {
+    const folder = folderWith({ "bad.ts": withInnerType("", type) });
+    const at = `${join(folder, "bad.ts")}:4`;
+    assert.deepEqual(
+      run("tsdoc", [folder]),
+      failure("tsdoc", [`${at}: write a TSDoc comment`]),
+    );
+  });
+  test(`tsdoc: accepts a documented ${kind} inside a function`, () => {
+    const text = withInnerType("  /** A number twice as large. */", type);
+    assert.deepEqual(
+      run("tsdoc", [folderWith({ "good.ts": text })]),
+      success("tsdoc", "2 declarations checked"),
+    );
+  });
+}
 
 // Line width. The formatter does not wrap a comment or a string, so a line
 // can pass `bun run format:check` and still be too wide.

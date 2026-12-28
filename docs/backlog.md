@@ -78,16 +78,14 @@ The rules about CI branches do not apply, since Cringle has no CI.
 
 ## Gaps in the gates and tests
 
-The last review of the `Option` session found the first four. All are minor, and
-the coordinator reproduced each one.
+The `Result` session closed the five gaps that the `Option` session left. These are
+open, and the next task takes them.
 
 | Gap | Fix |
 | --- | --- |
-| `tools/tags.mjs` skips every file that ends in `.types.ts`, also in `src`. | Skip them in the sketch only. Do this before `src` gets a second file. |
-| `tools/tsdoc.mjs` misses `const { f } = ...; export { f };`. | Read the names in a binding pattern. |
-| `tools/tsdoc.mjs` misses a private type inside a function. | Look at every statement, or say that only top-level types count. |
-| The type tests of `map` and `flatMap` do not check the type of the callback's input. | Require that it is exactly `number`. |
-| Two cases of a harmless `_tag` variable run in a file that has a tagged type, where the old gate also passed. | Run them in a file without one. |
+| The tests of `Result` do not check that a callback gets the very object and not a copy. | Pass an object to each callback and compare with `Object.is`, in both call styles. |
+| No comment in `src/result-map.ts` explains the limit of [decision 38](decisions.md). | Add one. |
+| No gate checks the limit of 250 lines. `test/option.test.mjs` and `tools/gates.test.mjs` are over it. | Split both files and add a gate. |
 
 ## Tarlatan enrollment
 

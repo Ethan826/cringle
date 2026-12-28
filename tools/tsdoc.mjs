@@ -1,12 +1,18 @@
-// Every exported declaration, each overload and each private type has a TSDoc
-// comment with text. Usage: bun tools/tsdoc.mjs FOLDER...
+// Every exported declaration, each overload and each type has a TSDoc comment
+// with text. Usage: bun tools/tsdoc.mjs FOLDER...
+// The gate looks at the declarations at the top of each file, and at type
+// aliases and interfaces at any depth, such as a type inside a function.
 // A declaration counts as exported when it has the export keyword, when a
 // local export { name } or export { name as other } lists it, or when
-// export default names it. An export default of an expression needs a
-// comment of its own. It cannot tell whether a comment is true, and it does
-// not see a re-export from another file, an export default of a name that
-// another file declares, or a line comment between the TSDoc and the
-// declaration. tools/gates.test.mjs holds the cases that must fail.
+// export default names it. A const may take a value apart, as in
+// const { a: [, f] } = value, and each name in the pattern counts. One
+// comment on the const covers all the names it declares. An export default
+// of an expression needs a comment of its own. It cannot tell whether a
+// comment is true, and it does not see a re-export from another file, an
+// export default of a name that another file declares, or a line comment
+// between the TSDoc and the declaration. It does not look inside a
+// namespace, apart from the types there. tools/gates.test.mjs holds the
+// cases that must fail.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
@@ -47,9 +53,16 @@ const namesListedBy = node => {
       )
     : [];
 };
+/** The names in a variable's name, which may take a value apart. */
+const namesIn = name =>
+  ts.isIdentifier(name)
+    ? [name.text]
+    : name.elements
+        .filter(ts.isBindingElement)
+        .flatMap(element => namesIn(element.name));
 const namesDeclaredBy = node =>
   ts.isVariableStatement(node)
-    ? node.declarationList.declarations.map(({ name }) => name.text)
+    ? node.declarationList.declarations.flatMap(({ name }) => namesIn(name))
     : [node.name?.text];
 const isUnnamedDefault = node =>
   ts.isExportAssignment(node) && !ts.isIdentifier(node.expression);
@@ -81,13 +94,24 @@ const filesIn = folder => {
   if (files.length === 0) fail(`${folder} has no files to check`);
   return files;
 };
+/** The types declared below a statement, at any depth. */
+const typesInside = statement => {
+  const types = [];
+  const visit = node => {
+    if (isType(node)) types.push(node);
+    node.forEachChild(visit);
+  };
+  statement.forEachChild(visit);
+  return types;
+};
 /** Fails for each declaration in the file without a comment, and counts all. */
 const checkFile = path => {
   const text = readFileSync(path, "utf8");
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
-  const declarations = source.statements.filter(
-    needsComment(source.statements),
-  );
+  const declarations = [
+    ...source.statements.filter(needsComment(source.statements)),
+    ...source.statements.flatMap(typesInside),
+  ];
   for (const node of declarations.filter(node => !isDocumented(node))) {
     const { line } = source.getLineAndCharacterOfPosition(node.getStart());
     fail(`${path}:${line + 1}: write a TSDoc comment`);

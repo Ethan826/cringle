@@ -116,7 +116,7 @@ const fail = message => {
 };
 const isFolder = path =>
   statSync(path, { throwIfNoEntry: false })?.isDirectory();
-const isChecked = name => name.endsWith(".ts") && !name.endsWith(".types.ts");
+const isChecked = name => name.endsWith(".ts");
 /** The checked files in a folder and below it, or none if it is no folder. */
 const filesIn = folder => {
   if (!isFolder(folder)) {
