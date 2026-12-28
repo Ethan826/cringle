@@ -1,156 +1,184 @@
 # Cringle version 1 design
 
-**Draft of 2026-12-27, awaiting Ethan's approval.** It turns the approved
-[answers](plan.md#questions-the-design-must-answer) into rules. Three rules
-below go further than those answers and are marked **New**.
+**Second draft of 2026-12-27. Ethan has not approved it.** It replaces the
+first draft, which left out effect tracking. The code in
+[sketch/tracked](../sketch/tracked/README.md) follows the ten numbered rules, and its
+tests run on Bun and Node.
 
-## What version 1 contains
+## The main idea
 
-| Part | Contents |
+A program's type lists its effects. Every supported way to stop, to reach the
+outside world, to wait or to hold something open adds an entry. A handler
+removes an entry and adds whatever it needs itself. A runner accepts a program
+only if it can perform every entry that is left.
+
+```ts
+const greet = gen(function* greet() {
+  yield* log('starting')
+  return 42
+})
+```
+
+| Program | Type |
 | --- | --- |
-| Data | `Option`, `Result`, `pipe` |
-| Type classes | Effect's `TypeLambda` and `Kind`, with the instances for both data types |
-| Programs | `gen`, `map`, operations and handlers |
-| Cleanup | `scoped`, `ensuring`, `defer` and `acquire` |
-| Runners | One that returns at once and one that returns a promise |
+| `greet` | `Program<number, Log>` |
+| `greet` with a handler that prints | `Program<number, IO>` |
+| `greet` with a handler that calls a server | `Program<number, Async>` |
+| `greet` with a handler that does nothing | `Program<number, never>` |
 
-Running two programs side by side, schemas and list branching come later. The
-library has no runtime dependencies.
+An empty list means that no declared effects are left. TypeScript cannot see a
+direct call to `console.log` or `fetch` inside a block, and it cannot see a
+throw or an endless loop. A lint rule in version 1 rejects the direct calls we
+can recognize.
+
+## The entries
+
+| Entry | Added by | Removed by |
+| --- | --- | --- |
+| `None` | an `Option` | `catchNone` |
+| `Failure<E>` | a `Result`, `try`, `tryPromise` | `catchTag`, one error at a time |
+| your own operation | calling it | `handle` or `handleWith` |
+| `IO` | `sync`, `try` | the runner |
+| `Async` | `promise`, `tryPromise` | the runner |
+| `Scope<R>` | `acquireRelease`, `addFinalizer` | `scoped`, which adds `R`, the effects of the releases |
+
+| Runner | Accepts |
+| --- | --- |
+| `run` | stops |
+| `runSyncExit` | stops and `IO` |
+| `runPromiseExit` | stops, `IO` and `Async` |
+
+No runner accepts an open scope, so the compiler finds a resource that nobody
+closes.
+
+## What can stand in for what
+
+A program may be used wherever more effects are allowed than it has. An
+`Option` or a `Result` is already a program and needs no conversion. So helpers
+that return them stay the same when the code around them starts to wait.
+
+The other direction always takes a step. Handle an entry to remove it, run a
+program to get its exit, choose an error to turn an `Option` into a `Result`,
+and wrap a promise in `promise`. A program does nothing until it runs, and it
+can run again. A promise has already started.
+
+`Option`, `Result` and programs each have an instance of `Monad`. A function
+written for any `Functor` or `Monad` keeps the program's list of effects.
+
+## Which algebraic effects
+
+A handler may do these things with a request:
+
+- answer it once, and make its own requests to do so;
+- stop the program;
+- change the program's final value, with `handleWith`. Its state starts fresh
+  on each run. A handler that collects a log returns the value and the lines.
+
+In Koka's terms these are `fun`, `final ctl` and a `return` clause. A handler
+cannot answer twice, because JavaScript cannot copy a running generator. It also
+cannot keep a request and answer it after the handler has returned.
 
 ## How a program ends
-
-A program ends in one of five ways.
 
 | Exit | Cause |
 | --- | --- |
 | `Done(value)` | The program returned. |
-| `None` | A step was missing a value. |
-| `Failure(error)` | A step failed with an error that the type lists. |
+| `None`, `Failure(error)` | A step stopped and nobody recovered. |
 | `Cancelled(reason)` | The caller canceled the run. |
-| `Defect(error)` | Something threw or a promise rejected, and nothing caught it. |
+| `Defect(error)` | Something threw or rejected, and nothing caught it. |
 
-If cleanup also went wrong, the result is `CleanupFailed`, with the exit above
-and a list of cleanup errors in the order they happened.
+If cleanup also went wrong, the exit is `CleanupFailed`. It has the exit above
+and the cleanup errors in the order they happened.
 
 ## Rules
 
-### 1. Nothing runs after an exit except cleanup
+1. **Nothing runs after an exit except cleanup.** Cleanup runs from the inside
+   out, and each cleanup finishes before the next one starts. The rule assumes
+   that no plain `finally` throws during an early exit. If one does and a
+   `catch` handles it, JavaScript resumes the code after the `catch`
+   ([F8](findings.md)).
+2. **Cleanup that makes requests goes in `ensuring`.** A plain `finally` may
+   make requests when its block ends normally. During an early exit they are
+   refused and reported.
+3. **Cleanup cannot stop.** The compiler rejects cleanup that lists `None` or
+   `Failure`. If a handler stops during cleanup, that is a cleanup error.
+4. **An error is thrown at the step that asked.** This holds for `sync`, for a
+   rejected promise and for a handler that throws. A `catch` around the step
+   sees it, through `scoped`, `ensuring` and handlers. Stops and cancellations
+   do not reach a `catch`. Use `catchTag` for a stop.
+5. **Each error is reported once.** If cleanup fails while another exit is on
+   its way, the error is added to the run's cleanup errors, and stays there
+   even if the program recovers. If the block had succeeded, `CleanupError` is
+   thrown at the end of the block, with the block's value and the errors.
+6. **Recovery closes first.** `catchTag` closes the program that stopped, runs
+   its cleanup and then starts the replacement.
+7. **The nearest scope around a request owns the resource.** Requests made by a
+   handler go to the scope around the handler, so a shared connection outlives
+   the block that first asked for it. Releases run newest first. Returning a
+   resource from its own scope hands over a closed one, and the compiler does
+   not catch that.
+8. **Cancellation waits.** The runner checks before a wait starts and after it
+   ends, and never abandons one. Opening a resource is not interrupted, but the
+   abort signal still reaches it. Cleanup gets a signal that is not aborted.
+9. **An abort counts as cancellation** if the rejection is the abort reason, or
+   an `AbortError` whose `cause` is that reason. After an abort, any other error
+   ends the run as the defect. No `catch` in the program sees either one.
+10. **Each operation has its own unique symbol.** The compiler rejects a wider
+    key, because handling it would remove other operations from the list.
 
-After a stop, a cancellation or an uncaught defect, no code of the program
-runs except its cleanup. Cleanup runs from the inside out. Each cleanup
-finishes before the next one starts.
+## Names in stack traces
 
-This rule assumes that no plain `finally` throws during an early exit. If one
-does, and a `catch` around it handles the exception, JavaScript itself resumes
-the caller ([F8](findings.md)). `ensuring` has no such gap.
+`gen` and `fn` take a named generator function, and JavaScript puts that name in
+the stack trace. We tested that on both runtimes, including after a wait. A
+promise that rejects is the exception. Its trace shows only the runner. Adding
+the program's path costs time on every wait, so it waits for a measurement.
 
-### 2. Cleanup that makes requests goes in `ensuring`
+## Limits we measured
 
-A plain `finally` may make requests when the block ends normally. During an
-early exit the request is refused and reported as a cleanup error. `ensuring`
-may always make requests, including ones that wait.
+- Tests cover 500 nested wrappers of any one kind. In one
+  measurement on Node 26.6.0, stacked scopes failed near 900, and a warm process
+  reached about 1,400 stacked handlers. A cold one failed at 1,000. Version 1
+  promises 500. An explicit stack could remove the limit later.
+- One million handled requests took about 1.4 seconds on Node and
+  0.5 seconds on Bun, on an Apple M2 Pro with other work running. The first
+  sketch took about the same.
 
-The rule is the same for both runners. The synchronous runner accepts
-`scoped`, `ensuring` and `defer`. It refuses at compile time any program that
-still has to wait.
+## What version 1 leaves out
 
-### 3. Cleanup has no typed failures
-
-The compiler rejects a cleanup program whose type lists `None` or `Failure`.
-Cleanup must handle its own typed failures.
-
-### 4. A thrown error appears at the step that caused it
-
-If a handler throws or a promise rejects, the error is thrown at the `yield*`
-that asked. A `catch` around that step can handle it, whether or not the step
-is inside `scoped` or `ensuring`. Stops and cancellations do not reach a
-`catch`.
-
-### 5. Each error is reported once. New
-
-If cleanup fails while an error or a stop is already on its way out, the
-cleanup error goes in the list. It stays there even if a `catch` handles the
-first error, so that run cannot end as a clean `Done`.
-
-If a release fails after its block succeeded, no other error is on its way.
-The runner then throws `ReleaseFailed` at the end of the block. It has the
-block's value and the release errors. The caller can catch it. Uncaught, it
-becomes the defect. The whole run follows the same rule, so an inner scope and
-the root report it alike.
-
-### 6. A resource belongs to a scope
-
-`acquire` and `defer` register with the innermost open scope. The scope
-releases in reverse order when it ends. The root scope ends with the run.
-Returning a resource from its scope hands over a closed resource, and the
-compiler does not catch that.
-
-**New.** Inside a handler, `acquire` registers with the scope around the
-`handle` call. A shared connection then outlives the inner block that first
-asked for it. A handler that wraps its work in `scoped` closes the resource
-before it answers. To give the resource to the block that asked, the operation
-answers with an acquisition and the block runs it:
-
-```ts
-const file = yield* yield* open(path)
-```
-
-### 7. Cancellation waits
-
-The runner checks for cancellation before it starts a wait and after the wait
-ends. It never abandons a pending wait, so an operation that ignores the abort
-signal can keep the caller waiting forever. If a resource opens after the
-cancellation, the runner releases it and the program never sees it.
-
-A rejection counts as cancellation if the signal has aborted and the rejection
-is the abort reason, or is an `AbortError` whose `cause` is that reason. Any
-other rejection is thrown as in rule 4.
-
-### 8. An operation is identified by its key
-
-Each operation has its own unique symbol. The compiler rejects a wider key.
-Handling an operation removes it from the type and adds what the handler asks
-for.
-
-### 9. Programs may nest 1,000 deep. New
-
-Tests cover 1,000 nested blocks and 1,000 stacked handlers with the default
-stack. In the sketch, Node 26.6.0 passed at 1,000 in each of the six cases we
-tried and failed at 2,000 in two of them. Code that already uses much of the
-stack has less room.
+Running programs side by side, retries, schemas, tracing, list branching and
+answering twice. The library has no runtime dependencies.
 
 ## What we promise and how we know
 
-Stage 2 turns these into exact statements for approval.
+Stage 2 of the [plan](plan.md) turns these into exact statements.
 
-| Law | Rule | Evidence planned |
+| Law | Rules | Evidence planned |
 | --- | --- | --- |
-| After an exit, only cleanup runs. | 1 | Lean, and generated programs compared with TypeScript |
-| Each registered release starts exactly once, inner scopes first, newest first. | 1, 6 | Lean and the same comparison |
-| A program never receives a resource after cancellation. | 7 | Lean and controlled races |
-| No cleanup error is lost or repeated. | 5 | Lean and the same comparison |
-| Handling removes a request and adds only the handler's own. | 8 | Proved for the [current model](../research/laws/README.md); compiler tests |
-| `map` and `flatMap` obey the usual laws. | | Proved for the current model; property tests |
+| After an exit, only cleanup runs. | 1, 2, 6 | Lean, and generated programs compared with TypeScript |
+| Each registered release starts exactly once, newest first, inner scopes first. | 7 | the same |
+| No cleanup error is lost or repeated. | 5 | the same |
+| A program never receives a resource after cancellation. | 8 | Lean and controlled races |
+| Handling removes one entry and adds only the handler's own. | 10 | Proved for the [current model](../research/laws/README.md); compiler tests |
+| Recovery removes one failure and keeps the rest. | 6 | Lean and compiler tests |
+| The monad laws hold. | | Proved for the current model; property tests |
 
-The proofs cover a model. They say nothing about code that calls `fetch`
-directly, loops forever or keeps working after its promise settles.
+## Changes from what Ethan approved before
 
-## Changes this makes to earlier drafts
-
+- The approved answer Q5 reports a failed release alike in every scope. Here no
+  runner accepts an open scope, so only `scoped` has to report it.
+- The approved [acquisition statements](../research/laws/acquisition.md) put
+  registration after the open. Here a slot is registered before the open and
+  filled when it succeeds, which removes the race. The statements need new
+  wording and approval.
 - The [outcome laws](../research/laws/outcomes.md) keep `Done` when a release
-  fails after success. Rule 5 replaces that with `ReleaseFailed`.
-- The approved [acquisition statements](../research/laws/acquisition.md) need
-  the revisions listed there, and rule 6 for the owner of a resource.
-- The sketch does not follow rules 3, 4, 5, 6 for handlers, or 7 for
-  `AbortError`. It stays as it is unless a question needs it.
+  fails after success. Rule 5 throws `CleanupError` there.
 
 ## Order of the build
 
 1. `Option` without `gen`. This is the first tarlatan task.
 2. `Result` without `gen`.
 3. `pipe`, type lambdas and the type classes.
-4. After the proofs: programs, `Option.gen`, `Result.gen` and handlers.
-5. Scopes and cleanup.
-6. The runner that returns a promise.
-
-The `gen` blocks wait because rule 1 applies to them.
+4. After the proofs: programs, `Option.gen`, `Result.gen`, handlers and recovery.
+5. `ensuring` and scopes.
+6. The runners.
+7. The lint rule for direct effects.

@@ -34,6 +34,8 @@ The folder `.claude/skills` has copies from github.com/Ethan826/skills, and Code
 reads them through `.agents/skills`. Never edit a copy. To update them,
 copy from a newer tag and rewrite `VENDORED.json`. Use
 readable-functional-code for new TypeScript and proof-dossier for Lean.
+Read [docs/code-style.md](docs/code-style.md) before you write TypeScript. It
+adapts effect-v4 to a library without Effect, and it governs names.
 
 ## Records
 

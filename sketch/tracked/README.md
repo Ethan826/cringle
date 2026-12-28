@@ -1,0 +1,34 @@
+# Tracked effects
+
+This prototype follows the numbered rules of the
+[version 1 design](../../docs/design.md). It reuses `Option`, `Result`, `pipe`
+and the type classes from the [first sketch](../do/README.md).
+
+Read the files in this order.
+
+| File | Contents |
+| --- | --- |
+| [signals.ts](signals.ts) | What a program can yield, with constructors and predicates |
+| [program.ts](program.ts) | `Program`, `gen`, `fn` and its `Monad` instance |
+| [exits.ts](exits.ts) | How a program is closed, and `ensuring` |
+| [handler.ts](handler.ts) | Operations, `handle` and `handleWith` |
+| [recover.ts](recover.ts) | `catchTag` and `catchNone` |
+| [effects.ts](effects.ts) | `IO`, `Async` and scopes |
+| [exit.ts](exit.ts), [run.ts](run.ts) | Exits and the three runners |
+
+[tracked.types.ts](tracked.types.ts) checks the inferred types and the mistakes
+that the compiler must reject. [tracked.mjs](tracked.mjs) checks each rule at
+run time. On 2026-12-27 we also broke the prototype in 22 ways, one at a time.
+The tests caught each one, after five new cases.
+
+## The closing protocol
+
+Suppose a helper stops and its cleanup writes a log. The helper's generator has
+to continue for the log and then end. If it ends after `next`, JavaScript
+resumes the caller, which must stay closed. If it ends after `return`, the
+caller closes too.
+
+So cleanup sends a marker when it starts and when it ends. Whoever closes the
+program uses `next` between the two and `return` at the end. A handler that is
+itself being closed says that it has more to do, until its last marker. The
+markers do not appear in a program's type.

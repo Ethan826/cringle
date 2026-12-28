@@ -16,8 +16,8 @@
 - Source: github.com/Ethan826/skills, commit `9917148`, MIT. On 2026-12-27
   each copied file was compared with the tag.
 - Selection: the skills the baseline block refers to, and those for Lean,
-  gates and functional TypeScript. `effect-v4` is out because Cringle does
-  not use Effect. `decision-core-architecture` waits for a design.
+  gates and functional TypeScript. `effect-v4` is a source of rules, and
+  [code style](code-style.md) says how they apply without Effect. `decision-core-architecture` waits for a design.
 - Next: v7.0.0 is in preparation. It moves the baseline block to v6, which
   needs the new `retrospective` skill, so take both together.
 

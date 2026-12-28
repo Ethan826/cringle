@@ -70,3 +70,8 @@ The sketch's `pipe` takes at most three steps. The compiler rejects a fourth.
 In a `.mjs` file nothing does, and the extra step is dropped without an error.
 This hid a missing handler in a test. The `pipe` in `src` must refuse or
 support any number of steps.
+
+### F2 to F6 in the prototype
+
+[sketch/tracked](../sketch/tracked/README.md) settles F2 to F6 as the
+[design](design.md) proposes. The first sketch still behaves as described above.

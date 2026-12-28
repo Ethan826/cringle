@@ -1,0 +1,88 @@
+// What a program can yield. This file alone builds these values and reads their
+// tags. Other files use its constructors and predicates.
+import type { None } from '../do/option.ts'
+import type { Failure } from '../do/result.ts'
+
+/** Whether a value is an object with this tag. */
+export const isTagged = <const T extends string>(
+  value: unknown,
+  tag: T,
+): value is { readonly _tag: T } =>
+  typeof value === 'object' &&
+  value !== null &&
+  '_tag' in value &&
+  value._tag === tag
+
+// Stops end a program.
+
+export type Stop = None | Failure<unknown>
+
+export const isNone = (signal: unknown): signal is None =>
+  isTagged(signal, 'None')
+export const isFailure = (signal: unknown): signal is Failure<unknown> =>
+  isTagged(signal, 'Failure')
+export const isStop = <S>(signal: S): signal is Extract<S, Stop> =>
+  isNone(signal) || isFailure(signal)
+
+// Requests ask a handler for an answer.
+
+/** The key identifies the operation. The name is for people to read. */
+export interface Request<K extends symbol = symbol, In = unknown, Out = never> {
+  readonly _tag: 'Request'
+  readonly key: K
+  readonly name: string
+  readonly input: In
+  readonly resume: (answer: Out) => void
+}
+
+export const request = <K extends symbol, In, Out>(
+  key: K,
+  name: string,
+  input: In,
+  resume: (answer: Out) => void,
+): Request<K, In, Out> => ({ _tag: 'Request', key, name, input, resume })
+
+const isRequest = (signal: unknown): signal is Request =>
+  isTagged(signal, 'Request')
+/** Whether a signal asks for the operation with this key. */
+export const asksFor = (signal: unknown, key: symbol): boolean =>
+  isRequest(signal) && signal.key === key
+
+// Markers are notes from the library to whoever runs or closes a program. They
+// never appear in a program's list of effects.
+
+type Phase = 'cleanup' | 'cleaned' | 'mask' | 'unmask' | 'closed'
+/** More means that the sender is closing and has further steps to take. */
+export type Marker = { readonly _tag: 'Marker'; readonly more: boolean } & (
+  | { readonly at: Phase }
+  | { readonly at: 'report'; readonly error: unknown }
+)
+
+export const mark = (at: Phase): Marker => ({ _tag: 'Marker', more: false, at })
+export const report = (error: unknown): Marker => ({
+  _tag: 'Marker',
+  more: true,
+  at: 'report',
+  error,
+})
+/** Pass on a marker from a program that is being closed. */
+export const withMore = (marker: Marker): Marker => ({ ...marker, more: true })
+export const isMarker = (signal: unknown): signal is Marker =>
+  isTagged(signal, 'Marker')
+
+type Report = Extract<Marker, { readonly at: 'report' }>
+export const isReport = (signal: unknown): signal is Report =>
+  isMarker(signal) && signal.at === 'report'
+
+/** How a marker changes the number of cleanups in progress. */
+export const cleanupChange = (signal: unknown): -1 | 0 | 1 => {
+  if (!isMarker(signal)) return 0
+  if (signal.at === 'cleanup') return 1
+  return signal.at === 'cleaned' ? -1 : 0
+}
+/** How a marker changes the number of blocks that hold off cancellation. */
+export const maskChange = (signal: unknown): -1 | 0 | 1 => {
+  if (!isMarker(signal)) return 0
+  if (signal.at === 'mask') return 1
+  return signal.at === 'unmask' ? -1 : 0
+}

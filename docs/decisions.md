@@ -33,3 +33,16 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     into this now." The proposed [plan](plan.md) awaits approval.
 13. 2026-12-27. Ethan approved the [plan](plan.md) and its recommendations for
     Q1 through Q9. "Yes."
+14. 2026-12-27. Effect tracking is the main point of the design. "A principal
+    design point was to do algebraic effect tracking." The design's first draft
+    left it out. Ethan then approved adding it, with `IO`, recovery, handlers
+    that change the result, `fn` with named generators, and a lint rule. "Yes."
+15. 2026-12-27. Tagged values are built with constructors and tested with
+    predicates that live beside the type. "What I see scrolling by is doing too
+    much leaking for finished work." Ethan wants this in the
+    readable-functional-code skill. We proposed it to the Skills session.
+16. 2026-12-27. The effect-v4 rules guide Cringle. "Please bring in effect-v4
+    rules at least in spirit since we're copying a lot of their stuff here."
+    See [code style](code-style.md).
+17. 2026-12-27. Established functional programming names come before Effect's.
+    "I do want to stick with more 'hardcore' FP names than what Effect chose."

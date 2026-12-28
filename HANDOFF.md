@@ -1,7 +1,9 @@
 # Cringle handoff, 2026-12-27
 
 Read the approved [plan](docs/plan.md) first, then the
-[findings](docs/findings.md). The plan says which stage we are in.
+[findings](docs/findings.md). The plan says which stage we are in. The
+[design](docs/design.md) awaits approval, and
+[sketch/tracked](sketch/tracked/README.md) is its prototype.
 
 Current starting point. Read the [vision](VISION.md), which Ethan updated on
 2026-12-27. Its three price handlers now work in TypeScript, and `finally`

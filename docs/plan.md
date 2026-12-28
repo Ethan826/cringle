@@ -69,4 +69,4 @@ has the steps.
 
 1. Done: fix F1 in the sketch, with a test that failed first.
 2. Done: Ethan answered Q1 through Q9.
-3. Ethan reviews the design.
+3. Ethan reviews the second draft of the [design](design.md).
