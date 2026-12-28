@@ -73,4 +73,7 @@ has the steps.
 3. Done: a review of the second draft, with five blockers.
 4. Done: a review of the third draft, with six findings.
 5. Done: a review of the fourth draft. It approves the architecture.
-6. Ethan reviews the fifth draft of the [design](design.md).
+6. Done: a review of the fifth draft. It recommends approval with two changes,
+   which are made.
+7. Ethan decides on the fifth draft of the [design](design.md) and on the
+   [evidence standard](evidence.md).

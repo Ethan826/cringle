@@ -43,8 +43,9 @@ const later = line =>
     note(line);
   });
 const makeOperation = operation();
-const log = makeOperation(Symbol("log"), "log");
-const idle = makeOperation(Symbol("idle"), "idle");
+const log = makeOperation("log");
+const idle = makeOperation("idle");
+const connect = makeOperation("connect");
 const unrelated = handle(idle, () => assert.fail("idle was never asked"));
 const failedCleanup = (primary, ...errors) => cleanupFailed(primary, errors);
 const throwing = error =>
@@ -296,7 +297,6 @@ for (const answer of [say, later]) {
       }),
       opened => log("close " + opened),
     );
-  const connect = makeOperation(Symbol("connect"), "connect");
   const app = gen(function* () {
     const inner = scoped(
       gen(function* () {

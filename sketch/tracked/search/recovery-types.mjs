@@ -1,4 +1,4 @@
-// Searches for a program that the compiler accepts and whose type is false.
+// Searches for a recovery that compiles and whose type is false.
 //
 // It writes one small function for each error type, tag type and claim, and asks
 // TypeScript which of them compile. It then runs those with every value that
@@ -6,32 +6,15 @@
 // left, that the callback gets a certain type, or that the failure left over has
 // a certain type.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import ts from "typescript";
+import {
+  compile,
+  conclude,
+  load,
+  mine,
+  valueLines,
+  valuesFor,
+} from "./compiled.mjs";
 
-const here = fileURLToPath(new URL("..", import.meta.url));
-const [, script, libraryText = here, partText] = process.argv;
-const library = resolve(libraryText);
-const parts = 4;
-
-// Checking the types takes most of the time, so split the work by error type.
-if (partText === undefined) {
-  const run = part =>
-    new Promise(done => {
-      const options = { stdio: ["ignore", "inherit", "inherit"] };
-      const args = [script, library, String(part)];
-      spawn(process.execPath, args, options).on("close", done);
-    });
-  const codes = await Promise.all(
-    Array.from({ length: parts }, (_, i) => run(i)),
-  );
-  process.exit(codes.every(code => code === 0) ? 0 : 1);
-}
-const part = Number(partText);
 const isObject = value =>
   (typeof value === "object" || typeof value === "function") && value !== null;
 const has = (key, test) => value => isObject(value) && test(value[key]);
@@ -129,13 +112,12 @@ const typeOfResult = ({ kind, check }) => {
     : "Program<unknown, unknown>";
 };
 const cases = [];
-for (const error of names.filter((_, index) => index % parts === part))
+for (const error of mine(names))
   for (const claim of claims)
     for (const [recovery, call] of Object.entries(recoveries))
       for (const tag of recovery === "catch" ? ["A"] : Object.keys(tags))
         cases.push({ error, tag, recovery, call, ...claim });
 
-const fromLibrary = path => pathToFileURL(join(library, path)).href;
 /** The start of the generated file, with imports from where root points. */
 const headerFor = root => `
 import { fail, type Failure } from "${root("../do/result.ts")}";
@@ -148,7 +130,6 @@ enum Code { Read = 1, Write = 2 }
 const numbers: number[] = [1, 2];
 ${names.map(name => `type E_${name} = ${errors[name][0]};`).join("\n")}
 `;
-// Every block is one line, so a diagnostic's line says which block it is in.
 const blockOf = item => {
   const claimed =
     item.kind === "callback" ? `const claim: E_${item.check} = got; ` : "";
@@ -162,116 +143,39 @@ const blockOf = item => {
     + `const result: ${typeOfResult(item)} = pipe(body, ${call}); return result; }`
   );
 };
-const listed = (name, lines) =>
-  `export const ${name} = [\n${lines.map(line => `${line},`).join("\n")}\n];\n`;
-const valueLines = (types, values, prefix) =>
-  Object.entries(types).flatMap(([name, type]) =>
-    values.map(value => ({
-      name,
-      value,
-      line: `() => { const value = ${value}; const typed: ${prefix(name, type)} = value; return typed; }`,
-    })),
-  );
-const errorLines = valueLines(errors, errorValues, name => `E_${name}`);
-const tagLines = valueLines(tags, tagValues, (_, type) => type);
 
-const file = join(here, "search", "generated.ts");
-const header = headerFor(path => join(library, path));
-const sections = [
-  ["blocks", cases.map(blockOf)],
-  ["errorMakers", errorLines.map(({ line }) => line)],
-  ["tagMakers", tagLines.map(({ line }) => line)],
-];
-const body = sections.map(([name, lines]) => listed(name, lines)).join("");
-const source = header + body;
+const typeOfError = Object.fromEntries(names.map(name => [name, `E_${name}`]));
+const errorLines = valueLines(typeOfError, errorValues);
+const tagLines = valueLines(tags, tagValues);
+const { blocks, errorMakers, tagMakers } = await compile(headerFor, {
+  blocks: cases.map(blockOf),
+  errorMakers: errorLines.map(({ line }) => line),
+  tagMakers: tagLines.map(({ line }) => line),
+});
+const { run } = await load("run.ts");
+const { isFailure } = await load("signals.ts");
 
-const options = {
-  strict: true,
-  noEmit: true,
-  allowImportingTsExtensions: true,
-  target: ts.ScriptTarget.ES2024,
-  module: ts.ModuleKind.NodeNext,
-  moduleResolution: ts.ModuleResolutionKind.NodeNext,
-  exactOptionalPropertyTypes: true,
-  noUncheckedIndexedAccess: false,
-  types: [],
-};
-const host = ts.createCompilerHost(options);
-const { fileExists, getSourceFile } = host;
-host.fileExists = path => path === file || fileExists(path);
-host.getSourceFile = (path, target) =>
-  path === file
-    ? ts.createSourceFile(path, source, target)
-    : getSourceFile(path, target);
-const program = ts.createProgram([file], options, host);
-const generated = program.getSourceFile(file);
-const badLines = new Set(
-  program
-    .getSemanticDiagnostics(generated)
-    .map(({ start }) => generated.getLineAndCharacterOfPosition(start).line),
-);
-assert.deepEqual(program.getSyntacticDiagnostics(generated), []);
-const headerLines = header.split("\n").length - 1;
-for (let line = 0; line < headerLines; line++)
-  assert.ok(!badLines.has(line), "the generated header does not compile");
-const accepted = {};
-let line = headerLines;
-for (const [name, lines] of sections) {
-  line += 1;
-  accepted[name] = lines.map((_, index) => !badLines.has(line + index));
-  line += lines.length + 1;
-}
-
-const directory = mkdtempSync(join(tmpdir(), "cringle-types-"));
-let loaded;
-try {
-  const { outputText } = ts.transpileModule(headerFor(fromLibrary) + body, {
-    compilerOptions: { ...options, noEmit: false },
-  });
-  const output = join(directory, "generated.mjs");
-  writeFileSync(output, outputText);
-  loaded = await import(pathToFileURL(output).href);
-} finally {
-  rmSync(directory, { recursive: true, force: true });
-}
-const { run } = await import(fromLibrary("run.ts"));
-const { isFailure } = await import(fromLibrary("signals.ts"));
-
-const valuesFor = (lines, makers, isAccepted) => name =>
-  lines.flatMap((line, index) =>
-    line.name === name && isAccepted[index]
-      ? [{ text: line.value, value: makers[index]() }]
-      : [],
-  );
 // TypeScript lets any number into a numeric enum member. An error that is false
 // before the library sees it would prove nothing about the library.
+const everyError = valuesFor(errorLines, errorMakers);
 const errorsFor = name =>
-  valuesFor(
-    errorLines,
-    loaded.errorMakers,
-    accepted.errorMakers,
-  )(name).filter(({ value }) => errors[name][1](value));
-const tagsFor = valuesFor(tagLines, loaded.tagMakers, accepted.tagMakers);
-
+  everyError(name).filter(({ value }) => errors[name][1](value));
+const tagsFor = valuesFor(tagLines, tagMakers);
 for (const name of names)
-  assert.equal(
-    errorsFor(name).length === 0,
-    name === "Never",
-    `values of ${name}`,
-  );
+  assert.equal(errorsFor(name).length === 0, name === "Never", name);
 
 const falseClaims = [];
 const compiled = {};
 let runs = 0;
 cases.forEach((item, index) => {
-  if (!accepted.blocks[index]) return;
+  const make = blocks[index];
+  if (!make) return;
   const key = `${item.recovery} ${item.kind}`;
   compiled[key] = (compiled[key] ?? 0) + 1;
   for (const error of errorsFor(item.error))
     for (const tag of tagsFor(item.tag)) {
       runs += 1;
       const seen = [];
-      const make = loaded.blocks[index];
       const exit = run(make(error.value, tag.value, got => seen.push(got)));
       const isTrueOf = value => errors[item.check][1](value);
       const holds = {
@@ -279,20 +183,9 @@ cases.forEach((item, index) => {
         callback: () => seen.every(isTrueOf),
         left: () => !isFailure(exit) || isTrueOf(exit.error),
       }[item.kind]();
-      if (!holds)
-        falseClaims.push({ ...item, given: error.text, with: tag.text });
+      const group = `${item.error}, tag ${item.tag}, ${item.kind} ${item.check}`;
+      const example = `${error.text} with ${tag.text}`;
+      if (!holds) falseClaims.push({ group, example });
     }
 });
-console.log(
-  `types ${part + 1}/${parts}: ${cases.length} programs, ${runs} runs of those that compile`,
-);
-console.log("compiled:", JSON.stringify(compiled));
-console.log(`${falseClaims.length} false types`);
-const shown = Map.groupBy(
-  falseClaims,
-  item => `${item.error}, tag ${item.tag}, ${item.kind}`,
-);
-for (const [group, [first]] of [...shown].slice(0, 12))
-  console.log(`  ${group} ${first.check}: ${first.given} with ${first.with}`);
-// A part that accepts nothing has checked nothing.
-process.exitCode = falseClaims.length || !runs ? 1 : 0;
+conclude("recovery", { programs: cases.length, runs, compiled, falseClaims });

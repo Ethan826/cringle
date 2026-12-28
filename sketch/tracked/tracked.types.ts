@@ -25,10 +25,9 @@ type Equal<X, Y> =
     : false;
 const same = <X, Y>(_: Equal<X, Y>): void => {};
 
-const LogKey: unique symbol = Symbol("Log");
 const makeLog = operation<string, void>();
-const log = makeLog(LogKey, "log");
-type Log = Request<typeof LogKey, string, void>;
+const log = makeLog("Log");
+type Log = Request<"Log", string, void>;
 
 // Every way to reach the outside is listed, and a handler swaps its entry.
 const greet = gen(function* () {

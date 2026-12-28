@@ -66,23 +66,30 @@ cover some of these with examples.
 
 ## Types
 
-[types.mjs](types.mjs) looks for a recovery that compiles and whose type is false.
-It combines 23 error types, 8 tag types, `catchTag` and `catch`, and 47 claims.
-A claim says that no failure is left, that the callback gets a certain type, or
-that the failure left over has a certain type. TypeScript says which of the 9,729
-combinations compile. Each of those runs with every sample value that TypeScript
-lets in, 7,777 runs in all, and the claim must hold.
+Two more searches look for code that compiles and whose type is false. Each writes
+many small functions, asks TypeScript which compile, runs those with every sample
+value that TypeScript lets in, and checks the claim.
 
-It covers recovery only. It says nothing about `handle`, and its lists of types
-and values are ours. It skips a value that is false to its own type before the
-library sees it.
+| Search | Combines | Functions | Runs |
+| --- | --- | ---: | ---: |
+| [recovery-types.mjs](recovery-types.mjs) | 23 error types, 8 tag types, `catchTag` and `catch` | 9,729 | 7,777 |
+| [handler-types.mjs](handler-types.mjs) | 20 operation types, 20 program types, `handle` and `handleWith` | 7,200 | 816 |
+
+For recovery, a claim says that no failure is left, that the callback gets a
+certain type, or that the failure left over has a certain type. For handlers, it
+says that no request is left, that the clause gets a certain input, or that the
+program returns a certain type.
+
+The lists of types and values are ours. The recovery search skips an error that is
+false to its own type before the library sees it. The handler search uses programs
+with one request.
 
 ## Do they find real defects?
 
 The run search found [F18 and F32](../../../docs/findings.md), which our tests and
 the reviews had missed. Run on older code, it found the wrong release order, the
-lost release and the work after an abort again. The type search finds F23, F24,
-F25 and F27 in the versions that had them.
+lost release and the work after an abort again. The type searches find F23,
+F24, F25, F27 and F33 in the versions that had them.
 
 On 2026-12-28 we planted six defects in the runner and three in the types. The
 run search found all six, and the type search found two. The third let numbers be

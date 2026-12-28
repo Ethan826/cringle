@@ -1,13 +1,13 @@
 // The three effects the library supplies: IO, waiting and open scopes.
 import { fail, type Failure } from "../do/result.ts";
 import { drive, guard } from "./exits.ts";
-import { ask, operation } from "./handler.ts";
+import { ask, claim, operation } from "./handler.ts";
 import { gen, type Program, type Steps } from "./program.ts";
 import { asksFor, type Request } from "./signals.ts";
 
-const ioKey: unique symbol = Symbol("IO");
-const asyncKey: unique symbol = Symbol("Async");
-const scopeKey: unique symbol = Symbol("Scope");
+const ioKey = "cringle/IO";
+const asyncKey = "cringle/Async";
+const scopeKey = claim("cringle/Scope");
 type Work = () => void;
 type Wait = (signal: AbortSignal) => Promise<void>;
 
@@ -18,13 +18,14 @@ export type Async = Request<typeof asyncKey, Wait, void>;
 
 const makeIO = operation<Work, void>();
 const makeAsync = operation<Wait, void>();
-const performIO = makeIO(ioKey, "IO");
-const performAsync = makeAsync(asyncKey, "Async");
+const performIO = makeIO(ioKey);
+const performAsync = makeAsync(asyncKey);
 export const isIO = (signal: unknown): signal is IO => asksFor(signal, ioKey);
 export const isAsync = (signal: unknown): signal is Async =>
   asksFor(signal, asyncKey);
 
 type Take<A> = (value: A) => void;
+const stepToken = Symbol("step");
 
 /**
  * A program that does one step of work outside itself. Only this file can make
@@ -34,7 +35,10 @@ type Take<A> = (value: A) => void;
  */
 class HostStep<A, S> implements Program<A, S> {
   readonly #make: (take: Take<A>) => Program<A, S>;
-  constructor(make: (take: Take<A>) => Program<A, S>) {
+  // JavaScript can reach this constructor through any step, so it asks for a
+  // token that only this file has.
+  constructor(token: symbol, make: (take: Take<A>) => Program<A, S>) {
+    if (token !== stepToken) throw Error("Only the library makes steps");
     this.#make = make;
   }
   [Symbol.iterator](): Steps<S, A> {
@@ -47,7 +51,7 @@ class HostStep<A, S> implements Program<A, S> {
 export type Step<A, S> = HostStep<A, S>;
 
 const step = <A, S>(make: (take: Take<A>) => Program<A, S>): Step<A, S> =>
-  new HostStep(make);
+  new HostStep(stepToken, make);
 
 /** Do synchronous work when the program reaches this step. */
 export const sync = <A>(work: () => A): Step<A, IO> =>
@@ -121,7 +125,7 @@ type WithoutScope<S> = S extends { readonly key: typeof scopeKey } ? never : S;
 
 // Finds the scope that will own a resource, before the resource is opened.
 const reserve = <C>(): Program<Commit<C>, Scope<C>> =>
-  ask<typeof scopeKey, void, Commit<C>>(scopeKey, "Scope", undefined);
+  ask<typeof scopeKey, void, Commit<C>>(scopeKey, undefined);
 
 /** Release this when the nearest scope ends. */
 export const addFinalizer = <C extends Request>(

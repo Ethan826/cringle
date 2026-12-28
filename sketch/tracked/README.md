@@ -11,7 +11,7 @@ Read the files in this order.
 | [signals.ts](signals.ts) | What a program can yield, with constructors and predicates |
 | [program.ts](program.ts) | `Program`, `gen`, `fn` and its `Monad` instance |
 | [exits.ts](exits.ts) | How a program is closed, and `ensuring` |
-| [single.ts](single.ts) | The check that a key or a tag is exactly one |
+| [single.ts](single.ts) | The check that a key or a tag is one string literal |
 | [handler.ts](handler.ts) | Operations, `handle` and `handleWith` |
 | [recover.ts](recover.ts) | `catchTag` and `catchNone` |
 | [effects.ts](effects.ts) | `IO`, `Async` and scopes |
@@ -21,7 +21,7 @@ Read the files in this order.
 that the compiler must reject. [tracked.mjs](tracked.mjs) checks each rule at
 run time. On 2026-12-27 we also broke the prototype in 22 ways, one at a time.
 The tests caught each one, after five new cases. A review then found
-[eight more problems](../../docs/findings.md) that the tests had missed. Two
+[eight more problems](../../docs/findings.md) that the tests had missed. Three
 more reviews found others.
 [adversarial.mjs](adversarial.mjs) and
 [adversarial.types.ts](adversarial.types.ts) keep those cases. The

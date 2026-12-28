@@ -31,22 +31,20 @@ pipe(
 // @ts-expect-error an error whose own tag is a union cannot be told apart
 pipe(paired, catchTag("A", one));
 
-const Left: unique symbol = Symbol("Left");
-const Right: unique symbol = Symbol("Right");
 const make = operation<string, number>();
-const left = make(Left, "left");
-const right = make(Right, "right");
+const left = make("left");
+const right = make("right");
 // @ts-expect-error B2: an operation cannot forget which key it has
-const widened: Operation<symbol, string, number> = left;
+const widened: Operation<string, string, number> = left;
 // @ts-expect-error B2: nor claim that it may have another
-const either: Operation<typeof Left | typeof Right, string, number> = left;
+const either: Operation<"left" | "right", string, number> = left;
 // @ts-expect-error nor take fewer inputs than its requests may hold
-const narrowed: Operation<typeof Left, "tea", number> = left;
+const narrowed: Operation<"left", "tea", number> = left;
 // @ts-expect-error nor promise answers that its requests cannot take
-const loosened: Operation<typeof Left, string, number | string> = left;
+const loosened: Operation<"left", string, number | string> = left;
 
-declare const wideKey: Operation<symbol, string, number>;
-declare const twoKeys: Operation<typeof Left | typeof Right, string, number>;
+declare const wideKey: Operation<string, string, number>;
+declare const twoKeys: Operation<"left" | "right", string, number>;
 const clause = () => ({ answer: one, result: (value: number) => value });
 // @ts-expect-error B2: handling a wide key removes unrelated operations
 pipe(right("x"), handle(wideKey, one));
@@ -55,7 +53,7 @@ pipe(right("x"), handle(twoKeys, one));
 // @ts-expect-error B2: the same for handleWith
 pipe(right("x"), handleWith(wideKey, clause));
 const closed: Program<number, never> = pipe(right("x"), handle(right, one));
-type Open = Request<typeof Right, string, number>;
+type Open = Request<"right", string, number>;
 const open: Program<number, Open> = pipe(right("x"), handle(left, one));
 
 // F23. A type that is neither a union nor all of string can still be wide.
@@ -136,3 +134,19 @@ const genuine = sync(() => 1);
 const imitation: Step<number, IO> = { ...genuine, taking: () => genuine };
 // @ts-expect-error nor is a plain copy
 const copy: Step<number, IO> = { ...genuine };
+
+// F33. One declaration of a unique symbol can make many symbols.
+const factory = () => {
+  const key: unique symbol = Symbol("channel");
+  // @ts-expect-error a symbol cannot be a key
+  return make(key);
+};
+declare const chosen: "left" | "right";
+declare const free: string;
+// @ts-expect-error a key chosen at run time is not one key
+make(chosen);
+// @ts-expect-error nor is any string
+make(free);
+const generic = <K extends string>(key: K) =>
+  // @ts-expect-error nor is a type parameter, which may be a union
+  make(key);

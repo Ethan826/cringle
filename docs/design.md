@@ -1,10 +1,10 @@
 # Cringle version 1 design
 
-**Fifth draft of 2026-12-28. Ethan has not approved it.** It answers a
-[review of the fourth draft](findings.md#2026-12-28-review-of-the-fourth-design-draft)
-that approved the architecture and asked for clearer limits on what a TypeScript
-value proves. The code in [sketch/tracked](../sketch/tracked/README.md) follows
-the rules below, and its tests run on Bun and Node.
+**Fifth draft of 2026-12-28, amended the same day. Ethan has not approved it.** A
+[review of the fifth draft](findings.md#2026-12-28-review-of-the-fifth-design-draft)
+recommends approval with two changes, to rules 7 and 10. Both are made here. The
+code in [sketch/tracked](../sketch/tracked/README.md) follows the rules below,
+and its tests run on Bun and Node.
 
 ## The main idea
 
@@ -37,7 +37,7 @@ keep the discipline, and it cannot show that an imported function is pure.
 **Removing an entry needs evidence.** The type may drop an effect only if the
 handler covers all of it at run time.
 
-- `handle` takes an operation whose key is one unique symbol.
+- `handle` takes an operation whose key is one string literal.
 - `catchTag` takes one string literal. A union, a wide `string`, a pattern such
   as `` `Read:${string}` `` or a number does not compile. TypeScript lets any
   number into a numeric enum member, so a number's type proves nothing.
@@ -156,7 +156,8 @@ and the cleanup errors in the order they happened.
 7. **A scope owns what is opened in it.** `acquireRelease` takes an open that is
    one step: `sync`, `promise`, `try` or `tryPromise`. Only the library can make
    a step. A longer program, a copy of a step or an object shaped like one does
-   not compile, and one that gets past the types opens nothing.
+   not compile. In JavaScript, a copy opens nothing, and calling the constructor
+   of a step throws.
    - Before the step, the acquisition reserves its scope. That is the nearest
      scope around the request. A request made by a handler goes to the scope
      around the handler, so a shared connection outlives the block that first
@@ -208,10 +209,22 @@ and the cleanup errors in the order they happened.
    nobody can say whether `catchTag` handles it, so that error is thrown after
    cleanup. Whatever goes wrong in the runner itself, a program that is still
    open gets closed.
-10. **One symbol names one operation.** `operation` accepts one unique symbol
-    and throws if that symbol already has an operation, since two would answer
-    each other's requests. An operation's key, input and answer types are exact,
-    so it cannot be widened later.
+10. **One key has one operation.** The key is one string literal, such as
+    `"shop/Price"`, and it is also the operation's name.
+
+    ```ts
+    const price = operation<string, number>()("shop/Price")
+    ```
+
+    A literal type has one value, so the types and the running program always
+    agree on which operation a request is for. A unique symbol does not have this
+    property. Its type belongs to the declaration, and a declaration inside a
+    function makes a new symbol on every call.
+
+    `operation` throws if the key already has an operation, since two would
+    answer each other's requests. So declare operations once, at the top of a
+    module, and put the package's name in the key. An operation's input and
+    answer types are exact, so it cannot be widened later.
 11. **Programs may nest 500 deep.** That is 500 wrappers in total around one
     step. Tests cover each kind alone and one repeating mixture of blocks,
     handlers, recovery, scopes and `ensuring`, with the default stack. They do
@@ -271,6 +284,7 @@ the code.
 | A recovery runs before cleanup (F15) | Control flow |
 | An error disappears because an abort arrives during cleanup, or came from the program itself (F18, F32) | Outcomes |
 | A recovery gets an error of another type (F27) | Effect tracking |
+| Two operations have one type and different keys (F33) | Effect tracking |
 | A handler drops a failure or request that it does not handle (F10, F11, F23 to F26) | Effect tracking |
 
 The model must treat an open as one step that also hands over ownership. If it
@@ -279,10 +293,13 @@ let other code run between the two, it would allow F13 and F19.
 Lean can show that removing a covered effect is sound in the model. It cannot
 show that TypeScript's types ask for the coverage. A theorem about recovery from
 a list of distinct errors helps only if the types keep the errors distinct. F10,
-F11 and F23 to F28 all happened there, so [compiler tests](../sketch/tracked/adversarial.types.ts) and a
+F11, F23 to F28 and F33 all happened there, so [compiler tests](../sketch/tracked/adversarial.types.ts) and a
 [search over types](../sketch/tracked/search/README.md#types) must hold that
 boundary. The existing [handler proof](../research/laws/README.md) has the
 same limit.
+
+The handler model needs one premise about TypeScript: two operations with the same
+key type are the same operation. Rule 10 is there to make it true.
 
 For the other groups, tests compare the model with the code on generated
 programs. The proofs say nothing about code that calls `fetch` directly, loops

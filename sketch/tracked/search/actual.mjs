@@ -10,7 +10,7 @@ import { runPromiseExit } from "../run.ts";
 import { isFailure } from "../signals.ts";
 
 const makeAsk = operation();
-const ask = makeAsk(Symbol("ask"), "ask");
+const ask = makeAsk("ask");
 const stop = fail({ _tag: "Stop" });
 
 const nameOf = error => {

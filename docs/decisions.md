@@ -61,3 +61,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 22. 2026-12-28. Ethan sent a review of the fourth draft. "I would approve the
     architectural direction, including the single-step acquisition restriction.
     I would hold final approval of the design for one more focused revision."
+23. 2026-12-28. Ethan sent a review of the fifth draft. It recommends that Ethan
+    approve the draft with two changes and the evidence standard, and allow
+    stage 2 and the first `Option` slice. Ethan has not yet said so.

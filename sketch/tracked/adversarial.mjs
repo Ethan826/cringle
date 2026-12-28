@@ -39,7 +39,7 @@ const fileIn = ({ note, say }, name) =>
   );
 
 const makeIdle = () =>
-  handle(operation()(Symbol("idle"), "idle"), () => assert.fail("not asked"));
+  handle(operation()("idle"), () => assert.fail("not asked"));
 const withBlock = body =>
   gen(function* () {
     return yield* body;
@@ -290,11 +290,22 @@ test("F32: an error survives an abort from the program itself", async () => {
   }
 });
 
-test("One symbol names one operation", () => {
-  const key = Symbol("shared");
+test("F16 and F33: one key has one operation", () => {
   const make = operation();
-  make(key, "first");
-  assert.throws(() => make(key, "second"), /already/);
+  const channel = () => make("channel");
+  const first = channel();
+  const answer = handle(first, () => succeed(1));
+  assert.deepEqual(runSyncExit(answer(first("A"))), done(1));
+  assert.throws(channel, /already has an operation/);
+  for (const key of ["cringle/IO", "cringle/Async", "cringle/Scope"])
+    assert.throws(() => make(key), /already has an operation/);
+});
+
+test("F34: nobody can build a step through its constructor", () => {
+  const genuine = sync(() => assert.fail("it opened"));
+  const { constructor: Reached } = genuine;
+  for (const token of [undefined, () => genuine, Symbol("step")])
+    assert.throws(() => new Reached(token, () => genuine), /Only the library/);
 });
 
 test("Rule 11: 500 wrappers of mixed kinds", async () => {

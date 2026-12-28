@@ -39,20 +39,21 @@ Required layers come first. "None" marks a gap.
 | C3. Once the runner sees a cancellation, only cleanup runs. | 1, 2, 3 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive | **None** |
 | C4. No error disappears, except in a plain `finally` (rule 2 of the design). | 1, 2, 3 | P8 | Yes, within bounds | **None** |
 | C5. An abort is told apart from another rejection. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Strange errors have tests only. | **None** |
-| C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes for recovery, over [listed types](../sketch/tracked/search/README.md#types). **None** for `handle`. | Part. Proved for requests in an older model. Nothing on recovery. |
-| C7. A request gets the answer meant for it. | 2, 3 | not required | **None**. The search ignores values. | Part, in an older model |
+| C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes, over [listed types](../sketch/tracked/search/README.md#types) | Part. Proved for requests in an older model. Nothing on recovery. |
+| C7. A request gets the answer meant for it. | 1, 2, 3 | Compiler tests that a key is one literal | Part. The search over handler types checks inputs, answers and results for one request at a time. | Part, in an older model |
 | C8. The monad laws hold. | 2, 3 | not required | **None**. Three example programs. | Proved for an older model |
 | C9. Programs may nest 500 deep. | 1 | Tests on both runtimes | Exception | Exception |
 
 C6 rests on TypeScript, and most of our later defects were there. Its premise is
 that a value has the type TypeScript gives it. That is false after a cast, for
 `any`, and for a number in a numeric enum. The library cannot repair it, so the
-design says so.
+design says so. It also needs one key to mean one operation, which rule 10 of the
+design provides.
 
 Rule 4 has no notes yet. The design borrows from Koka's handlers, Effect's
 scopes and Java's suppressed exceptions, and changes each one. Rule 5 applies to
 the closing protocol, to taking ownership inside the opening step, and to keeping
-an error when an abort arrives. They have had three reviews and have no recorded
+an error when an abort arrives. They have had four reviews and have no recorded
 fallback.
 
 ## The Lean proofs
@@ -84,8 +85,7 @@ library.
 
 ## What to do next
 
-1. Extend the search to values (C7), to the monad laws (C8) and to the types of
-   `handle` (C6).
+1. Extend the run search to values (C7) and to the monad laws (C8).
 2. Write the statements for C1 to C5 in Lean, over a model with the same kinds
    of program as the search. The oracle is a draft of that model. Ethan approves
    the statements.

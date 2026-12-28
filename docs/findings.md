@@ -3,6 +3,21 @@
 Reviews of the sketch, newest first. Each finding stays here until a commit
 fixes it or Ethan decides against a fix.
 
+## 2026-12-28, review of the fifth design draft
+
+Ethan sent this review of commit `9f59915`. It recommends approval with two
+changes. We reproduced both findings first.
+
+| ID | What happened | Now |
+| --- | --- | --- |
+| F33 | A function that declared a unique symbol and made an operation from it gave two operations with one type and different keys. A handler for one removed the other from the type and did not answer it. | Keys are string literals. The second call of such a function throws. |
+| F34 | JavaScript could reach the constructor of a step through any step and make one that never registers its release. | The constructor needs a token that only the library has. |
+
+The review suggested keeping symbols, with a rule and a lint check that operations
+are declared once. String keys remove the cause. They cost something: a package
+must choose keys that no other package uses, and loading one module twice in one
+process throws.
+
 ## 2026-12-28, review of the fourth design draft
 
 Ethan sent this review of commit `c6b5854`. It approves the architecture. We

@@ -34,26 +34,24 @@ export const isStop = <S>(signal: S): signal is Extract<S, Stop> =>
 
 // Requests ask a handler for an answer.
 
-/** The key identifies the operation. The name is for people to read. */
-export interface Request<K extends symbol = symbol, In = unknown, Out = never> {
+/** The key identifies the operation, in the types and at run time. */
+export interface Request<K extends string = string, In = unknown, Out = never> {
   readonly _tag: "Request";
   readonly key: K;
-  readonly name: string;
   readonly input: In;
   readonly resume: (answer: Out) => void;
 }
 
-export const request = <K extends symbol, In, Out>(
+export const request = <K extends string, In, Out>(
   key: K,
-  name: string,
   input: In,
   resume: (answer: Out) => void,
-): Request<K, In, Out> => ({ _tag: "Request", key, name, input, resume });
+): Request<K, In, Out> => ({ _tag: "Request", key, input, resume });
 
 const isRequest = (signal: unknown): signal is Request =>
   isTagged(signal, "Request");
 /** Whether a signal asks for the operation with this key. */
-export const asksFor = (signal: unknown, key: symbol): boolean =>
+export const asksFor = (signal: unknown, key: string): boolean =>
   isRequest(signal) && signal.key === key;
 
 // Markers are notes from the library to whoever runs or closes a program. They
