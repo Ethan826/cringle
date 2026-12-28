@@ -12,7 +12,7 @@ the nine questions below. After that, we build in small slices.
 | --- | --- | --- |
 | 1. Design | `docs/design.md`, with an answer to each question | Ethan approves the design |
 | 2. Statements | Definitions and laws for how programs run and exit | A second agent has tried to break them and Ethan approves them |
-| 3. Proofs | Lean proofs of the approved statements | `bun run proofs` passes and Ethan has reviewed the completed dossier |
+| 3. Proofs | Lean proofs of the approved statements, and every other layer that the [evidence standard](evidence.md) requires | `bun run verify` passes and Ethan has reviewed the completed dossier |
 | 4. Build | `src`, one slice at a time, tests first | Each slice passes `bun run verify` and an independent review |
 
 `Option`, `Result` (both without `gen`), `pipe` and the type classes do not depend on how programs

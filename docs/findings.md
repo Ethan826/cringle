@@ -3,6 +3,16 @@
 Reviews of the sketch, newest first. Each finding stays here until a commit
 fixes it or Ethan decides against a fix.
 
+## 2026-12-27, exhaustive search
+
+### F18. An error disappeared if an abort arrived during cleanup. Fixed.
+
+A block threw or its cleanup failed, and the caller canceled while cleanup was
+still running. The run ended as `Cancelled` and did not mention the error. The
+[search](../sketch/tracked/search/README.md) found this in 3,018 of its first
+32,320 runs. They all had this one cause. Now a cleanup error is listed beside
+`Cancelled`, and an error that the block threw ends the run as the defect.
+
 ## 2026-12-27, review of the second design draft
 
 Ethan sent this review. We wrote each case as a test, saw it fail on Bun and

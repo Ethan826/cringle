@@ -23,7 +23,9 @@ run time. On 2026-12-27 we also broke the prototype in 22 ways, one at a time.
 The tests caught each one, after five new cases. A review then found
 [eight more problems](../../docs/findings.md) that the tests had missed.
 [adversarial.mjs](adversarial.mjs) and
-[adversarial.types.ts](adversarial.types.ts) keep those cases.
+[adversarial.types.ts](adversarial.types.ts) keep those cases. The
+[search](search/README.md) runs every small program, and
+[premises.mjs](premises.mjs) tests what we assume about JavaScript.
 
 ## The closing protocol
 

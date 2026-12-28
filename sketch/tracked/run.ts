@@ -17,6 +17,7 @@ import {
   isStop,
   isUnmask,
   maskChange,
+  matchLeaving,
   type Stop,
 } from "./signals.ts";
 
@@ -78,7 +79,15 @@ function* interpret<A, S>(
           move = () => iterator.throw(error);
         }
       } else move = () => iterator.throw(Error("No handler for a request"));
-      if (isInterrupted(request)) return cancelled(reason());
+      if (isInterrupted(request))
+        return matchLeaving(
+          request,
+          (error): Primary<B, S> => defect(error),
+          found => {
+            errors.push(...found);
+            return cancelled(reason());
+          },
+        );
       step = move();
     }
     return done(step.value);

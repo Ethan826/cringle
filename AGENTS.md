@@ -11,7 +11,7 @@ Ask before adding dependencies, publishing, or pushing.
 bun install --frozen-lockfile
 bun run check    # baseline, skills, prose, types and runtime witnesses
 bun run proofs   # compiles the Lean models and checks their axioms
-bun run verify   # both
+bun run verify   # both, and the full search
 ```
 
 Use Bun to install, run scripts and run tests. The runtime witnesses also run
@@ -27,6 +27,13 @@ Cringle is research. There is no approved design and no `src`. The Lean
 files prove facts about models. Before you prove a new statement, write it
 down and mark whether Ethan has approved it. See the
 [guarantee catalog](docs/guarantees.md) for approval and proof status.
+
+## Evidence
+
+Follow the pyramid of proof in [docs/evidence.md](docs/evidence.md). A higher
+layer never replaces a lower one, and a claim needs every layer whose rule
+applies. Before you recommend evidence, open that page and list what it requires
+beside what you propose. Label anything less as an exception, with the reason.
 
 ## Skills
 

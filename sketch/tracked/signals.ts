@@ -52,15 +52,30 @@ export const asksFor = (signal: unknown, key: symbol): boolean =>
 // never appear in a program's list of effects.
 
 type Phase = "cleanup" | "cleaned" | "mask" | "unmask" | "closed";
+/**
+ * What is on its way out when a cleanup or an open ends. If the run is
+ * canceled there, the runner has to keep it, since nobody else will see it.
+ */
+export type Leaving =
+  | { readonly _tag: "Thrown"; readonly error: unknown }
+  | { readonly _tag: "Spoiled"; readonly errors: readonly unknown[] };
+export const thrown = (error: unknown): Leaving => ({ _tag: "Thrown", error });
+export const spoiled = (errors: readonly unknown[]): Leaving => ({
+  _tag: "Spoiled",
+  errors,
+});
+
 /** More means that the sender is closing and has further steps to take. */
 export type Marker = { readonly _tag: "Marker"; readonly more: boolean } & (
-  { readonly at: Phase } | { readonly at: "report"; readonly error: unknown }
+  | { readonly at: Phase; readonly leaving?: Leaving }
+  | { readonly at: "report"; readonly error: unknown }
 );
 
-export const mark = (at: Phase): Marker => ({
+export const mark = (at: Phase, leaving?: Leaving): Marker => ({
   _tag: "Marker",
   more: false,
   at,
+  ...(leaving && { leaving }),
 });
 export const report = (error: unknown): Marker => ({
   _tag: "Marker",
@@ -83,6 +98,20 @@ export const cleanupChange = (signal: unknown): -1 | 0 | 1 => {
   if (signal.at === "cleanup") return 1;
   return signal.at === "cleaned" ? -1 : 0;
 };
+/** Reads what is on its way out at this signal. */
+export const matchLeaving = <B>(
+  signal: unknown,
+  onThrown: (error: unknown) => B,
+  onOther: (errors: readonly unknown[]) => B,
+): B => {
+  if (!isMarker(signal) || signal.at === "report" || !signal.leaving)
+    return onOther([]);
+  const { leaving } = signal;
+  return leaving._tag === "Thrown"
+    ? onThrown(leaving.error)
+    : onOther(leaving.errors);
+};
+
 /** Whether an acquisition has just ended, with or without a resource. */
 export const isUnmask = (signal: unknown): boolean =>
   isMarker(signal) && signal.at === "unmask";

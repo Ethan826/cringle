@@ -52,3 +52,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     architecture and the contents of version 1, and asks for a third draft that
     fixes five blockers. "I would keep the architecture and request a third
     draft before approving it."
+20. 2026-12-27. Ethan asked for a full evaluation of the proofs against the
+    pyramid of proof. "Please fully evaluate proofs and our pyramid of proof."
+    The result is [evidence](evidence.md). Its rules for Cringle await approval.

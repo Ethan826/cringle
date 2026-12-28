@@ -161,7 +161,9 @@ and the cleanup errors in the order they happened.
    release ends and the cleanup is finite.
 9. **An abort counts as cancellation** if the rejection is the abort reason, or
    an `AbortError` whose `cause` is that reason. After an abort, any other error
-   ends the run as the defect. No `catch` in the program sees either one.
+   ends the run as the defect. No `catch` in the program sees either one. The
+   same holds for an error already on its way out when the abort arrives during
+   cleanup. A cleanup error is listed beside `Cancelled`.
    Cleanup gets a signal that is not aborted.
 10. **One symbol names one operation.** `operation` accepts one unique symbol
     and throws if that symbol already has an operation, since two would answer
@@ -209,6 +211,9 @@ answering twice. The library has no runtime dependencies.
 | Outcomes | Cleanup errors survive recovery from another exit and stay in order. |
 | Effect tracking | Handling and recovery remove only effects that they cover completely. |
 
+The [evidence page](evidence.md) says which layers of evidence each claim needs
+and which are missing.
+
 A statement is too weak if it allows any of these. Each one broke a version of
 the code.
 
@@ -219,6 +224,7 @@ the code.
 | A database closes before the cursor that uses it (F12) | Ownership |
 | A resource whose release cannot be built has no release at all (F14) | Ownership |
 | A recovery runs before cleanup (F15) | Control flow |
+| An error disappears because an abort arrives during cleanup (F18) | Outcomes |
 | A handler drops a failure or request that it does not handle (F10, F11) | Effect tracking |
 
 The ownership model needs an open inside an open. One pending open above a stack

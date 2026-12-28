@@ -4,7 +4,10 @@ import {
   isMarker,
   mark,
   report,
+  spoiled,
+  thrown,
   withMore,
+  type Leaving,
   type Marker,
   type Request,
 } from "./signals.ts";
@@ -111,13 +114,18 @@ export const guard = <A, S, C>(
 ): Program<A, S | C> =>
   gen(function* () {
     let done: { value: A } | undefined;
+    let leaving: Leaving | undefined;
     try {
       done = { value: yield* body };
+    } catch (error) {
+      leaving = thrown(error);
+      throw error;
     } finally {
       yield mark("cleanup");
       const errors = yield* cleanup();
       if (!done) for (const error of errors) yield report(error);
-      yield mark("cleaned");
+      else if (errors.length) leaving = spoiled(errors);
+      yield mark("cleaned", leaving);
       if (done && errors.length) throw new CleanupError(done.value, errors);
     }
     return done.value;

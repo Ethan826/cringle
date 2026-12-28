@@ -3,7 +3,13 @@ import { fail, type Failure } from "../do/result.ts";
 import { drive, guard } from "./exits.ts";
 import { ask, operation } from "./handler.ts";
 import { gen, type Program, type Steps } from "./program.ts";
-import { asksFor, mark, type Request } from "./signals.ts";
+import {
+  asksFor,
+  mark,
+  thrown,
+  type Leaving,
+  type Request,
+} from "./signals.ts";
 
 const ioKey: unique symbol = Symbol("IO");
 const asyncKey: unique symbol = Symbol("Async");
@@ -112,13 +118,17 @@ export const acquireRelease = <A, S, C extends Request>(
 ): Program<A, S | Scope<C>> =>
   gen(function* () {
     const commit = yield* reserve<C>();
+    let leaving: Leaving | undefined;
     try {
       yield mark("mask");
       const value = yield* open;
       commit(() => release(value));
       return value;
+    } catch (error) {
+      leaving = thrown(error);
+      throw error;
     } finally {
-      yield mark("unmask");
+      yield mark("unmask", leaving);
     }
   });
 

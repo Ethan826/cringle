@@ -1,5 +1,8 @@
 # Cringle guarantees
 
+**This page describes the first sketch.** For the current design, see
+[evidence](evidence.md).
+
 ## Evidence at a glance
 
 | Area | Lean | TypeScript |

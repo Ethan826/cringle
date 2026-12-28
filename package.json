@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "check": "bun run baseline && bun run format:check && bun run skills && bun run prose && bun run types && bun tools/pipes.mjs && bun tools/tags.mjs && bun run witnesses",
+    "check": "bun run baseline && bun run format:check && bun run skills && bun run prose && bun run types && bun tools/pipes.mjs && bun tools/tags.mjs && bun run premises && bun run search && bun run witnesses",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "baseline": "bash .claude/skills/agent-baseline/scripts/baseline.sh check AGENTS.md",
@@ -15,9 +15,12 @@
     "types": "tsc -p sketch/do && tsc -p sketch/tracked",
     "witnesses": "bun run witnesses:bun && bun run witnesses:node",
     "proofs": "sh research/laws/check.sh",
-    "verify": "bun run check && bun run proofs --compare",
+    "verify": "bun run check && bun run search:full && bun run proofs --compare",
     "witnesses:bun": "bun sketch/do/witnesses.mjs && bun sketch/tracked/tracked.mjs && bun test ./sketch/tracked/adversarial.mjs",
-    "witnesses:node": "node sketch/do/witnesses.mjs && node sketch/tracked/tracked.mjs && node --test sketch/tracked/adversarial.mjs"
+    "witnesses:node": "node sketch/do/witnesses.mjs && node sketch/tracked/tracked.mjs && node --test sketch/tracked/adversarial.mjs",
+    "premises": "bun test ./sketch/tracked/premises.mjs && node --test sketch/tracked/premises.mjs",
+    "search": "bun sketch/tracked/search/search.mjs wide 4 && bun sketch/tracked/search/search.mjs deep 6",
+    "search:full": "bun sketch/tracked/search/search.mjs wide 5 && bun sketch/tracked/search/search.mjs deep 7 && node sketch/tracked/search/search.mjs wide 4"
   },
   "devDependencies": {
     "fast-check": "5.0.1",
