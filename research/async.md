@@ -135,8 +135,9 @@ A never-settling finalizer can block the run indefinitely.
 ## Prior art
 
 On 2026-12-28 we ran five libraries through the same cancellation cases. The
-[survey](prior-art.md#cancellation-and-cleanup-without-fibers) has the results. The notes
-below come from documentation. We did not run any code for them.
+[survey](prior-art.md#cancellation-and-cleanup-without-fibers) has the results. What the notes
+below say about other projects comes from documentation, except where they link to one of
+our own tests or studies.
 
 - [AbortSignal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal#implementing_an_abortable_api)
   gives a cooperating promise API a cancellation reason. Cringle checks

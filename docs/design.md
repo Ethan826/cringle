@@ -286,6 +286,18 @@ the code.
 | Two operations have one type and different keys (F33) | Effect tracking |
 | A handler drops a failure or request that it does not handle (F10, F11, F23 to F26) | Effect tracking |
 
+Ethan approved these additions on 2026-12-28. Each one happened in another library, in our
+[comparison](../research/prior-art.md#cancellation-and-cleanup-without-fibers).
+
+| Outcome | Seen in | Group |
+| --- | --- | --- |
+| The caller's promise settles, and then the file opens and stays open. | Effection, CAF | Ownership |
+| The caller's promise settles before a close has ended. | CAF | Ownership |
+| A file closes while a step that has started is still running. | Effect, Effection, CAF | Control flow, ownership |
+| The body starts its next step after a cancellation. | abort-controller-x, Yieldless | Control flow |
+| The error of a close replaces the error of the body, or of an earlier close. | abort-controller-x, Effection, CAF | Outcomes |
+| Work fails for its own reason after a cancellation, and the exit does not contain the error. | Effect, Effection, CAF | Outcomes |
+
 The model must treat an open as one step that also hands over ownership. If it
 let other code run between the two, it would allow F13 and F19.
 

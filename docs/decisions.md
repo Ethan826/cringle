@@ -121,3 +121,12 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 41. 2026-12-28. The hook also asks who reviewed new prose. The next task splits
     `test/option.test.mjs` and `tools/gates.test.mjs` and adds a gate for the limit of
     250 lines. "Yes."
+42. 2026-12-28. Rule 5 asks for a recorded search first. The statements of stage 2 must
+    also rule out the bad outcomes that we saw in other libraries. The same answer moved
+    all of C2 to rule 4, which decision 43 replaces. "Yes."
+43. 2026-12-28. C2 becomes two claims. C2a, about a cancellation between an open and its
+    release, moves to rule 4. C2b, about one release attempt in the right order, stays
+    under rule 5. The coordinator reads two papers on finalizers before anyone writes a
+    Lean statement. One push of `main` follows if a fresh agent finds no false statement
+    in the corrected pages. It has commits `6f2b865` and `57e59c6` and the correction.
+    "Yes to all, including push."

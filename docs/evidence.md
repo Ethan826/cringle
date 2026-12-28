@@ -25,7 +25,8 @@ fitted to Cringle on 2026-12-28.
    or the program or its caller gets a wrong value or exit.
 4. The claim borrows a published argument and changes its conditions. It needs a
    note that says why each condition still holds.
-5. No source has it. It needs an adversarial review, a recorded fallback and
+5. No source supports the claim. Search first, and write down the date, the queries and
+   what they found. The claim then needs an adversarial review, a recorded fallback and
    Ethan's approval.
 
 ## Where each claim stands
@@ -35,12 +36,13 @@ Required layers come first. "None" marks a gap.
 | Claim | Rules | Base | Middle | Top |
 | --- | --- | --- | --- | --- |
 | C1. After an exit, only cleanup runs. | 1, 2, 3, 5 | P1 to P4 | Yes, within bounds. Includes a `finally` entered by an exception. | **None** |
-| C2. Each opened resource gets one release attempt, in the right order. | 1, 2, 3, 5 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | **None** |
-| C3. Once the runner sees a cancellation, only cleanup runs. | 1, 2, 3 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive | **None** |
-| C4. No error disappears, except in a plain `finally` (rule 2 of the design). | 1, 2, 3 | P8 | Yes, within bounds | **None** |
+| C2a. A cancellation cannot come between an open and its release. | 1, 2, 3, 4 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | **None** |
+| C2b. Each opened resource gets one release attempt, in the right order. | 1, 2, 3, 5 | The same as C2a | The same as C2a | **None** |
+| C3. Once the runner sees a cancellation, only cleanup runs. | 1, 2, 3, 4 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive | **None** |
+| C4. No error disappears, except in a plain `finally` (rule 2 of the design). | 1, 2, 3, 4, 5 | P8 | Yes, within bounds | **None** |
 | C5. An abort is told apart from another rejection. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Strange errors have tests only. | **None** |
-| C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes, over [listed types](../sketch/tracked/search/README.md#types) | Part. Proved for requests in an older model. Nothing on recovery. |
-| C7. A request gets the answer meant for it. | 1, 2, 3 | Compiler tests that a key is one literal | Part. The search over handler types checks inputs, answers and results for one request at a time. | Part, in an older model |
+| C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3, 4 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes, over [listed types](../sketch/tracked/search/README.md#types) | Part. Proved for requests in an older model. Nothing on recovery. |
+| C7. A request gets the answer meant for it. | 1, 2, 3, 4 | Compiler tests that a key is one literal | Part. The search over handler types checks inputs, answers and results for one request at a time. | Part, in an older model |
 | C8. The monad laws hold. | 2, 3 | not required | **None**. Three example programs. | Proved for an older model |
 | C9. Programs may nest 500 deep. | 1 | Tests on both runtimes | Exception | Exception |
 
@@ -50,11 +52,10 @@ that a value has the type TypeScript gives it. That is false after a cast, for
 design says so. It also needs one key to mean one operation, which rule 10 of the
 design provides.
 
-Rule 4 has three notes, [below](#what-the-design-borrows). Koka's handlers still need
-one. Rule 5 applies to
-the closing protocol, to taking ownership inside the opening step, and to keeping
-an error when an abort arrives. They have had four reviews and have no recorded
-fallback.
+Rule 4 has three notes, [below](#what-the-design-borrows). C6 and C7 still need one,
+about Koka's handlers. Rule 5 applies to three parts of the design: the closing protocol
+for generators (C1), one release attempt in the right order (C2b), and keeping an error
+when an abort arrives (C4). They have had four reviews and have no recorded fallback.
 
 ## What the design borrows
 
@@ -66,31 +67,31 @@ something about Cringle's own code.
 
 | Claim | Who already does it | What Cringle changes | Why the condition still holds |
 | --- | --- | --- | --- |
-| C2. A cancellation cannot come between an open and its release. | Effect. It defers a cancellation until the open has ended and the release is registered. | Cringle has no fibers, so it cannot defer a cancellation as Effect does. The step that opens a resource also registers its release. | The runner never drops a step that has started. The step registers the release as soon as the open succeeds, before any code of the program runs, and whether or not the caller has canceled. |
-| C3. After a cancellation, only cleanup runs. | CAF, Effection and Effect. They stop a generator at a `yield`. | The runner first waits for the step that has started. | Only the runner can resume the generator. The step may succeed after the cancellation, so the runner checks the signal again before it resumes the body. |
-| C4. A failed close does not hide the first error. | Java's suppressed exceptions, JavaScript's `SuppressedError`, and Effect | The exit has the first outcome and a list of the cleanup errors in order. It does not nest them. | The scope catches the error of each release, records it, and runs the next release. C4 does not cover an error thrown in a plain `finally`, where JavaScript itself drops the first error. |
+| C2a. A cancellation cannot come between an open and its release. | Effect. It defers a cancellation until the open has ended and the release is registered. | Cringle has no fibers, so it cannot defer a cancellation as Effect does. The step that opens a resource also registers its release. | The runner never drops a step that has started. The step registers the release as soon as the open succeeds, before any code of the program runs, and whether or not the caller has canceled. |
+| C3. Once the runner sees a cancellation, only cleanup runs. | CAF, Effection and Effect. They stop a generator at a `yield`. | The runner first waits for the step that has started. | During a run, no generator of the program moves unless the runner resumes the outermost one. The step may succeed after the cancellation, so the runner checks the signal again before it resumes the body. |
+| C4, in part. A failed close does not hide the first error. | Java's suppressed exceptions, JavaScript's `SuppressedError`, and Effect | The exit has the first outcome and a list of the cleanup errors in order. It does not nest them. | The scope catches the error of each release, records it, and runs the next release. C4 does not cover an error thrown in a plain `finally`, where JavaScript itself drops the first error. |
 
-The last column is an argument from reading the code. The searches test C2, C3 and C4
+The last column is an argument from reading the code. The searches test C2a, C3 and C4
 within the bounds of the searches, and nobody has proved the three claims.
 
-**Waiting for Ethan's decision since 2026-12-28.** Should C2 move from rule 5 to rule 4?
-Rule 5 is for a claim that no source supports. Effect already registers a release as
-part of the open. C2 would still need its proof under rule 3. C1 stays under rule 5,
-because we found no source for its closing protocol for generators.
+Ethan split C2 on 2026-12-28 ([decision 43](decisions.md)). Effect already registers a
+release as part of the open, so C2a falls under rule 4. C2b stays under rule 5 until
+somebody searches for a source. Two cases of our comparison open more than one file. In
+both, all six libraries, Cringle among them, tried to close each file once, the newest
+first, so a source is likely. Effection and CAF never closed a file that opened after
+the cancellation.
 
-**Waiting for Ethan's decision since 2026-12-28.** Should the Lean statements for C1 to
-C5 have to rule out the outcomes below? Each one happened in another library. The design
-has a [list](design.md#stage-2-what-to-state-and-prove) of outcomes that a statement
-must rule out, and these would join it.
+We searched the web twice for a source for C1, on 2026-12-28.
 
-| Outcome | Claim |
+| Query | What it found |
 | --- | --- |
-| The caller's promise settles, and then the file opens and stays open. | C2 |
-| The caller's promise settles before a close has ended. | C2 |
-| A file closes while a step that has started is still running. | C2, C3 |
-| The body starts its next step after a cancellation. | C3 |
-| The error of a close replaces the error of the body, or of an earlier close. | C4 |
-| Work fails for its own reason after a cancellation, and the exit does not contain the error. | C4, C5 |
+| JavaScript generator return() yield inside finally nested yield* delegation closing generator resumes caller async cleanup coroutine library | Descriptions of the language, and no protocol for closing |
+| algebraic effects handlers finalizers one-shot continuation discontinue resource cleanup "finally" effects performed during unwinding semantics paper | Two papers about cleanup and effect handlers: [Leijen, 2018](https://www.microsoft.com/en-us/research/publication/algebraic-effect-handlers-resources-deep-finalization), with a design for finalizers, and [Voigt, Schuster and Brachthäuser, 2025](https://doi.org/10.1145/3763155), whose semantics respects resource bracketing according to its abstract. It also found [Retrofitting Effect Handlers onto OCaml](https://arxiv.org/abs/2104.00250), which assumes that each continuation is resumed exactly once, and the documentation of [Bluefin](https://hackage.haskell.org/package/bluefin-algae-0.1.0.0/docs/Bluefin-Algae.html), a Haskell library, on cleanup. |
+
+We have seen only summaries of these sources. Read the first two papers before anyone
+writes a Lean statement, since they may move C1 or C2b to rule 4. The OCaml paper may
+matter too, because a handler in Cringle answers at most once. We have not searched for
+a source for C2b, or for the part of C4 that is under rule 5.
 
 ## The Lean proofs
 
@@ -130,7 +131,8 @@ library.
    the library decides, and F1 was a mistake in that protocol.
 4. Let Lean produce the expected results for the search's programs and compare
    them with the library. That ties the top layer to the code.
-5. Write the note for Koka's handlers under rule 4, and the fallbacks for rule 5.
+5. Write the note about Koka's handlers for C6 and C7. Search for a source for C2b and for
+   the part of C4 under rule 5. Write a fallback for each claim that stays under rule 5.
 
 Until then the design may say that C1 to C4 were searched within bounds. It may
 not say that they are proved.

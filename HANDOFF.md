@@ -51,6 +51,9 @@ wrapper is `~/.config/tarlatan/tl-cringle`.
    one, so add the other two.
 3. **Stage 2, the Lean statements for C1 to C5.** Write definitions and
    statements only, and bring them to Ethan before proving any.
+   - First read the two papers on finalizers that the
+     [evidence page](docs/evidence.md#what-the-design-borrows) links. They may have
+     definitions for C1 and C2b.
    - Use the proof-dossier skill. Label each statement and its status.
    - Take the kinds of program from the
      [search](sketch/tracked/search/README.md). `search/oracle.mjs` is a draft of
@@ -66,11 +69,7 @@ wrapper is `~/.config/tarlatan/tl-cringle`.
 
 ## Waiting for Ethan
 
-Two questions about the [evidence page](docs/evidence.md#what-the-design-borrows) are open.
-
-1. Should C2 move from rule 5 to rule 4? Recommended.
-2. Should the statements of stage 2 also rule out the bad outcomes that we saw in other
-   libraries? Recommended.
+Ethan has no open question.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

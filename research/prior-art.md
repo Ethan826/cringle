@@ -131,11 +131,21 @@ so the work may still use the file after Effect has closed it.
 - Like Cringle, Effect closes a file that opens after the caller cancels, and keeps the
   errors of the body and of each close. Yieldless keeps them through JavaScript's
   `await using`.
-- In a short web search on 2026-12-28, we found no library that passes all of these
-  cases and also has a type that lists the operations that no handler has answered yet.
+- In a short web search on 2026-12-28, with the three queries below, we found no library
+  that passes all of these cases and also has a type that lists the operations that no handler has answered yet.
 - [tinyeffect](tinyeffect/README.md) has such a type. Our earlier study found that it
   skips `finally` after a typed failure or a rejected promise. We left it out of this
   comparison because its published types have no signal that cancels a whole run.
+
+We ran only the five libraries above. The searches also named others, such as
+LazyPromise, tryharder and effective.ts. The three queries were:
+
+- CAF cancelable async functions getify generators AbortController cancel token finally
+  cleanup JavaScript library
+- structured concurrency JavaScript library AbortSignal promises without fibers acquire
+  release cancellation waits for cleanup abort-controller-x Effection
+- TypeScript typed effects generator library lightweight no fiber runtime AbortSignal typed
+  errors resource scope alternative to Effect
 
 To repeat the comparison, install the versions above in an empty folder with
 `npm install --ignore-scripts`, and give that folder to
