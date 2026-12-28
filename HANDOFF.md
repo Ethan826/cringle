@@ -1,10 +1,9 @@
 # Cringle handoff, 2026-12-27
 
-Current starting point. The [Lean suite](research/laws/README.md) covers
-widening, composition and price handlers. The TypeScript runner still
-handles only terminal signals. Read the [one-module sketch](sketch/do/README.md),
-[prior art survey](research/prior-art.md) and [single-shot model](research/laws/SingleShot.lean).
-The next comparison is in the vision.
+Current starting point. Read the [vision](VISION.md), which Ethan updated on
+2026-12-27. Its three price handlers now work in TypeScript, and `finally`
+runs across nested handlers. See [the sketch](sketch/do/README.md). Async
+operations, cancellation and deep programs come next, before a design.
 
 The folder became a Git repository on the evening of 2026-12-27, with vendored
 skills and `bun run verify`. Commands are in [AGENTS.md](AGENTS.md), decisions

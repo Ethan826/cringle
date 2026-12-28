@@ -62,6 +62,7 @@ tsc -p sketch/do
 node sketch/do/checks.mjs
 node sketch/do/widening.mjs
 node sketch/do/laws.mjs
+node sketch/do/price.mjs
 ```
 
 The proof runner uses Lean's standard library, treats warnings as errors,
@@ -75,8 +76,7 @@ cover the inferred signal unions.
 Lean uses pure total functions, a fixed error universe and typed requests.
 It does not verify TypeScript's structural assignability, subtyping of
 different error payloads, generator execution, exceptions, divergence,
-cleanup, cancellation or concurrency. The TypeScript Program runner
-currently accepts only terminal signals. The price handlers are Lean
-models. The next test is to implement their behavior in TypeScript and
-check the same outcomes, including requests with equal display names
-and different identities.
+cleanup, cancellation or concurrency. The TypeScript
+[price handlers](../../sketch/do/price.ts) are separate code. Their
+[tests](../../sketch/do/price.mjs) compare them with values worked out by
+hand from these theorems, on a finite set of examples.

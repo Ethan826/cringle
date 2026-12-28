@@ -14,6 +14,9 @@ bun run proofs   # compiles the Lean models and checks their axioms
 bun run verify   # both
 ```
 
+Use Bun to install, run scripts and run tests. The runtime witnesses also run
+on Node, because users of the library will, and Node overflows earlier.
+
 Run `bun run verify` before each commit. It needs Node 26, Bun, Python 3
 and the Lean version in `research/laws/lean-toolchain`. The tinyeffect
 study has its own install and runs by hand. Its README has the commands.

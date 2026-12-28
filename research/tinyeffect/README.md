@@ -1,5 +1,8 @@
 # Does Cringle need a new effects library?
 
+Ethan decided on 2026-12-27 against changing tinyeffect. The
+recommendation below is kept as the study's original conclusion.
+
 **Try improving tinyeffect first.** Version 0.3.4 covers the generator and
 typing goals well. I would use it for programs whose caller owns resource
 lifetimes. I would avoid relying on it to close a file on a typed failure or

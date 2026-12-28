@@ -2,23 +2,22 @@
 
 ## Next
 
-1. Build the price handler from the vision in TypeScript. Compare a constant
-   price with a handler that requests HTTP. The Lean model proves the result
-   for the model only.
-2. Require `finally` to run when another handler sits between the failure and
-   the code that stops it. `sketch/effects.ts` loses it today, and so does
-   tinyeffect.
-3. Decide how deep programs may nest. On 2026-12-27, with Node 26.6.0 and the
-   default stack, nested `Option.gen` blocks worked at 1,000 levels and
-   overflowed at 3,000. Nested `Program.gen` worked at 3,000 and overflowed at
-   5,000. A chain of 10,000 `Program.map` calls overflowed.
+1. Decide how a program waits for a promise, and what cancellation does. The
+   handlers in `sketch/do/handler.ts` are synchronous.
+2. Decide how deep programs may nest. The limits measured so far are in
+   `sketch/do/README.md`. `Option.gen` blocks overflowed earlier, at 3,000
+   levels.
+3. Decide whether a program may catch an exception that a handler's clause
+   throws. Today its blocks close and the exception escapes.
 4. Write a design for Ethan to approve.
 
-## Questions for Ethan
+## Settled by the price experiment
 
-- Is the text of the vision right? The handoff says nobody has confirmed it.
-- Should Cringle try to improve tinyeffect first, as the study recommends?
-- Which license? Hodos and Heald use MIT. This repository has none yet.
+- A handler can remove one request from the type and add its own.
+- `finally` runs when other handlers sit between the block and the stop.
+  `sketch/effects.ts` and tinyeffect still lose it.
+- `Result.succeed` widens with a leftover `Failure<never>` in the type.
+  `Program.succeed` avoids it. Making `Result.succeed` precise is open.
 
 ## If code comes from Hodos
 

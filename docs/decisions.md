@@ -11,3 +11,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
    over skills, and let's contemplate tarlatan enrollment."
 4. 2026-12-27. TypeScript 6.0.3 is a dev dependency. Ethan chose "Add it"
    when asked.
+5. 2026-12-27. The rewritten `VISION.md` is the one to use. "You should use
+   that now."
+6. 2026-12-27. Cringle will not work on tinyeffect. "I disagree with updating
+   tinyeffect." Cringle has its own interpreter. "That choice is not open."
+7. 2026-12-27. The license is MIT. "MIT is."

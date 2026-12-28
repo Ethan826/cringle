@@ -3,14 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "description": "Research toward a small functional library for TypeScript with typed effects and generator do notation.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "check": "bun run baseline && bun run skills && bun run prose && bun run types && bun run witnesses",
     "baseline": "bash .claude/skills/agent-baseline/scripts/baseline.sh check AGENTS.md",
-    "skills": "node --test tools/skills.test.mjs && node tools/skills.mjs",
-    "prose": "node tools/prose.mjs",
+    "skills": "bun test ./tools/skills.test.mjs && bun tools/skills.mjs",
+    "prose": "bun tools/prose.mjs",
     "types": "tsc -p sketch/do",
-    "witnesses": "node sketch/do/checks.mjs && node sketch/do/widening.mjs && node sketch/do/laws.mjs",
+    "witnesses": "bun sketch/do/witnesses.mjs && node sketch/do/witnesses.mjs",
     "proofs": "sh research/laws/check.sh",
     "verify": "bun run check && bun run proofs"
   },
