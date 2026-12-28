@@ -1,0 +1,208 @@
+// What a plain finally does while its program closes, and which exit a thrown
+// abort reason gives. See findings F35, F36, F38 and F40 in docs/findings.md.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fail } from "../do/result.ts";
+import {
+  acquireRelease,
+  addFinalizer,
+  promise,
+  scoped,
+  sync,
+} from "./effects.ts";
+import { cancelled, cleanupFailed, defect, done } from "./exit.ts";
+import { CleanupError, ensuring } from "./exits.ts";
+import { gen, succeed } from "./program.ts";
+import { catchTag } from "./recover.ts";
+import { runPromiseExit, runSyncExit } from "./run.ts";
+
+const stop = fail({ _tag: "Stop" });
+const first = Error("first");
+const second = Error("second");
+const throws = error =>
+  sync(() => {
+    throw error;
+  });
+/** Throws in plain code, without a request. */
+const raises = error =>
+  gen(function* () {
+    throw error;
+  });
+const idle = succeed(0);
+/** A step that opens something. */
+const open = sync(() => 0);
+/** Stops, and runs `last` in a plain finally while the program closes. */
+const stopThen = last =>
+  gen(function* () {
+    try {
+      yield* stop;
+    } finally {
+      yield* last;
+    }
+  });
+/** The errors of an exit, with the library's own named by their message. */
+const listed = exit => exit.errors?.map(error => error.message) ?? [];
+const endedEarly = /finally ended early/;
+
+test("F35: an error of ensuring in a closing finally is listed", () => {
+  const exit = runSyncExit(stopThen(ensuring(throws(first))(idle)));
+  assert.deepEqual(exit.primary, stop);
+  const [failed, early, ...rest] = exit.errors;
+  assert.ok(failed instanceof CleanupError);
+  assert.deepEqual(failed.errors, [first]);
+  assert.match(early.message, endedEarly);
+  assert.deepEqual(rest, []);
+});
+
+test("F35: an error of a release in a closing finally is listed", () => {
+  // An open would make a request, and a closing finally refuses those.
+  const exit = runSyncExit(stopThen(scoped(addFinalizer(throws(first)))));
+  assert.deepEqual(exit.primary, stop);
+  const [failed, early, ...rest] = exit.errors;
+  assert.deepEqual(failed.errors, [first]);
+  assert.match(early.message, endedEarly);
+  assert.deepEqual(rest, []);
+});
+
+test("F35: ensuring lists an error that a closing finally throws", () => {
+  const closing = gen(function* () {
+    try {
+      yield* stop;
+    } finally {
+      throw first;
+    }
+  });
+  const expected = cleanupFailed(stop, [first]);
+  assert.deepEqual(runSyncExit(closing), expected);
+  assert.deepEqual(runSyncExit(ensuring(idle)(closing)), expected);
+  assert.deepEqual(runSyncExit(scoped(ensuring(idle)(closing))), expected);
+});
+
+for (const [name, block] of [
+  ["ensuring", ensuring(idle)(idle)],
+  ["scoped", scoped(idle)],
+  ["a recovery that recovers", catchTag("Stop", () => idle)(stop)],
+])
+  test(`F36: a closing finally that ends after ${name} says so`, () => {
+    const events = [];
+    const last = gen(function* () {
+      yield* block;
+      events.push("rest");
+    });
+    const exit = runSyncExit(stopThen(last));
+    assert.deepEqual(events, []);
+    assert.deepEqual(exit.primary ?? exit, stop);
+    assert.equal(listed(exit).length, 1);
+    assert.match(listed(exit)[0], endedEarly);
+  });
+
+test("F36: it says so when an abort arrives in the block's cleanup", async () => {
+  const controller = new AbortController();
+  const aborts = promise(async () => {
+    controller.abort("why");
+    throw first;
+  });
+  const recovered = catchTag(
+    "Stop",
+    () => idle,
+  )(stopThen(scoped(addFinalizer(aborts))));
+  const exit = await runPromiseExit(recovered, controller.signal);
+  assert.deepEqual(exit.primary, cancelled("why"));
+  const [failed, early, ...rest] = listed(exit);
+  assert.equal(failed, "Cleanup failed after the block succeeded");
+  assert.match(early, endedEarly);
+  assert.deepEqual(rest, []);
+});
+
+test("F36, controls: nothing is reported where the finally reaches its end", () => {
+  const events = [];
+  const note = sync(() => events.push("rest"));
+  const harmless = catchTag("Stop", () => idle)(idle);
+  const last = gen(function* () {
+    yield* harmless;
+    events.push("rest");
+  });
+  assert.deepEqual(runSyncExit(stopThen(last)), stop);
+  assert.deepEqual(events, ["rest"]);
+  const returned = gen(function* () {
+    try {
+      return 1;
+    } finally {
+      yield* ensuring(idle)(idle);
+      yield* note;
+    }
+  });
+  assert.deepEqual(runSyncExit(returned), done(1));
+  assert.deepEqual(events, ["rest", "rest"]);
+});
+
+test("F38: cleanup errors are listed in the order in which they were caught", () => {
+  const recovers = catchTag("Stop", () => idle)(ensuring(throws(second))(stop));
+  const program = gen(function* () {
+    yield* acquireRelease(open, () => recovers);
+    yield* acquireRelease(open, () => throws(first));
+    yield* stop;
+  });
+  assert.deepEqual(
+    runSyncExit(scoped(program)),
+    cleanupFailed(stop, [first, second]),
+  );
+});
+
+test("F38: an error of the block comes before the error of its cleanup", () => {
+  const exit = runSyncExit(stopThen(ensuring(throws(second))(raises(first))));
+  assert.deepEqual(exit.errors.slice(0, 2), [first, second]);
+  assert.match(exit.errors[2].message, endedEarly);
+});
+
+test("F38: the order holds when an abort arrives during the releases", async () => {
+  const controller = new AbortController();
+  const recovers = catchTag("Stop", () => idle)(ensuring(throws(second))(stop));
+  const aborts = promise(async () => controller.abort("why"));
+  const program = gen(function* () {
+    yield* addFinalizer(aborts);
+    yield* addFinalizer(recovers);
+    yield* addFinalizer(throws(first));
+  });
+  assert.deepEqual(
+    await runPromiseExit(scoped(program), controller.signal),
+    cleanupFailed(cancelled("why"), [first, second]),
+  );
+});
+
+test("F40: an abort reason that the program throws ends as Cancelled", async () => {
+  const reason = Error("why");
+  const run = make => {
+    const controller = new AbortController();
+    const abort = () => controller.abort(reason);
+    return runPromiseExit(make(abort), controller.signal);
+  };
+  const throwsAfter = (abort, error) =>
+    gen(function* () {
+      abort();
+      throw error;
+    });
+  assert.deepEqual(
+    await run(abort => throwsAfter(abort, reason)),
+    cancelled(reason),
+  );
+  assert.deepEqual(
+    await run(abort => ensuring(idle)(throwsAfter(abort, reason))),
+    cancelled(reason),
+  );
+  const abortsLate = abort => ensuring(promise(async () => abort()));
+  assert.deepEqual(
+    await run(abort => abortsLate(abort)(throwsAfter(() => {}, reason))),
+    cancelled(reason),
+  );
+  // Controls. Another error stays the defect, and so does the reason without
+  // an abort.
+  assert.deepEqual(
+    await run(abort => throwsAfter(abort, first)),
+    defect(first),
+  );
+  assert.deepEqual(
+    await run(() => throwsAfter(() => {}, reason)),
+    defect(reason),
+  );
+});

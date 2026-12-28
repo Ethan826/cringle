@@ -1,6 +1,12 @@
 // Runs the same programs on the library.
 import { fail } from "../../do/result.ts";
-import { acquireRelease, promise, scoped, sync } from "../effects.ts";
+import {
+  acquireRelease,
+  addFinalizer,
+  promise,
+  scoped,
+  sync,
+} from "../effects.ts";
 import { isCleanupFailed, isDefect, isDone } from "../exit.ts";
 import { CleanupError, ensuring } from "../exits.ts";
 import { handle, operation } from "../handler.ts";
@@ -13,11 +19,14 @@ const makeAsk = operation();
 const ask = makeAsk("ask");
 const stop = fail({ _tag: "Stop" });
 
+const reason = "abort";
 const nameOf = error => {
+  if (error === reason) return reason;
   if (error instanceof CleanupError)
     return `cleanup(${error.errors.map(nameOf).join()})`;
   if (error.message === "Stop during cleanup") return "stop in cleanup";
   if (/^Unexpected request/.test(error.message)) return "refused";
+  if (/finally ended early/.test(error.message)) return "ended early";
   return error.message;
 };
 const nameOfExit = exit => {
@@ -38,7 +47,7 @@ const abortErrorFor = reason =>
  */
 export const modes = ["sync", "promise", "late", "rejecting"];
 
-const unseen = new Set(["start", "end", "enter", "leave", "stop"]);
+const unseen = new Set(["start", "end", "enter", "leave", "stop", "raise"]);
 /** The events that the oracle also predicts, as text. */
 export const logOf = events =>
   events
@@ -54,7 +63,7 @@ export const actual = async (program, abortAt, mode) => {
   const fresh = () => ++made;
   const abort = () => {
     abortedAt ??= events.length;
-    controller.abort("abort");
+    controller.abort(reason);
   };
   const work = (event, { error, resource }) => {
     events.push(event);
@@ -102,9 +111,16 @@ export const actual = async (program, abortAt, mode) => {
     io: ({ id }, place) => host({ kind: "io", id, ...place }),
     throw: ({ id }, place) =>
       host({ kind: "throw", id, ...place }, { error: `e${id}` }),
-    raise: ({ id }) =>
+    raise: ({ id }, place) =>
       gen(function* () {
+        events.push({ kind: "raise", id, ...place });
         throw Error(`e${id}`);
+      }),
+    // The program throws the abort reason itself.
+    reason: ({ id }, place) =>
+      gen(function* () {
+        events.push({ kind: "raise", id, ...place });
+        throw reason;
       }),
     halt: ({ id }, place) =>
       gen(function* () {
@@ -121,6 +137,12 @@ export const actual = async (program, abortAt, mode) => {
       const event = { kind: "opening", id, ...place };
       return acquireRelease(host(event, { resource: true }), release(id, how));
     },
+    finalizer: ({ id, how }, place) =>
+      gen(function* () {
+        const resource = fresh();
+        yield* addFinalizer(release(id, how)(resource));
+        events.push({ kind: "open", id, ...place, resource });
+      }),
     seq: ({ id, first, second }, place) =>
       gen(function* () {
         yield* compile(first, place);
@@ -156,6 +178,18 @@ export const actual = async (program, abortAt, mode) => {
           return yield* compile(body, place);
         } finally {
           events.push({ kind: "finally", id, ...place });
+        }
+      }),
+    last: ({ id, body, last }, place) =>
+      gen(function* () {
+        try {
+          return yield* compile(body, place);
+        } finally {
+          events.push({ kind: "finally", id, ...place });
+          const region =
+            place.region === "body" ? `last of ${id}` : place.region;
+          yield* compile(last, { ...place, region });
+          events.push({ kind: "rest", id, ...place, region });
         }
       }),
     asking: ({ id, body }, place) =>

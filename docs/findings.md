@@ -6,10 +6,17 @@ fixes it or Ethan decides against a fix.
 ## 2026-12-28, found while checking the claims
 
 An agent checked the wording of C1a, C1b and C4 against the prototype. The coordinator
-ran each program again, on Node and Bun, except where the text says otherwise. None of
-them has a test yet.
+ran each program again, on Node and Bun, except where the text says otherwise. F35,
+F36 and F38 to F40 now have tests.
 
-### F35. A cleanup error disappears inside a plain `finally`. Defect, open.
+### F35. A cleanup error disappears inside a plain `finally`. Fixed.
+
+The last marker of a block now says whether the block ended by itself. If it did, inside the
+plain `finally` of a closing program, `close` lists the block's error and the early end.
+`ensuring` runs its block under `drive`, as a handler does. Tests in
+[closing.mjs](../sketch/tracked/closing.mjs) and a new [search](../sketch/tracked/search/README.md)
+cover F35, F36, F38 and F40. Before the fix, the search found 4,676 wrong runs in 130,368.
+What follows describes the code before it.
 
 ```ts
 try {
@@ -31,7 +38,7 @@ An error is also lost if a plain `finally` throws while the program closes insid
 `ensuring`: `ensuring(ok)(try { stop } finally { throw f })` exits as the failure, without
 `f`. Without the outer `ensuring`, the exit lists `f`. The likely cause is the same marker.
 
-### F36. A plain `finally` ends early without a report. Open.
+### F36. A plain `finally` ends early without a report. Fixed: the exit now says so.
 
 While a program closes, `finally { yield* ensuring(a)(ok); rest() }` runs `a` and then
 stops. `rest` never runs, and the exit does not say so. The same happens after a `scoped`
@@ -47,7 +54,11 @@ end. The checking agent also ran a `for...of` whose iterator throws while the lo
 closes. A `catch` around the loop handles that error, and the program goes on. Like F8, no
 runner can prevent any of this. Rule 1 of the design now names these jumps beside the throw.
 
-### F38. Cleanup errors can come out of order. Defect, open.
+### F38. Cleanup errors can come out of order. Fixed.
+
+The library now numbers each error when it catches it, and the exit lists them by number. Rule
+5 of the design now promises only that order. While an exception passes a plain `finally`, the library has not caught it yet.
+An error that arises in that `finally` can then be listed first, although it was thrown second.
 
 A scope opens A and then B, and stops. The release of B throws `first`. Then the release of A
 runs a recovery around an `ensuring` whose cleanup throws `second`. The exit lists `second`
@@ -72,18 +83,19 @@ the error reached the program through our own code. The clause of a handler now 
 stays closed. A test in [adversarial.mjs](../sketch/tracked/adversarial.mjs) covers a
 cancellation and a stop.
 
-### F41. Rule 1 still leaves out one case. Open.
+### F41. Rule 1 left out one case. Fixed in the design.
 
 An exception is passing through a plain `finally`. The code in that `finally` stops, and a
 second `finally` inside it leaves by `break`. The first `finally` then reaches its end, so the
-exception goes on, and a `catch` in a calling generator takes it. That caller goes on. Rule 1 names
+exception goes on, and a `catch` in a calling generator takes it. That caller goes on. Rule 1 named
 only an error that the closing `finally` throws. The agent that attacked the formal statements
 found this, and the coordinator ran it again on Node and Bun. It is a limit of JavaScript.
 
-### F40. The abort reason on its way out ends as a defect. Defect, open.
+### F40. The abort reason on its way out ends as a defect. Fixed.
 
 A block throws the abort reason itself, and the abort arrives during its cleanup. Point 4 of
-[decision 50](decisions.md) says that the exit is `Cancelled`. The prototype gives `Defect`.
+[decision 50](decisions.md) says that the exit is `Cancelled`. The prototype gave `Defect`,
+and also where plain code throws the reason with no block around it ([decision 59](decisions.md)).
 
 ## 2026-12-28, review of the fifth design draft
 

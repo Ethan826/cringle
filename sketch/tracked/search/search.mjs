@@ -18,6 +18,7 @@ const seed = 20261227;
 const programsFor = {
   wide: () => programsUpTo(grammars.wide, limit),
   deep: () => programsUpTo(grammars.deep, limit),
+  closing: () => programsUpTo(grammars.closing, limit),
   random: () => randomPrograms(grammars.wide, limit, seed),
 };
 const show = node => {

@@ -3,9 +3,8 @@
 **Approved by Ethan on 2026-12-28.** This is the fifth draft with the two changes
 from its [review](findings.md#2026-12-28-review-of-the-fifth-design-draft), to
 rules 7 and 10. Ethan approved
-more changes on the same day, in [decisions 46 and 50](decisions.md). The code in
-[sketch/tracked](../sketch/tracked/README.md) follows the rules below, except for F35, F36,
-F38 and F40 ([findings](findings.md)). Its tests run on Bun and Node.
+more changes on the same day, in [decisions 46, 50, 57, 59 and 60](decisions.md). The code in
+[sketch/tracked](../sketch/tracked/README.md) follows the rules below. Its tests run on Bun and Node.
 
 ## The main idea
 
@@ -113,7 +112,7 @@ cannot keep a request and answer it after the handler has returned.
 | `Defect(error)` | Something threw or rejected, and nothing caught it. |
 
 If cleanup also went wrong, the exit is `CleanupFailed`. It has the exit above
-and the cleanup errors in the order in which they were thrown.
+and the cleanup errors in the order in which the library caught them.
 
 ## Rules
 
@@ -124,8 +123,9 @@ and the cleanup errors in the order in which they were thrown.
    resumes a generator while it closes if a plain `finally` in it leaves by `break` or
    `continue`, or if it throws and a `catch` handles the error
    ([F8, F37, F39](findings.md)). The `catch` may be in it, or in a generator that called it,
-   with no wrapper of the library between them. Only the generator with that jump or
-   `catch` goes on. A lint rule will forbid jumps out of a `finally`.
+   with no wrapper of the library between them. The error may also be one that was already
+   passing through an outer `finally` when the program stopped, if a jump ends the close of
+   the inner one ([F41](findings.md)). Only the generator with that jump or `catch` goes on. A lint rule will forbid jumps out of a `finally`.
 2. **Cleanup that makes requests goes in `ensuring`.** What a plain `finally`
    may do depends on how it was entered.
    - The block returned, or an exception is passing through it. JavaScript runs
@@ -153,8 +153,10 @@ and the cleanup errors in the order in which they were thrown.
      failed commit had worked. A `catch` that handles it settles it, and the
      run can still end as `Done`.
    - Another exit was on its way. The error joins the run's cleanup errors, in
-     the order in which they were thrown. Recovering from the other exit does not remove it,
-     so the run ends as `CleanupFailed`.
+     the order in which the library catches them. While an exception passes a plain
+     `finally`, the library has not caught it yet, so an error that arises there may be
+     listed before it. Recovering from the other exit does not remove the error, so the
+     run ends as `CleanupFailed`.
 6. **Recovery comes last.** The matching stop selects the recovery. The stopped
    program closes and its cleanup finishes. Only then does the recovery's own
    code run.

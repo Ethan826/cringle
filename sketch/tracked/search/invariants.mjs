@@ -15,6 +15,18 @@ const closing = new Set(["finally", "leave", ...releasing]);
 const isBody = ({ region, kind }) => region === "body" && !closing.has(kind);
 const nameOf = ({ kind, id }) => `${kind}${id}`;
 
+/**
+ * The events after an exit, up to the first throw in a plain finally that runs
+ * a program. JavaScript may pass that error on in place
+ * of the close, and then a generator goes on (rule 1). The oracle checks those.
+ */
+const beforeReplaced = events => {
+  const at = events.findIndex(
+    ({ kind, region }) => kind === "raise" && /^last/.test(region),
+  );
+  return at === -1 ? events : events.slice(0, at);
+};
+
 /** A step ends before anything else happens, so no two of them overlap. */
 const overlaps = events => {
   const problems = [];
@@ -32,7 +44,9 @@ const overlaps = events => {
 const abortProblems = (events, abortedAt, primary) => {
   if (abortedAt === undefined) return [];
   const running = events.slice(0, abortedAt).findLast(event => !isEdge(event));
-  const later = events.slice(abortedAt).filter(event => !isEdge(event));
+  const later = beforeReplaced(events.slice(abortedAt)).filter(
+    event => !isEdge(event),
+  );
   // Plain code that cancels its own run may go on until it asks for a step.
   if (running.kind === "halt")
     return later
@@ -55,8 +69,7 @@ const abortProblems = (events, abortedAt, primary) => {
 const stopProblems = events =>
   events.flatMap((event, index) => {
     if (event.kind !== "stop" || event.region !== "body") return [];
-    const next = events
-      .slice(index + 1)
+    const next = beforeReplaced(events.slice(index + 1))
       .filter(isBody)
       .find(e => !isEdge(e));
     return next && next.kind !== "recover"

@@ -40,10 +40,12 @@ Every program also has an outer scope and an outer handler.
 | --- | ---: | ---: |
 | wide: every kind of node, up to size 5 | 186,410 | 1,384,904 |
 | deep: fewer kinds of node, up to size 6 | 33,390 | 268,308 |
-| random: every kind, sizes 6 to 15, a fixed seed | 90,000 | 878,272 |
+| closing: programs inside a plain `finally`, up to size 6 | 216,286 | 1,162,840 |
+| closing on Node, up to size 5 | 24,962 | 130,368 |
+| random: every kind of wide, sizes 6 to 15, a fixed seed | 90,000 | 878,272 |
 | random on Node | 20,000 | 195,216 |
 
-Only the first two are exhaustive. The random one is a sample.
+The random ones are samples. The others are exhaustive.
 
 The kinds are: return, a step that works or throws, a plain `throw`, a stop, a
 request, plain code that cancels the run, `acquireRelease` with a release that works, throws or cannot be built,
@@ -51,12 +53,14 @@ request, plain code that cancels the run, `acquireRelease` with a release that w
 `ensuring`, `scoped`, and a handler that works, throws, stops or opens a
 resource. The deep search uses return, a working step, a stop, a request, a
 working resource, `scoped`, a handler that stops, `seq`, `catchTag` and
-`ensuring`.
+`ensuring`. The closing search has a plain `finally` that runs a whole program, a release
+without an open, a throw of the abort reason, and a handler whose clause throws in its own
+`finally`. It leaves out `acquireRelease` and code that cancels its own run.
 
 ## What it leaves out
 
 - An abort before the run.
-- A throw in a plain `finally` ([F8](../../../docs/findings.md)).
+- A jump out of a plain `finally` ([F37](../../../docs/findings.md)).
 - Errors that throw when they are read.
 - The values that steps return and handlers answer.
 - More than one operation or tag, `None`, `handleWith` and loops.

@@ -7,6 +7,15 @@ const ok = { kind: "ok" };
 const stopped = target => ({ kind: "stop", target });
 const thrown = error => ({ kind: "throw", error });
 const canceled = { kind: "cancel" };
+/** The plain finally of a closing program that cannot go on. */
+const cut = { kind: "cut" };
+/**
+ * A plain finally of a closing program threw. JavaScript then passes the error
+ * on in place of the close, which was `was`, until a catch or a block of the
+ * library takes it (rule 1, F8 and F41).
+ */
+const replaced = (error, was) => ({ kind: "replaced", error, was });
+const isClosed = ({ kind }) => kind !== "ok" && kind !== "throw";
 /** An error after an abort. It ends the run, and no catch sees it. */
 const fatal = error => ({ kind: "fatal", error });
 
@@ -16,7 +25,17 @@ const fatal = error => ({ kind: "fatal", error });
  */
 export const expected = (program, abortAt, isRejecting = false) => {
   const log = [];
-  const errors = [];
+  const found = [];
+  let clock = 0;
+  const tick = () => ++clock;
+  // Lists an error at the moment when the library catches it.
+  const list = (error, at = tick()) => {
+    found.push({ error, at });
+  };
+  const refuse = () => {
+    list("refused");
+    return cut;
+  };
   let steps = 0;
   let aborted = false;
 
@@ -24,6 +43,7 @@ export const expected = (program, abortAt, isRejecting = false) => {
   // One step outside the program. A canceled program starts none. What the step
   // opened is owned before anyone looks for an abort.
   const host = (label, env, { error, own = () => {} } = {}) => {
+    if (env.closing) return refuse();
     if (isCanceled(env)) return canceled;
     log.push(label);
     steps += 1;
@@ -45,24 +65,56 @@ export const expected = (program, abortAt, isRejecting = false) => {
   // error at the step that stopped.
   const stop = env => {
     const [frame] = env.frames;
+    if (frame?.kind === "closing") return refuse();
     return frame?.kind === "cleanup"
       ? thrown("stop in cleanup")
       : stopped(frame);
   };
+  // A block of the library lists such an error and goes on closing.
+  const inBlock = (node, env) => {
+    const outcome = evaluate(node, env);
+    if (outcome.kind !== "replaced") return outcome;
+    list(outcome.error);
+    return outcome.was;
+  };
   const cleanupEnv = env => ({
     ...env,
     shielded: true,
+    closing: undefined,
     frames: [{ kind: "cleanup" }, ...env.frames],
   });
+  // The plain finally of a closing program. It may use only the handlers and
+  // scopes that it makes itself, and nobody looks for an abort there.
+  const closingEnv = env => ({
+    ...env,
+    shielded: true,
+    closing: { handler: env.handler, owned: env.owned },
+    frames: [{ kind: "closing" }, ...env.frames],
+  });
   // Cleanup errors are thrown after a success and listed beside another exit.
-  const finish = (outcome, found, env) => {
-    if (found.length === 0) return settle(outcome, env);
-    if (outcome.kind === "ok" && !isCanceled(env))
-      return thrown(`cleanup(${found.join()})`);
-    errors.push(...found);
-    return settle(outcome, env);
+  // In the finally of a closing program, all of them are listed, and the finally
+  // ends there. A block that was closed there itself has said why already.
+  const finish = (outcome, cleanups, env) => {
+    const thrownAt = tick();
+    const parts = cleanups.flatMap(cleanup => {
+      const cleaned = cleanup();
+      return cleaned.kind === "ok"
+        ? []
+        : [{ error: cleaned.error, at: tick() }];
+    });
+    const isDone = outcome.kind === "ok";
+    const failure = `cleanup(${parts.map(({ error }) => error).join()})`;
+    if (!isDone || isCanceled(env)) found.push(...parts);
+    if (env.closing && !isClosed(outcome)) {
+      if (!isDone) list(outcome.error, thrownAt);
+      else if (parts.length) list(failure);
+      list("ended early");
+      return cut;
+    }
+    return isDone && parts.length && !isCanceled(env)
+      ? thrown(failure)
+      : settle(outcome, env);
   };
-  const errorOf = outcome => (outcome.kind === "ok" ? [] : [outcome.error]);
 
   const release = ({ id, how }, env) => {
     if (how === "unbuildable") {
@@ -81,15 +133,18 @@ export const expected = (program, abortAt, isRejecting = false) => {
   };
   const ask = env => {
     const { clause, outer } = env.handler;
+    if (env.closing?.handler === env.handler && env.closing) return refuse();
     const { shielded } = env;
     const frames = framesFor(env, outer);
-    return evaluate(clause, { ...outer, shielded, frames });
+    const closing = env.closing && outer.closing;
+    return inBlock(clause, { ...outer, shielded, closing, frames });
   };
   const evaluators = {
     ret: () => ok,
     io: ({ id }, env) => host(`io${id}`, env),
     throw: ({ id }, env) => host(`throw${id}`, env, { error: `e${id}` }),
     raise: ({ id }) => thrown(`e${id}`),
+    reason: () => thrown("abort"),
     // Plain code that cancels its own run goes on until the next check.
     halt: ({ id }) => {
       log.push(`halt${id}`);
@@ -105,6 +160,12 @@ export const expected = (program, abortAt, isRejecting = false) => {
       };
       return host(`opening${id}`, env, { own });
     },
+    finalizer: ({ id, how }, env) => {
+      if (env.closing?.owned === env.owned) return refuse();
+      log.push(`open${id}`);
+      env.owned.push({ id, how });
+      return ok;
+    },
     seq: ({ id, first, second }, env) => {
       const outcome = evaluate(first, env);
       if (outcome.kind !== "ok") return outcome;
@@ -112,35 +173,57 @@ export const expected = (program, abortAt, isRejecting = false) => {
       return evaluate(second, env);
     },
     handle: ({ clause, body }, env) =>
-      evaluate(body, { ...env, handler: { clause, outer: env } }),
+      inBlock(body, { ...env, handler: { clause, outer: env } }),
     recover: ({ id, body, next }, env) => {
       const frame = { kind: "recover" };
       const frames = [frame, ...env.frames];
-      const outcome = evaluate(body, { ...env, frames });
+      const outcome = inBlock(body, { ...env, frames });
       if (outcome.kind !== "stop" || outcome.target !== frame) return outcome;
+      if (env.closing) {
+        list("ended early");
+        return cut;
+      }
       if (isCanceled(env)) return canceled;
       log.push(`recover${id}`);
       return evaluate(next, env);
     },
     catch: ({ id, body, next }, env) => {
       const outcome = evaluate(body, env);
-      if (outcome.kind !== "throw") return outcome;
+      const { kind, was } = outcome;
+      if (kind !== "throw" && kind !== "replaced") return outcome;
       log.push(`catch${id}`);
-      return evaluate(next, env);
+      if (kind === "throw") return evaluate(next, env);
+      // Only the generator with the catch goes on. Its callers stay closed.
+      const ended = evaluate(next, closingEnv(env));
+      const isThrown = ended.kind === "throw" || ended.kind === "replaced";
+      return isThrown ? replaced(ended.error, was) : was;
     },
     finally: ({ id, body }, env) => {
       const outcome = evaluate(body, env);
       log.push(`finally${id}`);
       return outcome;
     },
+    // JavaScript runs it as ordinary code unless the program is being closed.
+    last: ({ id, body, last }, env) => {
+      const outcome = evaluate(body, env);
+      log.push(`finally${id}`);
+      const after = isClosed(outcome) ? closingEnv(env) : env;
+      const ended = evaluate(last, after);
+      if (ended.kind === "ok") log.push(`rest${id}`);
+      if (ended.kind === "ok" || !isClosed(outcome))
+        return ended.kind === "ok" ? outcome : ended;
+      const was = outcome.was ?? outcome;
+      const isThrown = ended.kind === "throw" || ended.kind === "replaced";
+      return isThrown ? replaced(ended.error, was) : was;
+    },
     // The program still runs while an exception passes, so it may ask. Once
     // the program is being closed it may not.
     asking: ({ id, body }, env) => {
       const outcome = evaluate(body, env);
       log.push(`finally${id}`);
-      if (outcome.kind !== "ok" && outcome.kind !== "throw") {
-        errors.push("refused");
-        return outcome;
+      if (isClosed(outcome)) {
+        list("refused");
+        return outcome.was ?? outcome;
       }
       const answer = ask(env);
       if (answer.kind !== "ok") return answer;
@@ -148,23 +231,26 @@ export const expected = (program, abortAt, isRejecting = false) => {
       return outcome;
     },
     ensuring: ({ body, cleanup }, env) => {
-      const outcome = evaluate(body, env);
-      const cleaned = evaluate(cleanup, cleanupEnv(env));
-      return finish(outcome, errorOf(cleaned), env);
+      const outcome = inBlock(body, env);
+      return finish(outcome, [() => evaluate(cleanup, cleanupEnv(env))], env);
     },
     scoped: ({ body }, env) => {
       const owned = [];
-      const outcome = evaluate(body, { ...env, owned });
-      const results = owned
+      const outcome = inBlock(body, { ...env, owned });
+      const releases = owned
         .reverse()
-        .flatMap(one => errorOf(release(one, cleanupEnv(env))));
-      return finish(outcome, results, env);
+        .map(one => () => release(one, cleanupEnv(env)));
+      return finish(outcome, releases, env);
     },
   };
   const evaluate = (node, env) => evaluators[node.type](node, env);
 
-  const outcome = evaluate(program, { shielded: false, frames: [], owned: [] });
+  const outcome = inBlock(program, { shielded: false, frames: [], owned: [] });
   const exit = { ok: "Done", stop: "Failure", cancel: "Cancelled" };
-  const primary = exit[outcome.kind] ?? `Defect ${outcome.error}`;
+  const isReason = aborted && outcome.error === "abort";
+  const primary = isReason
+    ? "Cancelled"
+    : (exit[outcome.kind] ?? `Defect ${outcome.error}`);
+  const errors = found.sort((a, b) => a.at - b.at).map(({ error }) => error);
   return { log, primary, errors, steps };
 };

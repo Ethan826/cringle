@@ -8,6 +8,8 @@ const clauses = {
   throws: leaf("throw"),
   stops: leaf("stop"),
   opens: acquire("works"),
+  // Fails in its own plain finally, also while it is being closed (F39).
+  failsLast: { type: "last", body: leaf("io"), last: leaf("raise") },
 };
 const wrap = {
   scoped: body => ({ type: "scoped", body }),
@@ -21,8 +23,16 @@ const join = {
   catch: (body, next) => ({ type: "catch", body, next }),
   ensuring: (body, cleanup) => ({ type: "ensuring", body, cleanup }),
 };
+// A plain finally that runs a whole program.
+const last = (body, after) => ({ type: "last", body, last: after });
+const finalizer = how => ({ type: "finalizer", how });
+const { failsLast, ...plainClauses } = clauses;
 
-/** Wide has every kind of node. Deep has few, so it reaches larger programs. */
+/**
+ * Wide has every kind of node but three. Deep has few, so it reaches larger
+ * programs. Closing has those three: a program inside a plain finally, a
+ * release without an open, and a throw of the abort reason.
+ */
 export const grammars = {
   wide: {
     leaves: [
@@ -33,7 +43,7 @@ export const grammars = {
       wrap.scoped,
       wrap.finally,
       wrap.asking,
-      ...Object.values(clauses).map(wrap.handle),
+      ...Object.values(plainClauses).map(wrap.handle),
     ],
     binary: Object.values(join),
   },
@@ -41,6 +51,14 @@ export const grammars = {
     leaves: [...["ret", "io", "stop", "ask"].map(leaf), acquire("works")],
     unary: [wrap.scoped, wrap.handle(clauses.stops)],
     binary: [join.seq, join.recover, join.ensuring],
+  },
+  closing: {
+    leaves: [
+      ...["ret", "io", "raise", "reason", "stop", "ask"].map(leaf),
+      finalizer("throws"),
+    ],
+    unary: [wrap.scoped, wrap.handle(failsLast)],
+    binary: [last, ...Object.values(join)],
   },
 };
 

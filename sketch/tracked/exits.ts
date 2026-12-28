@@ -1,12 +1,18 @@
 import { gen, type Program, type Steps } from "./program.ts";
 import {
+  caught,
   cleanupChange,
   isMarker,
+  isOwnEnd,
   mark,
+  markOwnEnd,
+  nextThrown,
   report,
   spoiled,
   thrown,
   withMore,
+  withoutLeaving,
+  type Caught,
   type Leaving,
   type Marker,
   type Request,
@@ -61,15 +67,31 @@ export function* drive<S, A, S2>(
   }
 }
 
+// A block has ended in the plain finally of a closing program. The finally
+// cannot go on after it (P1), so its error and the early end are reported here.
+function* reportCut(marker: Marker): Steps<never, void> {
+  for (const found of nextThrown(marker)) yield report(found);
+  const message =
+    "A closing finally ended early. Put ensuring around the block.";
+  yield report(caught(Error(message)));
+}
+
+/** Passes on every signal of a program that runs under `drive`. */
+export function* forward<S>(signal: S): Steps<S, void> {
+  yield signal;
+}
+
 // Closes a program early. If a closing generator finishes after next instead
 // of return, JavaScript resumes the caller of yield*. So next is safe only
 // between the cleanup markers, or when the sender said it has more to do. A
 // closer always ends with closed, and whoever is closing it answers with return.
-// If an error is on its way out meanwhile, each marker says so.
+// If an error is on its way out meanwhile, each marker says so. A recovery
+// closes its program by itself, and its last marker says that too.
 export function* close<S, S2>(
   iterator: Steps<S, unknown>,
   reply: Reply<S, S2>,
   leaving?: Leaving,
+  last: Marker = mark("closed", leaving),
 ): Steps<S2, void> {
   const shut = () => iterator.return(undefined);
   let move = shut;
@@ -84,7 +106,7 @@ export function* close<S, S2>(
         signal = step.value;
       } catch (error) {
         closed = true;
-        yield report(error);
+        yield report(caught(error));
         break;
       }
       const advance = () => iterator.next();
@@ -92,9 +114,13 @@ export function* close<S, S2>(
       if (isMarker(signal)) {
         depth += cleanupChange(signal);
         isAhead = signal.more;
-        yield withMore(signal, leaving);
+        // The runner may stop at the marker, so the cut is reported before it.
+        const isCut = depth === 0 && isOwnEnd(signal);
+        if (isCut) yield* reportCut(signal);
+        yield withMore(isCut ? withoutLeaving(signal) : signal, leaving);
       } else if (depth === 0) {
-        yield report(Error("Unexpected request during cleanup. Use ensuring."));
+        const message = "Unexpected request during cleanup. Use ensuring.";
+        yield report(caught(Error(message)));
       }
       move = depth > 0 || isAhead ? advance : shut;
       if (isMarker(signal) || depth === 0) continue;
@@ -106,7 +132,7 @@ export function* close<S, S2>(
     }
     closed = true;
   } finally {
-    if (closed) yield mark("closed", leaving);
+    if (closed) yield last;
     else yield* close(iterator, reply, leaving);
   }
 }
@@ -123,11 +149,15 @@ export class CleanupError extends Error {
   }
 }
 
-// Runs cleanup on every exit. If the block succeeded, cleanup errors are thrown.
-// Otherwise another exit is on its way and they are reported beside it.
+/** Takes each error of a cleanup when it is thrown. */
+export type Note = (error: unknown) => Steps<never, void>;
+
+// Runs cleanup on every exit. If the block succeeded, cleanup errors are thrown
+// together at the end. Otherwise another exit is on its way, and each one is
+// reported beside it at once, so that they stay in order.
 export const guard = <A, S, C>(
   body: Program<A, S>,
-  cleanup: () => Program<readonly unknown[], C>,
+  cleanup: (note: Note) => Program<unknown, C>,
 ): Program<A, S | C> =>
   gen(function* () {
     let done: { value: A } | undefined;
@@ -139,22 +169,30 @@ export const guard = <A, S, C>(
       throw error;
     } finally {
       yield mark("cleanup");
-      const errors = yield* cleanup();
-      if (!done) for (const error of errors) yield report(error);
-      else if (errors.length) leaving = spoiled(errors);
-      yield mark("cleaned", leaving);
-      if (done && errors.length) throw new CleanupError(done.value, errors);
+      const parts: Caught[] = [];
+      yield* cleanup(function* (error) {
+        const found = caught(error);
+        if (done) parts.push(found);
+        else yield report(found);
+      });
+      const errors = parts.map(({ error }) => error);
+      const failure =
+        done && errors.length
+          ? new CleanupError(done.value, errors)
+          : undefined;
+      if (failure) leaving = spoiled(failure, parts);
+      yield done || leaving ? markOwnEnd("cleaned", leaving) : mark("cleaned");
+      if (failure) throw failure;
     }
     return done.value;
   });
 
-const errorsOf = <S>(program: Program<unknown, S>): Program<unknown[], S> =>
+const noting = <S>(program: Program<unknown, S>, note: Note) =>
   gen(function* () {
     try {
       yield* program;
-      return [];
     } catch (error) {
-      return [error];
+      yield* note(error);
     }
   });
 
@@ -162,4 +200,7 @@ const errorsOf = <S>(program: Program<unknown, S>): Program<unknown[], S> =>
 export const ensuring =
   <C extends Request>(cleanup: Program<unknown, C>) =>
   <A, S>(body: Program<A, S>): Program<A, S | C> =>
-    guard(body, () => errorsOf(cleanup));
+    guard(
+      gen(() => drive(body[Symbol.iterator](), forward)),
+      note => noting(cleanup, note),
+    );

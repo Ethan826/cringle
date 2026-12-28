@@ -1,4 +1,4 @@
-import { drive } from "./exits.ts";
+import { drive, forward } from "./exits.ts";
 import { gen, type Program, type Steps } from "./program.ts";
 import { asksFor, request, type Request } from "./signals.ts";
 import type { IfSingle, Single } from "./single.ts";
@@ -46,12 +46,6 @@ export const operation =
     return Object.assign(call, { key: own });
   };
 
-// A clause runs under drive, which closes it. If the clause throws while it
-// closes, that is a cleanup error, and the program that asked stays closed.
-function* forward<S>(signal: S): Steps<S, void> {
-  yield signal;
-}
-
 /** What a handler does with each request, and with the final value. */
 export interface Handler<In, Out, S, A, B> {
   readonly answer: (input: In) => Program<Out, S>;
@@ -75,6 +69,8 @@ export const handleWith =
       type Rest = Exclude<S, Asked> | S2;
       function* reply(signal: S): Steps<Rest, void> {
         if (isRest(signal)) yield signal;
+        // Under drive, a clause that throws while it closes leaves the
+        // program that asked closed.
         else if (isAsked(signal))
           signal.resume(
             yield* drive(answer(signal.input)[Symbol.iterator](), forward),

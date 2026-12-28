@@ -207,3 +207,14 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     difference from the design, and `AGENTS.md` asks for a search of all pages when a rule or a
     finding changes. The coordinator may commit these pages and the fix of F39 locally, after
     a full verify. "Yes to all."
+59. 2026-12-28. Five points. (1) An agent repairs the Lean statements, and a fresh agent attacks
+    them again, for about 500,000 to 700,000 tokens more. (2) If plain code throws the abort
+    reason itself after the abort, the exit is `Cancelled`, with or without a block around it.
+    (3) Rule 1 of the design names the case in F41. (4) The evidence page gets the exceptions of
+    C1b and C3 together with the repaired claims. (5) A sentence of the design that says what
+    cannot happen needs a program that tries to break it, on Node and Bun, before its commit. A
+    failing test is run and its message read before the fix, in a separate command.
+    "Approved as recommended."
+60. 2026-12-28. The exit lists cleanup errors in the order in which the library catches them.
+    This replaces point 2 of decision 50, and C4 changes with it. The coordinator may commit
+    the fixes of F35, F36, F38 and F40 locally, with the new search. "Yes to all."

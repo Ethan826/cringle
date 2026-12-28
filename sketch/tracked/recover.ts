@@ -10,6 +10,8 @@ import {
   isFailure,
   isMarker,
   isNone,
+  mark,
+  markOwnEnd,
   thrown,
   type Leaving,
 } from "./signals.ts";
@@ -91,7 +93,12 @@ const recover = <A, S, X, Rest, B, S2>(
       throw error;
     } finally {
       const reply = (signal: S) => pass(signal, split.isRest);
-      if (watching.isLive()) yield* close(iterator, reply, leaving);
+      // Without a stop or an error, somebody else is closing this program.
+      const last =
+        ended || leaving
+          ? markOwnEnd("closed", leaving)
+          : mark("closed", leaving);
+      if (watching.isLive()) yield* close(iterator, reply, leaving, last);
     }
     return isReturned(ended) ? ended.value : yield* next(ended.stop);
   });

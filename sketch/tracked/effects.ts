@@ -1,6 +1,6 @@
 // The three effects the library supplies: IO, waiting and open scopes.
 import { fail, type Failure } from "../do/result.ts";
-import { drive, guard } from "./exits.ts";
+import { drive, guard, type Note } from "./exits.ts";
 import { ask, claim, operation } from "./handler.ts";
 import { gen, type Program, type Steps } from "./program.ts";
 import { asksFor, type Request } from "./signals.ts";
@@ -152,16 +152,14 @@ export const acquireRelease = <A, S, C extends Request>(
 
 // Building a release runs the caller's code, so a throw there is a failed
 // release like any other.
-const drain = <C>(releases: Release<C>[]): Program<unknown[], C> =>
+const drain = <C>(releases: Release<C>[], note: Note): Program<void, C> =>
   gen(function* () {
-    const errors: unknown[] = [];
     for (let next = releases.pop(); next; next = releases.pop())
       try {
         yield* next();
       } catch (error) {
-        errors.push(error);
+        yield* note(error);
       }
-    return errors;
   });
 
 /** Release what the block opened, newest first, before its caller continues. */
@@ -182,6 +180,6 @@ export const scoped = <A, S>(
       else if (isRest(signal)) yield signal;
     }
     const body = gen(() => drive(source[Symbol.iterator](), reply));
-    return yield* guard(body, () => drain(releases));
+    return yield* guard(body, note => drain(releases, note));
   });
 };

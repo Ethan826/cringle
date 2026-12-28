@@ -23,6 +23,9 @@ study has its own install and runs by hand. Its README has the commands.
 When a commit changes a rule or a finding, search every page for its number, such
 as "rule 1" or F39, and read each match before you run `verify`.
 
+When you fix a defect, run the new test and read why it fails. Apply the fix in
+a later command.
+
 ## State
 
 Ethan approved the [design](docs/design.md) on 2026-12-28. `src` has `Option` and `Result` so far,

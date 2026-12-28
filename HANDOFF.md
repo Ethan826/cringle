@@ -15,7 +15,7 @@ Stage 1 is over, and the [design](docs/design.md) and the
 statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read it.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
-  the design, except for [F35, F36, F38 and F40](docs/findings.md).
+  the design.
 - [src/option.ts](src/option.ts) is the first library file. It has eight functions
   and neither `yield*` nor instances. Its [task](docs/tasks/2026-12-28-option.md)
   has the record of the session.
@@ -42,8 +42,9 @@ below `~/Desktop/projects/cringle-runs/wave2`.
 | Types of `Option` and `Result` with two call styles | `types`, with `types-report.md` | Replaced by decision 54. Its overloads for unions and its tests are still useful. |
 | Trial with one call style, and a tagged error | `unary`, with `README.txt` | A trial. It has no TSDoc, and nobody has converted the old tests. |
 
-[F39 and F40](docs/findings.md) are new. F39 is fixed in the prototype and in
-rule 1. The Lean model still allows it, so C1b and C3 can be stricter. The statements need repair first (step 2).
+F35, F36 and F38 to F41 are [fixed](docs/findings.md). An agent repairs the Lean statements in
+`/private/tmp/claude-501/s/107998356638/scratchpad/repair-lean`, and a fresh agent then attacks them
+([decision 59](docs/decisions.md)).
 
 Ethan approved each step here, except where it says to ask.
 
@@ -55,10 +56,7 @@ Ethan approved each step here, except where it says to ask.
    the coordinator writes first. The estimate for Ethan was 500,000 to 800,000 tokens or a
    little more. The two drafts have used part of that.
 3. **Bring the Lean statements to Ethan.** Prove nothing before Ethan approves them.
-4. **Fix F35, F36, F38 and F40 in the prototype,** each with a test that fails first. Add
-   `ensuring`, `scoped` and a recovery inside a `finally` to the search
-   ([decision 46](docs/decisions.md)). In the trial on Effection, the cure for a lost error was to
-   let it leave by itself, without the last marker.
+4. **Done: fix F35, F36, F38 and F40 in the prototype,** and add the closing search.
 5. **Draft the page with the layers** of the decision-core architecture, as Hodos has it, with
    a gate for imports ([decision 47](docs/decisions.md)). The closing protocol becomes a pure
    function from a state and an event to a state and a command, so that it can be compared
@@ -66,7 +64,7 @@ Ethan approved each step here, except where it says to ask.
 6. **Run `bun run check` once in the tarlatan sandbox** (decision 40), then open the session for
    task 2 below.
 7. **Before the next push:** one prose review of the new text, and a second reader for the code.
-   Ask Ethan for the push, after the fix of F35.
+   Ask Ethan for the push.
 8. **After the session of task 2,** send the Skills session a proposal about work before a
    session, with the numbers, whichever way they come out. The first `Option` session had 9
    findings in its first review and 3 corrections, for $4.96. `Result` had 3 findings and 2
@@ -101,8 +99,7 @@ are in `~/Desktop/projects/cringle-runs/wave1`.
    - Treat an open as one step that also hands over ownership.
    - Each statement has to rule out the cases listed in the design under
      [stage 2](docs/design.md#stage-2-what-to-state-and-prove).
-   - [F35 to F38](docs/findings.md) are new. The model shows F35, F36 and F38 as differences
-     from the prototype.
+   - [F35 to F38](docs/findings.md) are fixed, except F37, which is a limit of JavaScript.
    - A second agent then tries to break the statements. Lean checks a proof against its
      statement, and cannot tell whether the statement says what we mean.
    - C6 and C7 come after. They need the premise that one key type means one
@@ -130,10 +127,7 @@ are in `~/Desktop/projects/cringle-runs/wave1`.
 
 ## Waiting for Ethan
 
-1. May the coordinator have the Lean statements repaired, before anyone proves them?
-2. What is the exit when plain code throws the abort reason, with no block around it?
-   Point 4 of [decision 50](docs/decisions.md) can be read both ways.
-3. May rule 1 name the case in [F41](docs/findings.md)?
+Ethan has no open question here.
 
 `pipe` takes at most nine steps ([decision 58](docs/decisions.md)). The trial is in
 `cringle-runs/wave2/pipe`.
@@ -165,7 +159,7 @@ open in [issue 1154](https://github.com/thefrontside/effection/issues/1154).
 The patch, the tests, a search over small programs and the results are in
 `~/Desktop/projects/cringle-runs/effection`. [Decision 48](docs/decisions.md) says what we
 give its authors. Ethan reads a folder for `issue-repros` and one comment before anything is
-posted. Both wait for F35.
+posted. F35 is fixed, so both can go on.
 
 ## Waiting for others
 

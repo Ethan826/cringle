@@ -58,23 +58,47 @@ export const asksFor = (signal: unknown, key: string): boolean =>
 // never appear in a program's list of effects.
 
 type Phase = "cleanup" | "cleaned" | "closed";
+/** An error with its place in the order in which errors were caught. */
+export interface Caught {
+  readonly error: unknown;
+  readonly order: number;
+}
+let caughtSoFar = 0;
+/** Numbers an error. Call it as soon as the error is caught. */
+export const caught = (error: unknown): Caught => {
+  caughtSoFar += 1;
+  return { error, order: caughtSoFar };
+};
 /**
  * What is on its way out when a cleanup ends. If the run is
  * canceled there, the runner has to keep it, since nobody else will see it.
  */
 export type Leaving =
-  | { readonly _tag: "Thrown"; readonly error: unknown }
-  | { readonly _tag: "Spoiled"; readonly errors: readonly unknown[] };
-export const thrown = (error: unknown): Leaving => ({ _tag: "Thrown", error });
-export const spoiled = (errors: readonly unknown[]): Leaving => ({
+  | { readonly _tag: "Thrown"; readonly thrown: Caught }
+  | {
+      readonly _tag: "Spoiled";
+      readonly failure: Error;
+      readonly parts: readonly Caught[];
+    };
+export const thrown = (error: unknown): Leaving => ({
+  _tag: "Thrown",
+  thrown: caught(error),
+});
+/** A block succeeded, and `failure` is made of its cleanup errors. */
+export const spoiled = (failure: Error, parts: readonly Caught[]): Leaving => ({
   _tag: "Spoiled",
-  errors,
+  failure,
+  parts,
 });
 
 /** More means that the sender is closing and has further steps to take. */
 export type Marker = { readonly _tag: "Marker"; readonly more: boolean } & (
-  | { readonly at: Phase; readonly leaving?: Leaving }
-  | { readonly at: "report"; readonly error: unknown }
+  | {
+      readonly at: Phase;
+      readonly leaving?: Leaving;
+      readonly isOwnEnd?: boolean;
+    }
+  | { readonly at: "report"; readonly caught: Caught }
 );
 
 export const mark = (at: Phase, leaving?: Leaving): Marker => ({
@@ -83,17 +107,31 @@ export const mark = (at: Phase, leaving?: Leaving): Marker => ({
   at,
   ...(leaving && { leaving }),
 });
-export const report = (error: unknown): Marker => ({
+/** The last marker of a block that ended by itself, so nobody closed it. */
+export const markOwnEnd = (
+  at: "cleaned" | "closed",
+  leaving?: Leaving,
+): Marker => ({
+  _tag: "Marker",
+  more: false,
+  at,
+  isOwnEnd: true,
+  ...(leaving && { leaving }),
+});
+export const report = (found: Caught): Marker => ({
   _tag: "Marker",
   more: true,
   at: "report",
-  error,
+  caught: found,
 });
 /** Pass on a marker from a program that is being closed. */
 export const withMore = (marker: Marker, leaving?: Leaving): Marker =>
   marker.at === "report"
     ? { ...marker, more: true }
     : { ...mark(marker.at, marker.leaving ?? leaving), more: true };
+/** The same marker once somebody has reported the error that it had. */
+export const withoutLeaving = (marker: Marker): Marker =>
+  marker.at === "report" ? marker : mark(marker.at);
 export const isMarker = (signal: unknown): signal is Marker =>
   isTagged(signal, "Marker");
 
@@ -111,12 +149,21 @@ export const cleanupChange = (signal: unknown): -1 | 0 | 1 => {
 export const matchLeaving = <B>(
   signal: unknown,
   onThrown: (error: unknown) => B,
-  onOther: (errors: readonly unknown[]) => B,
+  onOther: (errors: readonly Caught[]) => B,
 ): B => {
   if (!isMarker(signal) || signal.at === "report" || !signal.leaving)
     return onOther([]);
   const { leaving } = signal;
   return leaving._tag === "Thrown"
-    ? onThrown(leaving.error)
-    : onOther(leaving.errors);
+    ? onThrown(leaving.thrown.error)
+    : onOther(leaving.parts);
+};
+/** Whether a block that nobody closed ends here, and nobody has said so yet. */
+export const isOwnEnd = (marker: Marker): boolean =>
+  marker.at !== "report" && marker.isOwnEnd === true && !marker.more;
+/** The error that the sender of a marker throws next, if there is one. */
+export const nextThrown = (marker: Marker): readonly Caught[] => {
+  if (marker.at === "report" || !marker.leaving) return [];
+  const { leaving } = marker;
+  return [leaving._tag === "Thrown" ? leaving.thrown : caught(leaving.failure)];
 };

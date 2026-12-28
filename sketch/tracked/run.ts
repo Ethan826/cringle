@@ -17,6 +17,7 @@ import {
   isStop,
   isTrue,
   matchLeaving,
+  type Caught,
   type Stop,
 } from "./signals.ts";
 
@@ -40,9 +41,15 @@ function* interpret<A, S>(
   program: Program<A, S>,
   signal?: AbortSignal,
 ): Generator<Need, Exit<A, S>, void> {
-  const errors: unknown[] = [];
+  const errors: Caught[] = [];
   let cleaning = 0;
   const reason = (): unknown => signal?.reason;
+
+  // The program may throw the abort reason itself, in any place.
+  const exitFor = (error: unknown) =>
+    signal?.aborted && isAbortOf(error, reason())
+      ? cancelled(reason())
+      : defect(error);
 
   function* pump<B>(
     source: Source<S, B>,
@@ -56,7 +63,7 @@ function* interpret<A, S>(
       let move = source.next;
       if (isMarker(request)) {
         cleaning += cleanupChange(request);
-        if (isReport(request)) errors.push(request.error);
+        if (isReport(request)) errors.push(request.caught);
       } else if (isStop(request)) {
         if (cleaning === 0) return request;
         const cause = request;
@@ -69,17 +76,14 @@ function* interpret<A, S>(
         } catch (error) {
           // After an abort the program stops here. An unrelated error stays
           // visible as the defect.
-          if (isAborted())
-            return isAbortOf(error, reason())
-              ? cancelled(reason())
-              : defect(error);
+          if (isAborted()) return exitFor(error);
           move = () => source.throw(error);
         }
       } else move = () => source.throw(Error("No handler for a request"));
       if (isAborted() && !isReport(request))
         return matchLeaving(
           request,
-          (error): Primary<B, S> => defect(error),
+          (error): Primary<B, S> => exitFor(error),
           found => {
             errors.push(...found);
             return cancelled(reason());
@@ -97,12 +101,16 @@ function* interpret<A, S>(
   try {
     primary = yield* pump(source, false);
   } catch (error) {
-    primary = defect(error);
+    primary = exitFor(error);
   }
   // Ask the program itself whether it still has to close. An error does not
   // tell, since it may have come from this function.
   if (source.isLive()) yield* pump(watched(close(iterator, pass)), true);
-  return withErrors(primary, errors);
+  const inOrder = errors.toSorted((one, next) => one.order - next.order);
+  return withErrors(
+    primary,
+    inOrder.map(({ error }) => error),
+  );
 }
 
 function* pass<S>(signal: S): Steps<S, void> {

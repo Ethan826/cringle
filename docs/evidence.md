@@ -28,6 +28,8 @@ fitted to Cringle on 2026-12-28.
 5. No source supports the claim. Search first, and write down the date, the queries and
    what they found. The claim then needs an adversarial review, a recorded fallback and
    Ethan's approval.
+6. A sentence of the design says what cannot happen. It needs a program that tries to
+   break it, run on Node and Bun, before its commit.
 
 ## Where each claim stands
 
@@ -35,12 +37,12 @@ Required layers come first. "None" marks a gap.
 
 | Claim | Rules | Base | Middle | Top |
 | --- | --- | --- | --- | --- |
-| C1a. If the close ends, the cleanup of each block that the program had entered starts, from the inside out. Cleanup in `ensuring` or `scoped` is not closed early. It goes on until it returns, throws or stops. | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds. Includes a `finally` entered by an exception. No program has `ensuring` or `scoped` inside a `finally` ([F36](findings.md)). | **None** |
+| C1a. If the close ends, the cleanup of each block that the program had entered starts, from the inside out. Cleanup in `ensuring` or `scoped` is not closed early. It goes on until it returns, throws or stops. | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds. Includes a `finally` entered by an exception. Includes whole programs inside a `finally`. | **None** |
 | C1b. While a program closes, no code outside its cleanup resumes, unless JavaScript replaces the close ([F8, F37](findings.md)). | 1, 2, 3, 5 | P1 to P4 | Yes, within bounds. The search leaves out the exceptions. | **None** |
 | C2a. A cancellation cannot come between an open and its release. | 1, 2, 3, 4 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | **None** |
 | C2b. Each opened resource gets one release attempt, in the right order. | 1, 2, 3, 5 | The same as C2a | The same as C2a | **None** |
 | C3. Once the runner sees a cancellation, only cleanup runs. | 1, 2, 3, 4 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive | **None** |
-| C4. No error disappears, except in a plain `finally` (rule 2 of the design). **The prototype breaks this ([F35](findings.md)).** | 1, 2, 3, 4, 5 | P8 | Yes, within bounds that leave out F35 | **None** |
+| C4. No error disappears, except in a plain `finally` (rule 2 of the design). | 1, 2, 3, 4, 5 | P8 | Yes, within bounds | **None** |
 | C5. An abort is told apart from another rejection. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Strange errors have tests only. | **None** |
 | C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3, 4 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes, over [listed types](../sketch/tracked/search/README.md#types) | Part. Proved for requests in an older model. Nothing on recovery. |
 | C7. A request gets the answer meant for it. | 1, 2, 3, 4 | Compiler tests that a key is one literal | Part. The search over handler types checks inputs, answers and results for one request at a time. | Part, in an older model |

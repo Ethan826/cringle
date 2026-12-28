@@ -41,7 +41,7 @@ Section 8 has no counterpart for three parts of our protocol.
 - In the paper, a `finally` clause may start a second finalization. If the handler of the
   second one is under the handler of the first, it may cut the first one short. In
   Cringle, the remaining cleanup of `ensuring` and `scoped` still runs. Beside another exit, each of its errors is listed, except in a case
-  that the prototype gets wrong ([F35](../docs/findings.md)). A throw in a plain
+  that the prototype got wrong at first ([F35](../docs/findings.md)). A throw in a plain
   `finally` can replace an earlier error, and a `catch` can handle it.
 - The paper has no cancellation by a caller outside the program.
 
