@@ -1,74 +1,105 @@
 // Properties of one run, read from its events alone. They use neither the
-// library's rules nor the oracle's, so they can catch a mistake that both share.
-// F19 was such a mistake.
+// library nor the oracle, nor the program that ran, so they can catch a mistake
+// that the other two share. F19 was such a mistake.
+//
+// Each event has a kind and the id of its node. It also has the region it ran
+// in, which is "body" or one cleanup, and the scope that owns what it opens.
+// These are recorded while the program runs. One handler can serve both a body
+// and a cleanup, so its place in the program does not tell.
 
-const idsIn = node =>
-  typeof node === "object"
-    ? [node.id, ...Object.values(node).flatMap(idsIn)]
-    : [];
-const nodesIn = node =>
-  typeof node === "object"
-    ? [node, ...Object.values(node).flatMap(nodesIn)]
-    : [];
-const isAsk = ({ type }) => type === "ask" || type === "asking";
+const edges = new Set(["start", "end"]);
+const isEdge = ({ kind }) => edges.has(kind);
+const steps = new Set(["io", "throw", "opening"]);
+const releasing = new Set(["release", "build"]);
+const closing = new Set(["finally", "leave", ...releasing]);
+const isBody = ({ region, kind }) => region === "body" && !closing.has(kind);
+const nameOf = ({ kind, id }) => `${kind}${id}`;
 
-/** The nodes that may run as cleanup, including handlers that cleanup asks. */
-const cleanupIds = program => {
-  const nodes = nodesIn(program);
-  const cleanups = nodes.flatMap(({ cleanup }) => (cleanup ? [cleanup] : []));
-  const isAsking = cleanups.flatMap(nodesIn).some(isAsk);
-  const clauses = nodes.flatMap(({ clause }) => (clause ? [clause] : []));
-  return new Set([...cleanups, ...(isAsking ? clauses : [])].flatMap(idsIn));
-};
-const split = event => {
-  const [, kind, id] = /^(\D+)(\d+)$/.exec(event);
-  return { kind, id: Number(id) };
-};
-const alwaysCleanup = new Set(["release", "build", "finally"]);
-
-/** Lists what is wrong with a run, given its full log. */
-export const problemsIn = (program, { log, abortedAt, primary }) => {
+/** A step ends before anything else happens, so no two of them overlap. */
+const overlaps = events => {
   const problems = [];
-  const cleanup = cleanupIds(program);
-  const isCleanup = ({ kind, id }) =>
-    alwaysCleanup.has(kind) || cleanup.has(id);
-  const events = log.map(split);
-
-  // A step ends before anything else happens, so no two cleanups overlap.
-  events.forEach(({ kind, id }, index) => {
-    if (kind !== "start ") return;
-    const end = events.findIndex(
-      (event, at) => at > index && event.kind === "end " && event.id === id,
-    );
-    const between = events.slice(index + 1, end);
-    const isStep = event => event.id === id && event.kind !== "start ";
-    if (end < 0 || !between.every(isStep))
-      problems.push(`step ${id} overlaps another`);
-  });
-
-  if (abortedAt !== undefined) {
-    // The step that was running may open what it was opening. After that, only
-    // cleanup.
-    const isEdge = ({ kind }) => kind === "start " || kind === "end ";
-    const running = events
-      .slice(0, abortedAt)
-      .findLast(event => !isEdge(event));
-    const [next, ...others] = events
-      .slice(abortedAt)
-      .filter(event => !isEdge(event));
-    const isOpened = next?.kind === "open" && next.id === running.id;
-    for (const event of isOpened || !next ? others : [next, ...others])
-      if (!isCleanup(event))
-        problems.push(`${event.kind}${event.id} ran after the abort`);
-    if (!isCleanup(running) && !/^(Cancelled|Defect)/.test(primary))
-      problems.push(`${primary} hides the abort`);
+  let current;
+  for (const event of events) {
+    if (current !== undefined && event.id !== current)
+      problems.push(`${nameOf(event)} ran inside step ${current}`);
+    if (event.kind === "start") current = event.id;
+    if (event.kind === "end") current = undefined;
   }
+  return current === undefined ? problems : [...problems, "a step never ended"];
+};
 
-  const count = (kinds, id) =>
-    events.filter(event => kinds.includes(event.kind) && event.id === id)
-      .length;
-  for (const id of new Set(events.map(event => event.id)))
-    if (count(["open"], id) !== count(["release", "build"], id))
-      problems.push(`resource ${id} was not released exactly once`);
+/** After an abort the program's own code stops, and the exit shows it. */
+const abortProblems = (events, abortedAt, primary) => {
+  if (abortedAt === undefined) return [];
+  const running = events.slice(0, abortedAt).findLast(event => !isEdge(event));
+  const later = events.slice(abortedAt).filter(event => !isEdge(event));
+  // Plain code that cancels its own run may go on until it asks for a step.
+  if (running.kind === "halt")
+    return later
+      .filter(isBody)
+      .filter(({ kind }) => steps.has(kind) || kind === "recover")
+      .map(event => `${nameOf(event)} started after the abort`);
+  // The step that was running may still open what it was opening.
+  const [next] = later;
+  const isOpened = next?.kind === "open" && next.id === running.id;
+  const problems = later
+    .slice(isOpened ? 1 : 0)
+    .filter(isBody)
+    .map(event => `${nameOf(event)} ran after the abort`);
+  if (isBody(running) && !/^(Cancelled|Defect)/.test(primary))
+    problems.push(`${primary} hides the abort`);
   return problems;
 };
+
+/** After a stop, a body goes on only in a recovery. */
+const stopProblems = events =>
+  events.flatMap((event, index) => {
+    if (event.kind !== "stop" || event.region !== "body") return [];
+    const next = events
+      .slice(index + 1)
+      .filter(isBody)
+      .find(e => !isEdge(e));
+    return next && next.kind !== "recover"
+      ? [`${nameOf(next)} ran after ${nameOf(event)}`]
+      : [];
+  });
+
+/**
+ * Follows what each open scope owes. A resource goes to a scope that is open
+ * and not yet releasing. A scope releases only while it is the innermost one,
+ * newest first, does nothing else from then on, and owes nothing when it ends.
+ */
+const ownershipProblems = events => {
+  const problems = [];
+  const open = [];
+  for (const event of events.filter(each => !isEdge(each))) {
+    const { kind, scope, resource } = event;
+    const innermost = open.at(-1);
+    if (kind === "enter") open.push({ scope, owed: [], isReleasing: false });
+    else if (kind === "open") {
+      const owner = open.find(each => each.scope === scope);
+      if (!owner || owner.isReleasing)
+        problems.push(`${nameOf(event)} has no scope to own it`);
+      else owner.owed.push(resource);
+    } else if (releasing.has(kind)) {
+      if (innermost?.owed.at(-1) !== resource)
+        problems.push(`${nameOf(event)} is not the next release`);
+      innermost?.owed.pop();
+      if (innermost) innermost.isReleasing = true;
+    } else if (kind === "leave") {
+      if (innermost?.scope !== scope) problems.push("a scope left out of turn");
+      if (innermost?.owed.length) problems.push("a scope left something open");
+      open.pop();
+    } else if (innermost?.isReleasing)
+      problems.push(`${nameOf(event)} ran while its scope was releasing`);
+  }
+  return open.length ? [...problems, "a scope never ended"] : problems;
+};
+
+/** Lists what is wrong with a run. */
+export const problemsIn = ({ events, abortedAt, primary }) => [
+  ...overlaps(events),
+  ...abortProblems(events, abortedAt, primary),
+  ...stopProblems(events),
+  ...ownershipProblems(events),
+];

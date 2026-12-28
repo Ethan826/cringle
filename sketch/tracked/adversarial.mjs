@@ -1,5 +1,5 @@
-// Counterexamples from two reviews of the design. Each one broke the prototype
-// on 2026-12-27. See findings F10 to F24 in docs/findings.md.
+// Counterexamples from three reviews of the design. Each one broke the prototype
+// on 2026-12-27. See findings F10 to F32 in docs/findings.md.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fail } from "../do/result.ts";
@@ -16,6 +16,7 @@ import { cancelled, defect, done, isCleanupFailed, isDefect } from "./exit.ts";
 import { ensuring } from "./exits.ts";
 import { handle, operation } from "./handler.ts";
 import { gen, succeed } from "./program.ts";
+import * as Recover from "./recover.ts";
 import { catchTag } from "./recover.ts";
 import { runPromiseExit, runSyncExit } from "./run.ts";
 
@@ -212,6 +213,81 @@ test("Catching a cleanup error discharges it, and only it", () => {
   assert.ok(isCleanupFailed(exit));
   assert.deepEqual(exit.primary, done("fallback"));
   assert.deepEqual(exit.errors, [spill]);
+});
+
+test("F26: a tag that cannot be read is a defect, after cleanup", () => {
+  const unreadable = Error("unreadable");
+  const error = {
+    get _tag() {
+      throw unreadable;
+    },
+  };
+  const log = journal();
+  const body = gen(function* () {
+    yield* fileIn(log, "file");
+    return yield* fail(error);
+  });
+  const recover = catchTag("Read", () => assert.fail("it did not match"));
+  assert.deepEqual(runSyncExit(recover(scoped(body))), defect(unreadable));
+  assert.deepEqual(log.events, ["open file", "close file"]);
+});
+
+test("F27: catch receives an error that has no tag", () => {
+  const recover = Recover.catch(({ message }) => succeed(message));
+  assert.deepEqual(
+    runSyncExit(recover(fail({ message: "plain" }))),
+    done("plain"),
+  );
+});
+
+test("F28: a forged step opens nothing", () => {
+  const log = journal();
+  const genuine = sync(() => log.note("opened"));
+  const inherited = Object.create(genuine);
+  const copied = { ...genuine, taking: () => genuine };
+  for (const forged of [inherited, copied]) {
+    const program = scoped(acquireRelease(forged, () => log.say("closed")));
+    assert.ok(isDefect(runSyncExit(program)));
+    assert.deepEqual(log.events, []);
+  }
+});
+
+test("F31: plain code may finish after it cancels its own run", async () => {
+  const controller = new AbortController();
+  const log = journal();
+  const returning = gen(function* () {
+    controller.abort("self");
+    log.note("finished");
+    return 1;
+  });
+  assert.deepEqual(await runPromiseExit(returning, controller.signal), done(1));
+  assert.deepEqual(log.events, ["finished"]);
+});
+
+test("F32: an error survives an abort from the program itself", async () => {
+  const unreadable = Error("unreadable");
+  const hostile = {
+    get _tag() {
+      throw unreadable;
+    },
+  };
+  const recover = catchTag("Other", () => assert.fail("it did not match"));
+  for (const [ending, error] of [
+    [boom, boom],
+    [fail(hostile), unreadable],
+  ]) {
+    const controller = new AbortController();
+    const inner = gen(function* () {
+      if (ending === boom) throw boom;
+      return yield* ending;
+    });
+    const program = gen(function* () {
+      controller.abort("self");
+      return yield* recover(inner);
+    });
+    const exit = await runPromiseExit(program, controller.signal);
+    assert.deepEqual(exit, defect(error));
+  }
 });
 
 test("One symbol names one operation", () => {

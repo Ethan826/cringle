@@ -1,6 +1,6 @@
 // Runs programs on the library with an abort during each host step in turn and
 // without one. Compares each run with the oracle and checks its invariants.
-import { actual, modes } from "./actual.mjs";
+import { actual, logOf, modes } from "./actual.mjs";
 import { problemsIn } from "./invariants.mjs";
 import { expected } from "./oracle.mjs";
 import {
@@ -34,15 +34,15 @@ const count = key => {
 // A search that never reaches an exit says nothing about it.
 const exits = ["Done", "Failure", "Defect", "Cancelled"];
 const failures = [];
-const isStep = event => !/^(start|end) /.test(event);
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 let programs = 0;
 let runs = 0;
 const compare = async (program, abortAt, mode) => {
   const want = expected(program, abortAt, mode === "rejecting");
   const { abortedAt, ...run } = await actual(program, abortAt, mode);
-  const got = { ...run, log: run.log.filter(isStep) };
-  const problems = problemsIn(program, { ...run, abortedAt });
+  const { primary, errors, steps } = run;
+  const got = { log: logOf(run.events), primary, errors, steps };
+  const problems = problemsIn({ ...run, abortedAt });
   runs += 1;
   count(want.primary.split(" ")[0]);
   if (want.errors.length) count("with cleanup errors");

@@ -14,35 +14,50 @@ import {
 
 export type Reply<S, S2> = (signal: S) => Steps<S2, void>;
 
+/** A program's iterator that knows whether it has ended. */
+export interface Source<S, A> {
+  readonly next: () => IteratorResult<S | Marker, A>;
+  readonly throw: (error: unknown) => IteratorResult<S | Marker, A>;
+  readonly isLive: () => boolean;
+}
+export const watched = <S, A>(iterator: Steps<S, A>): Source<S, A> => {
+  let live = true;
+  const watch = (move: () => IteratorResult<S | Marker, A>) => {
+    live = false;
+    const step = move();
+    live = !step.done;
+    return step;
+  };
+  return {
+    next: () => watch(() => iterator.next()),
+    throw: error => watch(() => iterator.throw(error)),
+    isLive: () => live,
+  };
+};
+
 // Runs a program to its end. An error thrown by a reply, or by the runner, is
 // thrown at the step that asked. If this generator is closed, so is the program.
 export function* drive<S, A, S2>(
   iterator: Steps<S, A>,
   reply: Reply<S, S2>,
 ): Steps<S2, A> {
-  let live = true;
-  const advance = (move: () => IteratorResult<S | Marker, A>) => {
-    live = false;
-    const step = move();
-    live = !step.done;
-    return step;
-  };
+  const source = watched(iterator);
   try {
-    let step = advance(() => iterator.next());
+    let step = source.next();
     while (!step.done) {
       const signal = step.value;
-      let move = () => iterator.next();
+      let move = source.next;
       try {
         if (isMarker(signal)) yield signal;
         else yield* reply(signal);
       } catch (error) {
-        move = () => iterator.throw(error);
+        move = () => source.throw(error);
       }
-      step = advance(move);
+      step = move();
     }
     return step.value;
   } finally {
-    if (live) yield* close(iterator, reply);
+    if (source.isLive()) yield* close(iterator, reply);
   }
 }
 
@@ -50,9 +65,11 @@ export function* drive<S, A, S2>(
 // of return, JavaScript resumes the caller of yield*. So next is safe only
 // between the cleanup markers, or when the sender said it has more to do. A
 // closer always ends with closed, and whoever is closing it answers with return.
+// If an error is on its way out meanwhile, each marker says so.
 export function* close<S, S2>(
   iterator: Steps<S, unknown>,
   reply: Reply<S, S2>,
+  leaving?: Leaving,
 ): Steps<S2, void> {
   const shut = () => iterator.return(undefined);
   let move = shut;
@@ -75,7 +92,7 @@ export function* close<S, S2>(
       if (isMarker(signal)) {
         depth += cleanupChange(signal);
         isAhead = signal.more;
-        yield withMore(signal);
+        yield withMore(signal, leaving);
       } else if (depth === 0) {
         yield report(Error("Unexpected request during cleanup. Use ensuring."));
       }
@@ -89,8 +106,8 @@ export function* close<S, S2>(
     }
     closed = true;
   } finally {
-    if (closed) yield mark("closed");
-    else yield* close(iterator, reply);
+    if (closed) yield mark("closed", leaving);
+    else yield* close(iterator, reply, leaving);
   }
 }
 

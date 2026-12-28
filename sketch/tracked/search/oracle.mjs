@@ -90,6 +90,12 @@ export const expected = (program, abortAt, isRejecting = false) => {
     io: ({ id }, env) => host(`io${id}`, env),
     throw: ({ id }, env) => host(`throw${id}`, env, { error: `e${id}` }),
     raise: ({ id }) => thrown(`e${id}`),
+    // Plain code that cancels its own run goes on until the next check.
+    halt: ({ id }) => {
+      log.push(`halt${id}`);
+      aborted = true;
+      return ok;
+    },
     stop: (_, env) => stop(env),
     ask: (_, env) => ask(env),
     acquire: ({ id, how }, env) => {

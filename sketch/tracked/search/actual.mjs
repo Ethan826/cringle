@@ -38,121 +38,159 @@ const abortErrorFor = reason =>
  */
 export const modes = ["sync", "promise", "late", "rejecting"];
 
+const unseen = new Set(["start", "end", "enter", "leave", "stop"]);
+/** The events that the oracle also predicts, as text. */
+export const logOf = events =>
+  events
+    .filter(({ kind }) => !unseen.has(kind))
+    .map(({ kind, id }) => `${kind}${id}`);
+
 export const actual = async (program, abortAt, mode) => {
-  const log = [];
+  const events = [];
   const controller = new AbortController();
   let steps = 0;
+  let made = 0;
   let abortedAt;
+  const fresh = () => ++made;
   const abort = () => {
-    abortedAt ??= log.length;
+    abortedAt ??= events.length;
     controller.abort("abort");
   };
-  const work = (label, { error, opens }) => {
-    log.push(label);
+  const work = (event, { error, resource }) => {
+    events.push(event);
     steps += 1;
     const isAborting = steps === abortAt;
-    if (isAborting && mode !== "late") abort();
-    if (error !== undefined) {
-      if (isAborting) abort();
-      throw Error(error);
-    }
-    const open = () => opens && log.push(opens);
+    if (isAborting && (mode !== "late" || error !== undefined)) abort();
+    if (error !== undefined) throw Error(error);
+    const open = () => {
+      const opened = resource && fresh();
+      if (resource) events.push({ ...event, kind: "open", resource: opened });
+      return opened;
+    };
     return { isAborting, open };
   };
-  const host = (id, label, options = {}) => {
-    if (mode === "sync") return sync(() => work(label, options).open());
+  const host = (event, options = {}) => {
+    if (mode === "sync") return sync(() => work(event, options).open());
     return promise(async signal => {
-      log.push(`start ${id}`);
+      events.push({ ...event, kind: "start" });
       try {
-        const { isAborting, open } = work(label, options);
+        const { isAborting, open } = work(event, options);
         await null;
         if (isAborting && mode === "rejecting" && signal.aborted)
-          throw id % 2 ? abortErrorFor(signal.reason) : signal.reason;
-        open();
+          throw event.id % 2 ? abortErrorFor(signal.reason) : signal.reason;
+        const opened = open();
         if (isAborting && mode === "late") queueMicrotask(abort);
+        return opened;
       } finally {
-        log.push(`end ${id}`);
+        events.push({ ...event, kind: "end" });
       }
     });
   };
-  const release = (id, how) => () => {
+  const release = (id, how) => resource => {
+    const event = { id, region: "release", resource };
     if (how === "unbuildable") {
-      log.push(`build${id}`);
+      events.push({ ...event, kind: "build" });
       throw Error(`build${id}`);
     }
     const error = how === "throws" ? `release${id}` : undefined;
-    return host(id, `release${id}`, { error });
+    return host({ ...event, kind: "release" }, { error });
   };
+
+  // The place is where a node runs: its region, and the scope around it.
   const compilers = {
     ret: () => succeed(undefined),
-    io: ({ id }) => host(id, `io${id}`),
-    throw: ({ id }) => host(id, `throw${id}`, { error: `e${id}` }),
+    io: ({ id }, place) => host({ kind: "io", id, ...place }),
+    throw: ({ id }, place) =>
+      host({ kind: "throw", id, ...place }, { error: `e${id}` }),
     raise: ({ id }) =>
       gen(function* () {
         throw Error(`e${id}`);
       }),
-    stop: () => stop,
-    ask: () => ask(),
-    seq: ({ id, first, second }) =>
+    halt: ({ id }, place) =>
       gen(function* () {
-        yield* compile(first);
-        log.push(`then${id}`);
-        yield* compile(second);
+        events.push({ kind: "halt", id, ...place });
+        abort();
       }),
-    handle: ({ clause, body }) => {
-      const answer = handle(ask, () => compile(clause));
-      return answer(compile(body));
+    stop: ({ id }, place) =>
+      gen(function* () {
+        events.push({ kind: "stop", id, ...place });
+        return yield* stop;
+      }),
+    ask: (_, place) => ask(place),
+    acquire: ({ id, how }, place) => {
+      const event = { kind: "opening", id, ...place };
+      return acquireRelease(host(event, { resource: true }), release(id, how));
     },
-    recover: ({ id, body, next }) => {
+    seq: ({ id, first, second }, place) =>
+      gen(function* () {
+        yield* compile(first, place);
+        events.push({ kind: "then", id, ...place });
+        yield* compile(second, place);
+      }),
+    // A clause runs in the region that asked and owns things where it stands.
+    handle: ({ clause, body }, place) => {
+      const answer = handle(ask, ({ region }) =>
+        compile(clause, { ...place, region }),
+      );
+      return answer(compile(body, place));
+    },
+    recover: ({ id, body, next }, place) => {
       const recovery = catchTag("Stop", () => {
-        log.push(`recover${id}`);
-        return compile(next);
+        events.push({ kind: "recover", id, ...place });
+        return compile(next, place);
       });
-      return recovery(compile(body));
+      return recovery(compile(body, place));
     },
-    catch: ({ id, body, next }) =>
+    catch: ({ id, body, next }, place) =>
       gen(function* () {
         try {
-          return yield* compile(body);
+          return yield* compile(body, place);
         } catch {
-          log.push(`catch${id}`);
+          events.push({ kind: "catch", id, ...place });
         }
-        return yield* compile(next);
+        return yield* compile(next, place);
       }),
-    finally: ({ id, body }) =>
+    finally: ({ id, body }, place) =>
       gen(function* () {
         try {
-          return yield* compile(body);
+          return yield* compile(body, place);
         } finally {
-          log.push(`finally${id}`);
+          events.push({ kind: "finally", id, ...place });
         }
       }),
-    ensuring: ({ body, cleanup }) => {
-      const cleaned = ensuring(compile(cleanup));
-      return cleaned(compile(body));
-    },
-    scoped: ({ body }) => scoped(compile(body)),
-    acquire: ({ id, how }) => {
-      const open = host(id, `opening${id}`, { opens: `open${id}` });
-      return acquireRelease(open, release(id, how));
-    },
-    asking: ({ id, body }) =>
+    asking: ({ id, body }, place) =>
       gen(function* () {
         try {
-          return yield* compile(body);
+          return yield* compile(body, place);
         } finally {
-          log.push(`finally${id}`);
-          yield* ask();
-          log.push(`asked${id}`);
+          events.push({ kind: "finally", id, ...place });
+          yield* ask(place);
+          events.push({ kind: "asked", id, ...place });
+        }
+      }),
+    ensuring: ({ id, body, cleanup }, place) => {
+      const region = `cleanup of ${id}`;
+      const cleaned = ensuring(compile(cleanup, { ...place, region }));
+      return cleaned(compile(body, place));
+    },
+    scoped: ({ id, body }, place) =>
+      gen(function* () {
+        const scope = fresh();
+        events.push({ kind: "enter", id, ...place, scope });
+        try {
+          return yield* scoped(compile(body, { ...place, scope }));
+        } finally {
+          events.push({ kind: "leave", id, ...place, scope });
         }
       }),
   };
-  const compile = node => compilers[node.type](node);
+  const compile = (node, place) => compilers[node.type](node, place);
 
-  const exit = await runPromiseExit(compile(program), controller.signal);
+  const source = compile(program, { region: "body" });
+  const exit = await runPromiseExit(source, controller.signal);
   const isFailed = isCleanupFailed(exit);
   return {
-    log,
+    events,
     primary: nameOfExit(isFailed ? exit.primary : exit),
     errors: isFailed ? exit.errors.map(nameOf) : [],
     steps,

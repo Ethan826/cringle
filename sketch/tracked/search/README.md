@@ -10,12 +10,17 @@ Each comparison covers the order of all events, the exit, the cleanup errors in
 order and the number of steps. [invariants.mjs](invariants.mjs) then checks each
 run from its events alone:
 
-- after an abort, nothing runs but cleanup, and the exit does not hide the abort;
-- each resource that opened has exactly one release attempt;
-- no step starts before the last one has ended.
+- steps never overlap;
+- once an abort is seen, only cleanup runs, and the exit does not hide the abort;
+- after a stop, the body goes on only in a recovery;
+- a scope that is open owns each resource, releases it once and newest first,
+  does nothing else while it releases, and owes nothing when it ends.
 
-The invariants use neither the library nor the oracle. They exist because the
-library and the oracle once shared a mistake ([F19](../../../docs/findings.md)).
+The events say where each step ran and which scope owns what it opened. The
+invariants do not see the program, the library or the oracle. They exist because
+the library and the oracle once shared a mistake
+([F19](../../../docs/findings.md)). [invariants.test.mjs](invariants.test.mjs)
+breaks real runs in ten ways and requires a complaint about each.
 
 Every program runs without an abort, and with an abort at each step in four ways:
 during a `sync` step, during a `promise` step, after a promise ends and before
@@ -33,15 +38,15 @@ Every program also has an outer scope and an outer handler.
 
 | Search | Programs | Runs |
 | --- | ---: | ---: |
-| wide: every kind of node, up to size 5 | 150,921 | 1,224,138 |
+| wide: every kind of node, up to size 5 | 186,410 | 1,384,904 |
 | deep: fewer kinds of node, up to size 6 | 33,390 | 268,308 |
-| random: every kind, sizes 6 to 15, a fixed seed | 90,000 | 986,004 |
-| random on Node | 20,000 | 219,452 |
+| random: every kind, sizes 6 to 15, a fixed seed | 90,000 | 878,272 |
+| random on Node | 20,000 | 195,216 |
 
 Only the first two are exhaustive. The random one is a sample.
 
 The kinds are: return, a step that works or throws, a plain `throw`, a stop, a
-request, `acquireRelease` with a release that works, throws or cannot be built,
+request, plain code that cancels the run, `acquireRelease` with a release that works, throws or cannot be built,
 `seq`, a plain `finally` with and without a request, `catch`, `catchTag`,
 `ensuring`, `scoped`, and a handler that works, throws, stops or opens a
 resource. The deep search uses return, a working step, a stop, a request, a
@@ -50,20 +55,36 @@ working resource, `scoped`, a handler that stops, `seq`, `catchTag` and
 
 ## What it leaves out
 
-- An abort before the run, or from the program's own plain code.
+- An abort before the run.
 - A throw in a plain `finally` ([F8](../../../docs/findings.md)).
 - Errors that throw when they are read.
 - The values that steps return and handlers answer.
 - More than one operation or tag, `None`, `handleWith` and loops.
-- The types. The search says nothing about what compiles.
 
 Tests in [tracked.mjs](../tracked.mjs) and [adversarial.mjs](../adversarial.mjs)
 cover some of these with examples.
 
-## Does it find real defects?
+## Types
 
-It found [F18](../../../docs/findings.md), which our tests and a review had
-missed. Run on older code, it found the wrong release order, the lost release and
-the work after an abort again. On 2026-12-27 we planted eleven defects in the
-current code, and it found ten. The eleventh was in the first case listed above,
-and tests find it.
+[types.mjs](types.mjs) looks for a recovery that compiles and whose type is false.
+It combines 23 error types, 8 tag types, `catchTag` and `catch`, and 47 claims.
+A claim says that no failure is left, that the callback gets a certain type, or
+that the failure left over has a certain type. TypeScript says which of the 9,729
+combinations compile. Each of those runs with every sample value that TypeScript
+lets in, 7,777 runs in all, and the claim must hold.
+
+It covers recovery only. It says nothing about `handle`, and its lists of types
+and values are ours. It skips a value that is false to its own type before the
+library sees it.
+
+## Do they find real defects?
+
+The run search found [F18 and F32](../../../docs/findings.md), which our tests and
+the reviews had missed. Run on older code, it found the wrong release order, the
+lost release and the work after an abort again. The type search finds F23, F24,
+F25 and F27 in the versions that had them.
+
+On 2026-12-28 we planted six defects in the runner and three in the types. The
+run search found all six, and the type search found two. The third let numbers be
+tags in one of the places that refuse them, which changed nothing. With all of
+those places changed, the type search and the compiler tests both find it.

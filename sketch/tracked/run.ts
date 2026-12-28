@@ -8,7 +8,7 @@ import {
   type Exit,
   type Primary,
 } from "./exit.ts";
-import { close } from "./exits.ts";
+import { close, watched, type Source } from "./exits.ts";
 import type { Program, Steps } from "./program.ts";
 import {
   cleanupChange,
@@ -17,7 +17,6 @@ import {
   isStop,
   isTrue,
   matchLeaving,
-  type Marker,
   type Stop,
 } from "./signals.ts";
 
@@ -105,27 +104,6 @@ function* interpret<A, S>(
   if (source.isLive()) yield* pump(watched(close(iterator, pass)), true);
   return withErrors(primary, errors);
 }
-
-/** A program's iterator that knows whether it has ended. */
-interface Source<S, A> {
-  readonly next: () => IteratorResult<S | Marker, A>;
-  readonly throw: (error: unknown) => IteratorResult<S | Marker, A>;
-  readonly isLive: () => boolean;
-}
-const watched = <S, A>(iterator: Steps<S, A>): Source<S, A> => {
-  let live = true;
-  const watch = (move: () => IteratorResult<S | Marker, A>) => {
-    live = false;
-    const step = move();
-    live = !step.done;
-    return step;
-  };
-  return {
-    next: () => watch(() => iterator.next()),
-    throw: error => watch(() => iterator.throw(error)),
-    isLive: () => live,
-  };
-};
 
 function* pass<S>(signal: S): Steps<S, void> {
   yield signal;

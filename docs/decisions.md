@@ -58,3 +58,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 21. 2026-12-27. Ethan sent a review of the third draft. "I would hold approval
     for another round." It asks to resolve F19 to F24 before the oracle becomes
     a Lean model.
+22. 2026-12-28. Ethan sent a review of the fourth draft. "I would approve the
+    architectural direction, including the single-step acquisition restriction.
+    I would hold final approval of the design for one more focused revision."

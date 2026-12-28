@@ -92,7 +92,10 @@ export const report = (error: unknown): Marker => ({
   error,
 });
 /** Pass on a marker from a program that is being closed. */
-export const withMore = (marker: Marker): Marker => ({ ...marker, more: true });
+export const withMore = (marker: Marker, leaving?: Leaving): Marker =>
+  marker.at === "report"
+    ? { ...marker, more: true }
+    : { ...mark(marker.at, marker.leaving ?? leaving), more: true };
 export const isMarker = (signal: unknown): signal is Marker =>
   isTagged(signal, "Marker");
 

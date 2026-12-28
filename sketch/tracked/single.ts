@@ -10,11 +10,14 @@ type IsUnion<T, All = T> = T extends unknown
 
 // A record needs a property for a literal key. For string, symbol, or a pattern
 // such as `Read:${string}`, it has an index signature, which {} satisfies.
-type IsOpen<T extends PropertyKey> =
+type IsOpen<T extends string | symbol> =
   {} extends Record<T, unknown> ? true : false;
 
-/** T if it is one literal or unique symbol, and never otherwise. */
-export type Single<T> = [T] extends [PropertyKey]
+/**
+ * T if it is one string literal or one unique symbol, and never otherwise. A
+ * number does not count, since any number may enter a numeric enum member.
+ */
+export type Single<T> = [T] extends [string | symbol]
   ? IsOpen<T> extends true
     ? never
     : IsUnion<T> extends true

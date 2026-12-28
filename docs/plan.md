@@ -72,4 +72,5 @@ has the steps.
 2. Done: Ethan answered Q1 through Q9.
 3. Done: a review of the second draft, with five blockers.
 4. Done: a review of the third draft, with six findings.
-5. Ethan reviews the fourth draft of the [design](design.md).
+5. Done: a review of the fourth draft. It approves the architecture.
+6. Ethan reviews the fifth draft of the [design](design.md).

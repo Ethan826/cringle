@@ -3,6 +3,25 @@
 Reviews of the sketch, newest first. Each finding stays here until a commit
 fixes it or Ethan decides against a fix.
 
+## 2026-12-28, review of the fourth design draft
+
+Ethan sent this review of commit `c6b5854`. It approves the architecture. We
+reproduced each finding and wrote tests for it before the fix.
+
+| ID | What happened | Now |
+| --- | --- | --- |
+| F25 | A number could enter the type of a numeric enum member, so `catchTag` removed a failure it did not handle. | Tags are string literals. |
+| F26 | If reading an error's tag threw, the error left as a failure that the type had removed. | The read error is thrown, after cleanup. |
+| F27 | An error typed without a tag could have one. `catchTag` then gave its callback a value of the wrong type. | `catchTag` needs a tag on every error. `catch` handles the rest. |
+| F28 | An object shaped like a step could open a resource and never register its release. | Steps have a private field that only the library can set. |
+| F29 | The invariants guessed from the program which steps were cleanup, and accepted broken runs. | Runs record it, and the invariants no longer see the program. |
+| F30 | The invariants counted releases and did not check owner or order. | They follow what each scope owes, event by event. |
+| F31 | Rule 8 said that a canceled program stops at once. JavaScript cannot do that. | Rule 8 lists the checkpoints. |
+| F32 | A program that canceled its own run and then threw inside a recovery lost the error. We found this when F31 added such programs to the search. | Recovery closes only a program that is still open. |
+
+The search over types also found that an enum member and a literal with the same
+text counted as different tags. We had not seen this before. It is fixed.
+
 ## 2026-12-27, review of the third design draft
 
 Ethan sent this review of commit `8149468`. We reproduced each finding, wrote

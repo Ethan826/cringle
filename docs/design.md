@@ -1,10 +1,10 @@
 # Cringle version 1 design
 
-**Fourth draft of 2026-12-27. Ethan has not approved it.** It answers a
-[review of the third draft](findings.md#2026-12-27-review-of-the-third-design-draft).
-The largest change is rule 7, where an open is now one step. The code in
-[sketch/tracked](../sketch/tracked/README.md) follows the rules below, and its
-tests run on Bun and Node.
+**Fifth draft of 2026-12-28. Ethan has not approved it.** It answers a
+[review of the fourth draft](findings.md#2026-12-28-review-of-the-fourth-design-draft)
+that approved the architecture and asked for clearer limits on what a TypeScript
+value proves. The code in [sketch/tracked](../sketch/tracked/README.md) follows
+the rules below, and its tests run on Bun and Node.
 
 ## The main idea
 
@@ -35,18 +35,27 @@ lint rule in version 1 finds the direct calls we can recognize. It helps a team
 keep the discipline, and it cannot show that an imported function is pure.
 
 **Removing an entry needs evidence.** The type may drop an effect only if the
-handler covers all of it at run time. So `handle` takes an operation with one
-exact key, and `catchTag` takes one literal tag. A tag chosen at run time, a
-wide `string`, a pattern such as `` `Read:${string}` `` or a union of keys does
-not compile. The types and the running code must also agree on what has a tag.
-Any object or function with a `_tag` does.
+handler covers all of it at run time.
+
+- `handle` takes an operation whose key is one unique symbol.
+- `catchTag` takes one string literal. A union, a wide `string`, a pattern such
+  as `` `Read:${string}` `` or a number does not compile. TypeScript lets any
+  number into a numeric enum member, so a number's type proves nothing.
+- `catchTag` compiles only if every error in the list has a tag that is one
+  string literal. A value may have fields that its type does not show, so an
+  error typed `{ message: string }` could have any tag.
+- `catch` recovers from every failure and gives its callback every error. Use it
+  when some errors have no tag.
+
+This assumes that a value has the type TypeScript gives it. A cast, `any` or a
+number in a numeric enum can break that before Cringle sees the value.
 
 ## The entries
 
 | Entry | Added by | Removed by |
 | --- | --- | --- |
 | `None` | an `Option` | `catchNone` |
-| `Failure<E>` | a `Result`, `try`, `tryPromise` | `catchTag`, one error at a time |
+| `Failure<E>` | a `Result`, `try`, `tryPromise` | `catchTag`, one error at a time, or `catch`, all of them |
 | your own operation | calling it | `handle` or `handleWith` |
 | `IO` | `sync`, `try` | the runner |
 | `Async` | `promise`, `tryPromise` | the runner |
@@ -145,8 +154,9 @@ and the cleanup errors in the order they happened.
    program closes and its cleanup finishes. Only then does the recovery's own
    code run.
 7. **A scope owns what is opened in it.** `acquireRelease` takes an open that is
-   one step: `sync`, `promise`, `try` or `tryPromise`. A longer program does not
-   compile.
+   one step: `sync`, `promise`, `try` or `tryPromise`. Only the library can make
+   a step. A longer program, a copy of a step or an object shaped like one does
+   not compile, and one that gets past the types opens nothing.
    - Before the step, the acquisition reserves its scope. That is the nearest
      scope around the request. A request made by a handler goes to the scope
      around the handler, so a shared connection outlives the block that first
@@ -171,10 +181,17 @@ and the cleanup errors in the order they happened.
    The promise is one attempt for each resource, and a report of how it went. A
    broken release can leave its resource open. Returning a resource from its own
    scope hands over a closed one, and the compiler does not catch that.
-8. **A canceled program runs no more of its own code, except cleanup.** The
-   runner checks before each step and after it. A step that has started is never
-   abandoned. If it was opening a resource, the scope owns the result, and the
-   program does not receive it.
+8. **Once the runner sees a cancellation, the program never resumes.** Only its
+   cleanup runs. The runner looks before each step, after each step, and when
+   `ensuring`, `scoped` or a recovery ends its cleanup. These are the
+   checkpoints. JavaScript cannot interrupt plain code between them, so code that
+   is already running goes on until it returns or reaches the next one.
+
+   Returning is not a checkpoint. A program that cancels its own run and then
+   returns has finished its work, and the exit is `Done`.
+
+   A step that has started is never abandoned. If it was opening a resource, the
+   scope owns the result, and the program does not receive it.
 
    There is no deadline. A step or a release that never ends keeps the caller
    waiting forever. A canceled run ends if every started step ends, every
@@ -186,9 +203,11 @@ and the cleanup errors in the order they happened.
    cleanup. A cleanup error is listed beside `Cancelled`. Cleanup gets a signal
    that is not aborted.
 
-   A program may throw anything, and reading it can run its code. If that
-   throws, the value is not an abort. Whatever goes wrong in the runner itself,
-   a program that is still open gets closed.
+   A program may throw anything, and reading it can run its code. If reading a
+   rejection throws, it is not an abort. If reading the tag of a failure throws,
+   nobody can say whether `catchTag` handles it, so that error is thrown after
+   cleanup. Whatever goes wrong in the runner itself, a program that is still
+   open gets closed.
 10. **One symbol names one operation.** `operation` accepts one unique symbol
     and throws if that symbol already has an operation, since two would answer
     each other's requests. An operation's key, input and answer types are exact,
@@ -250,16 +269,19 @@ the code.
 | A database closes before the cursor that uses it (F12) | Ownership |
 | A resource whose release cannot be built has no release at all (F14) | Ownership |
 | A recovery runs before cleanup (F15) | Control flow |
-| An error disappears because an abort arrives during cleanup (F18) | Outcomes |
-| A handler drops a failure or request that it does not handle (F10, F11, F23, F24) | Effect tracking |
+| An error disappears because an abort arrives during cleanup, or came from the program itself (F18, F32) | Outcomes |
+| A recovery gets an error of another type (F27) | Effect tracking |
+| A handler drops a failure or request that it does not handle (F10, F11, F23 to F26) | Effect tracking |
 
 The model must treat an open as one step that also hands over ownership. If it
 let other code run between the two, it would allow F13 and F19.
 
 Lean can show that removing a covered effect is sound in the model. It cannot
-show that TypeScript's types ask for the coverage. F10, F11, F23 and F24 all
-happened there, so [compiler tests](../sketch/tracked/adversarial.types.ts) must hold
-that boundary. The existing [handler proof](../research/laws/README.md) has the
+show that TypeScript's types ask for the coverage. A theorem about recovery from
+a list of distinct errors helps only if the types keep the errors distinct. F10,
+F11 and F23 to F28 all happened there, so [compiler tests](../sketch/tracked/adversarial.types.ts) and a
+[search over types](../sketch/tracked/search/README.md#types) must hold that
+boundary. The existing [handler proof](../research/laws/README.md) has the
 same limit.
 
 For the other groups, tests compare the model with the code on generated

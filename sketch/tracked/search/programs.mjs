@@ -26,7 +26,7 @@ const join = {
 export const grammars = {
   wide: {
     leaves: [
-      ...["ret", "io", "throw", "raise", "stop", "ask"].map(leaf),
+      ...["ret", "io", "throw", "raise", "halt", "stop", "ask"].map(leaf),
       ...["works", "throws", "unbuildable"].map(acquire),
     ],
     unary: [

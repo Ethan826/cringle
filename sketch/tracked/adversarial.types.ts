@@ -3,8 +3,9 @@
 import { pipe } from "../do/pipe.ts";
 import type { Failure } from "../do/result.ts";
 import { handle, handleWith, operation, type Operation } from "./handler.ts";
-import { acquireRelease, sync } from "./effects.ts";
+import { acquireRelease, sync, type IO, type Step } from "./effects.ts";
 import { gen, succeed, type Program } from "./program.ts";
+import * as Recover from "./recover.ts";
 import { catchTag } from "./recover.ts";
 import type { Request } from "./signals.ts";
 
@@ -16,6 +17,7 @@ declare const wideTag: string;
 declare const loose: Program<number, Failure<{ readonly _tag: string }>>;
 declare const paired: Program<number, Failure<{ readonly _tag: "A" | "B" }>>;
 
+const one = () => succeed(1);
 pipe(
   risky,
   // @ts-expect-error B1: the runtime handles one of the two tags
@@ -26,19 +28,8 @@ pipe(
   // @ts-expect-error B1: a wide tag covers failures it does not handle
   catchTag(wideTag, () => succeed(1)),
 );
-// An error that may have another tag stays, and the callback sees its value.
-const kept: Program<number, Failure<{ readonly _tag: "A" | "B" }>> = pipe(
-  paired,
-  catchTag("A", error => {
-    const tag: "A" = error._tag;
-    return succeed(tag.length);
-  }),
-);
-// @ts-expect-error B1: that error may still occur
-const lost: Program<number, never> = pipe(
-  paired,
-  catchTag("A", () => succeed(1)),
-);
+// @ts-expect-error an error whose own tag is a union cannot be told apart
+pipe(paired, catchTag("A", one));
 
 const Left: unique symbol = Symbol("Left");
 const Right: unique symbol = Symbol("Right");
@@ -56,7 +47,6 @@ const loosened: Operation<typeof Left, string, number | string> = left;
 
 declare const wideKey: Operation<symbol, string, number>;
 declare const twoKeys: Operation<typeof Left | typeof Right, string, number>;
-const one = () => succeed(1);
 const clause = () => ({ answer: one, result: (value: number) => value });
 // @ts-expect-error B2: handling a wide key removes unrelated operations
 pipe(right("x"), handle(wideKey, one));
@@ -100,3 +90,49 @@ acquireRelease(
   sync(() => 1),
   () => succeed(0),
 );
+
+// F25. A number may enter a numeric enum member, so only strings are tags.
+declare enum Code {
+  Read = 1,
+  Write = 2,
+}
+declare const code: Code.Read;
+// @ts-expect-error an enum member of a number is not evidence of its value
+pipe(failing(code), catchTag(code, one));
+declare const digit: 1;
+// @ts-expect-error nor is any number a tag
+pipe(failing(digit), catchTag(digit, one));
+
+// F27. A value of an untagged type may have a tag that its type does not show.
+type Missing = { readonly _tag: "Missing"; readonly path: string };
+type Untagged = { readonly message: string };
+declare const mixed: Program<number, Failure<Missing | Untagged>>;
+declare const apart: Program<number, Failure<Missing> | Failure<Untagged>>;
+declare const optional: Program<
+  number,
+  Failure<Missing | { readonly _tag?: "Other" }>
+>;
+declare const unknownError: Program<number, Failure<unknown>>;
+// @ts-expect-error one member has no tag
+pipe(mixed, catchTag("Missing", one));
+// @ts-expect-error the same with two failures in the list
+pipe(apart, catchTag("Missing", one));
+// @ts-expect-error the tag may be missing
+pipe(optional, catchTag("Missing", one));
+// @ts-expect-error nothing is known about the error
+pipe(unknownError, catchTag("Missing", one));
+// catch gives the callback every error and removes them all.
+const any: Program<number | string, never> = pipe(
+  mixed,
+  Recover.catch(error => {
+    const seen: Missing | Untagged = error;
+    return succeed("path" in seen ? seen.path : seen.message);
+  }),
+);
+
+// F28. Only the library makes steps.
+const genuine = sync(() => 1);
+// @ts-expect-error a copy with its own parts is not a step
+const imitation: Step<number, IO> = { ...genuine, taking: () => genuine };
+// @ts-expect-error nor is a plain copy
+const copy: Step<number, IO> = { ...genuine };

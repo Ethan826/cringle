@@ -21,11 +21,11 @@ Read the files in this order.
 that the compiler must reject. [tracked.mjs](tracked.mjs) checks each rule at
 run time. On 2026-12-27 we also broke the prototype in 22 ways, one at a time.
 The tests caught each one, after five new cases. A review then found
-[eight more problems](../../docs/findings.md), and a second one six more, that the tests
-had missed.
+[eight more problems](../../docs/findings.md) that the tests had missed. Two
+more reviews found others.
 [adversarial.mjs](adversarial.mjs) and
 [adversarial.types.ts](adversarial.types.ts) keep those cases. The
-[search](search/README.md) runs every small program, and
+[searches](search/README.md) run every small program and check types, and
 [premises.mjs](premises.mjs) tests what we assume about JavaScript.
 
 ## The closing protocol

@@ -24,16 +24,30 @@ export const isIO = (signal: unknown): signal is IO => asksFor(signal, ioKey);
 export const isAsync = (signal: unknown): signal is Async =>
   asksFor(signal, asyncKey);
 
+type Take<A> = (value: A) => void;
+
 /**
- * A program that does one step of work outside itself. Taking hands its result
- * over inside that step, before any other code of the program can run.
+ * A program that does one step of work outside itself. Only this file can make
+ * one, or hand its result over inside the step, before any other code of the
+ * program can run. The private field keeps copies and imitations out, both in
+ * the types and at run time.
  */
-export interface Step<A, S> extends Program<A, S> {
-  readonly taking: (take: (value: A) => void) => Program<A, S>;
+class HostStep<A, S> implements Program<A, S> {
+  readonly #make: (take: Take<A>) => Program<A, S>;
+  constructor(make: (take: Take<A>) => Program<A, S>) {
+    this.#make = make;
+  }
+  [Symbol.iterator](): Steps<S, A> {
+    return this.#make(() => {})[Symbol.iterator]();
+  }
+  static taking<A, S>(step: HostStep<A, S>, take: Take<A>): Program<A, S> {
+    return step.#make(take);
+  }
 }
-const step = <A, S>(
-  make: (take: (value: A) => void) => Program<A, S>,
-): Step<A, S> => ({ ...make(() => {}), taking: make });
+export type Step<A, S> = HostStep<A, S>;
+
+const step = <A, S>(make: (take: Take<A>) => Program<A, S>): Step<A, S> =>
+  new HostStep(make);
 
 /** Do synchronous work when the program reaches this step. */
 export const sync = <A>(work: () => A): Step<A, IO> =>
@@ -78,7 +92,7 @@ const orFail = <A, S, E>(
   step(take =>
     gen(function* () {
       try {
-        return yield* work.taking(take);
+        return yield* HostStep.taking(work, take);
       } catch (thrown) {
         return yield* fail(toError(thrown));
       }
@@ -129,7 +143,7 @@ export const acquireRelease = <A, S, C extends Request>(
 ): Program<A, S | Scope<C>> =>
   gen(function* () {
     const commit = yield* reserve<C>();
-    return yield* open.taking(value => commit(() => release(value)));
+    return yield* HostStep.taking(open, value => commit(() => release(value)));
   });
 
 // Building a release runs the caller's code, so a throw there is a failed

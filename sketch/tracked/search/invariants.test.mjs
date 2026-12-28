@@ -1,0 +1,69 @@
+// The checker has to reject broken runs. Each case takes the events of a real
+// run and breaks one thing.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { actual } from "./actual.mjs";
+import { problemsIn } from "./invariants.mjs";
+import { closed, numbered } from "./programs.mjs";
+
+const leaf = type => ({ type });
+const acquire = { type: "acquire", how: "works" };
+const seq = (first, second) => ({ type: "seq", first, second });
+const run = (body, abortAt = 0, mode = "sync") =>
+  actual(numbered(closed(body)), abortAt, mode);
+const at = (events, kind, nth = 0) =>
+  events.indexOf(events.filter(event => event.kind === kind)[nth]);
+const without = (events, index) => events.toSpliced(index, 1);
+const move = (events, from, to) =>
+  without(events, from).toSpliced(to, 0, events[from]);
+
+test("Ownership over every prefix of a run", async () => {
+  const real = await run(seq(acquire, acquire));
+  const { events } = real;
+  assert.deepEqual(problemsIn(real), []);
+  const second = at(events, "release", 1);
+  const broken = {
+    "a release is missing": without(events, second),
+    "a release ran twice": events.toSpliced(second, 0, events[second]),
+    "the oldest closed first": move(events, second, at(events, "release")),
+    "a release came before its open": move(events, second, at(events, "open")),
+    "the scope left first": move(events, at(events, "leave"), second),
+    "the body went on during release": events.toSpliced(second, 0, {
+      ...events[at(events, "then")],
+    }),
+  };
+  for (const [name, changed] of Object.entries(broken))
+    assert.notDeepEqual(problemsIn({ ...real, events: changed }), [], name);
+});
+
+test("An abort, with one handler for the body and its cleanup", async () => {
+  const asks = seq(leaf("ask"), leaf("ask"));
+  const program = { type: "ensuring", body: asks, cleanup: leaf("ask") };
+  const real = await run(program, 1);
+  const { events } = real;
+  assert.deepEqual(problemsIn(real), []);
+  const again = [...events.slice(0, -1), events[at(events, "io")]];
+  const extra = { ...real, events: [...again, events.at(-1)] };
+  assert.deepEqual(problemsIn(extra), ["io3 ran after the abort"]);
+  const hidden = { ...real, primary: "Done" };
+  assert.deepEqual(problemsIn(hidden), ["Done hides the abort"]);
+});
+
+test("A stop, with code after it", async () => {
+  const real = await run(seq(leaf("stop"), leaf("io")));
+  assert.deepEqual(problemsIn(real), []);
+  const { events } = real;
+  const next = { kind: "io", id: 9, region: "body" };
+  const resumed = events.toSpliced(at(events, "stop") + 1, 0, next);
+  assert.deepEqual(problemsIn({ ...real, events: resumed }), [
+    "io9 ran after stop5",
+  ]);
+});
+
+test("Two steps at once", async () => {
+  const real = await run(seq(leaf("io"), leaf("io")), 0, "promise");
+  assert.deepEqual(problemsIn(real), []);
+  const { events } = real;
+  const overlapping = move(events, at(events, "end"), at(events, "end", 1));
+  assert.notDeepEqual(problemsIn({ ...real, events: overlapping }), []);
+});
