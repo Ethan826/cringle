@@ -51,6 +51,20 @@ The sketch already adapts Hodos's type class instances and law checks.
 For further ports, keep the existing generator protocol and the notices
 from each source.
 
+## Purity and labels
+
+These come from [decision 79](decisions.md), and all of them wait until after the alpha.
+
+- An environment that is declared as one, which only `provide(config, value)` can answer. Asking
+  twice then gives the same value. It needs a short design with that law.
+- Operations for the clock, random numbers and logging, so that honest code is also short.
+- A test helper that runs a program twice with the same answers, while `Date.now`, `Math.random`
+  and `fetch` throw, and compares the two runs. It finds mistakes and proves nothing.
+- Labels for the sources of `IO` and `Async`, so that a type can say that a program reads the clock
+  and does not write to the console. An agent looks for prior art first. Open questions are what
+  identifies a label, since [F33](findings.md) rules out unique symbols, and whether the types stay
+  short enough to read.
+
 ## If code comes from Hodos
 
 Copy from a commit such as `ca0736f` (release 1.1.2) and bring the notice in

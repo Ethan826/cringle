@@ -378,3 +378,23 @@ test("F46: cleanup gets every answer, also after an abort", async () => {
   assert.deepEqual(exit, cancelled("why"));
   assert.equal(answers, 3);
 });
+
+test("Rule 8: a loop that reaches no checkpoint goes on after an abort", async () => {
+  // The two loops that the rule names. If one of them ends early, the rule and
+  // this test are out of date.
+  for (const step of [() => idle, () => addFinalizer(idle)]) {
+    const controller = new AbortController();
+    let round = 0;
+    const loop = gen(function* () {
+      while (round < 1000) {
+        round += 1;
+        if (round === 3) controller.abort("why");
+        yield* step();
+      }
+    });
+    const exit = await runPromiseExit(scoped(loop), controller.signal);
+    assert.equal(round, 1000);
+    // The end of the scope is a checkpoint.
+    assert.deepEqual(exit, cancelled("why"));
+  }
+});

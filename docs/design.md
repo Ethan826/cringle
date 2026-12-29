@@ -34,6 +34,20 @@ call to `console.log` or `fetch` inside a block, a throw or an endless loop. A
 lint rule in version 1 finds the direct calls we can recognize. It helps a team
 keep the discipline, and it cannot show that an imported function is pure.
 
+**Code in a program is pure, except for state of its own.** This is a rule for the people who
+write programs. It covers the body of a `gen`, a handler's clause and every callback.
+
+- Anything that reads or changes something outside the run goes in `sync` or `promise`. That
+  includes the clock, random numbers, logging and a shared variable.
+- A program may change state that it creates during the run, if nothing outside the run can see it
+  change. A handler keeps such state in `handleWith`. It may return the finished state, as a
+  handler that collects a log does.
+- An environment is constant. If something in it acts or changes, that part is itself a program.
+
+The compiler cannot check this rule, and the types are true only for code that follows it. A
+handler with the clause `() => sync(() => ++count)` adds `IO`. With `() => succeed(++count)`, the
+type lists nothing, and `run` accepts the program.
+
 **Removing an entry needs evidence.** The type may drop an effect only if the
 handler covers all of it at run time.
 

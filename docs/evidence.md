@@ -28,7 +28,7 @@ fitted to Cringle on 2026-12-28.
 5. No source supports the claim. Search first, and write down the date, the queries and
    the results. The claim then needs an adversarial review, a recorded fallback and
    Ethan's approval.
-6. A sentence of the design says what cannot happen. Before that sentence is
+6. A sentence of the design says what cannot happen, or what always happens. Before that sentence is
    committed, a program that tries to break it has to run on Node and Bun.
 
 ## Where each claim stands

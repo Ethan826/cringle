@@ -290,3 +290,17 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     a plain `finally` stops. (3) Rule 4 says that a `catch` in a cleanup sees a stop as an error.
     (4) One agent repairs the Lean statements and gives the searches values, and then a fresh agent
     attacks them a third time, for an estimated 500,000 to 650,000 tokens. "Approved".
+78. 2026-12-28. Point 5 of decision 59 also covers a sentence of the design that says what always
+    happens. It needs a program that tries to break it, on Node and Bun, before its commit. Rule 8
+    said that a canceled run always ends, and nobody had tried to break that (F46). "Yes to your
+    rule".
+79. 2026-12-28. Five points. (1) The design gets the rule that code in a program is pure, except
+    for state of its own, and our examples are checked against it. (2) The backlog gets an
+    environment that is declared and answered with `provide`, operations such as `Clock` and
+    `Random`, and a test helper that runs a program twice. (3) Synchronous and async work stay
+    separate entries. (4) Labels for the sources of `IO` and `Async` need research, a design and
+    proofs before anyone builds them, and a label is not a global string. (5) Once the present Lean
+    statements are settled, the coordinator drafts one that says that a run performs only the
+    effects in its list, if the code follows the rule of point 1. "This requires research methinks,
+    or at least competent design and proofs. I agree with what your saying. Prior art on IO lables
+    would be nice. And not global strings, right?"

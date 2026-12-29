@@ -150,3 +150,18 @@ same<typeof load, (id: string) => Program<number, Log>>(true);
 const replaceIn = replace(monad);
 const replaced = pipe(greet, replaceIn("done" as string));
 same<typeof replaced, Program<string, Log>>(true);
+
+// The compiler cannot check that a clause is pure. The first handler tells the
+// truth about a counter outside the run. The second hides it, and it compiles.
+const next = operation<void, number>()("Next");
+const asksNext = gen(function* () {
+  return yield* next();
+});
+let count = 0;
+const honest = handle(next, () => sync(() => ++count))(asksNext);
+same<typeof honest, Program<number, IO>>(true);
+// @ts-expect-error run refuses the outside work that the type lists
+run(honest);
+const hidden = handle(next, () => succeed(++count))(asksNext);
+same<typeof hidden, Program<number, never>>(true);
+run(hidden);
