@@ -1,7 +1,7 @@
 # Draft statements about closing, cleanup and cancellation
 
-**None of the claims here is proved, and Ethan has not approved them.** The one theorem written by
-hand shows that an older wording of C3 is false. They are
+**Only C2a is proved here, and Ethan has approved only that one.** Another theorem
+shows that an older wording of C3 is false. The claims are
 candidates for the claims C1a to C5 in the [evidence page](../../../docs/evidence.md), about the
 current [design](../../../docs/design.md). The proofs in the folder above are about an older model.
 
@@ -17,6 +17,7 @@ current [design](../../../docs/design.md). The proofs in the folder above are ab
 | [Ending.lean](Ending.lean) | When a run ends, for C1a |
 | [Claims.lean](Claims.lean) | C1a, C1b, C2a and C2b |
 | [ClaimsOfExits.lean](ClaimsOfExits.lean) | C3, C4 and C5 |
+| [OwnsAtOnce.lean](OwnsAtOnce.lean) | The proof of C2a |
 | [Meets.lean](Meets.lean) | Runs that the claims must accept |
 | [MeetsMore.lean](MeetsMore.lean) | The same, after the first attack |
 | [MeetsErrors.lean](MeetsErrors.lean) | The same, after the second attack |

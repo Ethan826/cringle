@@ -2,7 +2,8 @@ import Announce
 import Ending
 import Flight
 /-! The claims of docs/evidence.md, C1a to C2b, as propositions. C3 to C5
-are in ClaimsOfExits.lean. Nothing here is proved. A claim is a check of a trace,
+are in ClaimsOfExits.lean. C2a is proved in OwnsAtOnce.lean, and the others
+are not. A claim is a check of a trace,
 required of every run of every program, for every answer of the host and every
 moment of cancellation. -/
 namespace Cringle.Tracked

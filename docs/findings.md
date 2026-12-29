@@ -117,6 +117,18 @@ Code in a cleanup catches an error that a block has thrown again, does more work
 the same error. The library cannot tell that from an error that passes through a plain `finally`,
 so the error keeps its first place.
 
+### F48. A canceled run may never end, although rule 8 said that it does. Open.
+
+JavaScript lets a plain `finally` with a `continue` override the closing of a program (F37). So
+`for (;;) { try { yield* step } finally { continue } }` goes on after a cancellation without end. The
+same happens if a `finally` throws and a `catch` inside a loop takes the error. Rule 8 of the
+[design](design.md) named conditions for a canceled run to end, and these loops meet all of them. The
+third attack on the draft Lean statements found this, and it happens on Node and Bun. The planned
+lint rule forbids such a `finally`.
+
+The coordinator had written that sentence of rule 8 on the same day and had tried only its two
+exceptions, against [decision 78](decisions.md). An agent now tries to keep the guarantee.
+
 ### F47. A handler's answer could end a closing finally. Fixed.
 
 This came from the fix of F46. A program closes, and its plain `finally` runs a program with a

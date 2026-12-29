@@ -322,3 +322,9 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     draft of the Lean statements and the pages. The comparison of the prototype with the Lean model
     becomes a part of the Lean workflow, which Ethan sees before a push. A new kind of program in
     the search goes into every set of programs, or the search page says why not. "Yes."
+85. 2026-12-28. After the third attack on the Lean statements. (1) Ethan has read C2a and approved it
+    for a proof. (2) The other claims get simpler. "A canceled run ends" becomes a claim of its
+    own, with a later proof. A new claim says that a trace makes sense. C1b, C4 and C5 are restated.
+    (3) The new forms must reject every bad trace and catch every planted mistake that the
+    present ones do. A fresh agent then attacks them, for an estimated 400,000 to 500,000 tokens in
+    all. "Approved."

@@ -25,7 +25,8 @@ statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
   support the design. [Evidence](docs/evidence.md) says why, claim by claim.
-- No claim has a proof for the current design. C1 to C5 are the core.
+- C2a is the first claim with a proof for the current design, in
+  [OwnsAtOnce.lean](research/laws/tracked/OwnsAtOnce.lean). C1 to C5 are the core.
 
 ## Resume here
 
@@ -48,12 +49,11 @@ Do these in order.
    so look at `uptime` first.
 3. **Done: the push** of `71a6e8a`. What the reviews left is in `R/push-2026-12-28` and in the
    [backlog](docs/backlog.md).
-4. **The Lean statements.** The repaired draft is in
-   [research/laws/tracked](research/laws/tracked/README.md). `lean.yml` runs its searches and planted
-   mistakes on each push. Two agents have attacked it, and the last repair is in
-   `R/repair-lean-2/report.md`. A third attack is running or done
-   ([decision 77](docs/decisions.md)), in `S/attack3`. After it, Ethan reads the statements. Prove
-   nothing until Ethan has approved them. The repair found [F47](docs/findings.md), which is fixed.
+4. **The Lean statements.** The draft is in [research/laws/tracked](research/laws/tracked/README.md).
+   Three agents have attacked it. The last report is `R/attack-lean-3/report.md`. Ethan approved C2a
+   for a proof, and a simpler form of the other claims ([decision 85](docs/decisions.md)). An agent
+   writes that form in `S/simplify`. Then a fresh agent attacks it, and Ethan reads it. Prove only
+   what Ethan has approved. Another agent tries to keep rule 8 ([F48](docs/findings.md)), in `S/rule8`.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
    the trial is in `R/task2`. A fresh agent attacked both, and its report is
    `R/task2-attack/report.md`. The worst finding was that the trial lost the tag of an error written
