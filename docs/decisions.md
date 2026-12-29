@@ -395,3 +395,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 103. 2026-12-29. (1) The coordinator may commit the findings F53 to F55 and the corrected front page
      locally. (2) A hook in this repository blocks the heavy commands of decision 102 on the Mac,
      for the coordinator and its agents. "Yes."
+104. 2026-12-29. (1) `AGENTS.md` says that green runs on GitHub on the exact commit count as `verify`, in
+     place of a local run before each commit. (2) The coordinator may send the Skills session its
+     suggestion to run a new check over real past examples. "Yes."
+105. 2026-12-29. The coordinator may commit the fixes of F53 to F55 locally, with the change of `AGENTS.md`
+     and the pages. It then pushes that commit to a throwaway `check/...` branch. "Approved."

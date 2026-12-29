@@ -7,28 +7,38 @@ fixes it or Ethan decides against a fix.
 
 The coordinator ran each program again, on Node and Bun. All three defects are older than the fixes
 of F51 and F52. They need a stop whose tag throws or changes when it is read, and no program of the
-search has one.
+search has one yet. Tests in [tags.mjs](../sketch/tracked/tags.mjs) cover all three.
 
-### F55. A `catch` can see the error of a tag that changes. Open.
+### F55. A `catch` can see the error of a tag that changes. Fixed.
 
 A tag reads "Other" the first time and throws the second time. `catchTag` reads it twice: once to
 select the stop and once to pass it on. The second error goes into the program, where a `catch` takes
 it, and the run ends as `Done`. Rule 9 of the [design](design.md) says that such an error ends the
 run, and that no `catch` in the program sees it.
 
-### F54. The error of an unreadable tag can still be listed too early. Open.
+The second read now happens outside the program, so its error is thrown after cleanup, like that of
+the first read. If the second read matches the tag, the run ends with an error that says so. The first
+fix read the tag only once. An older test refused it, since the program could then end with a failure
+that the type had removed.
+
+### F54. The error of an unreadable tag can still be listed too early. Fixed.
 
 This is what is left of F52. In a cleanup, a block throws an error and a `catch` takes it. Later the
 tag of a stop throws the same error, after a cleanup that failed too. The exit lists the error of the
 tag first, and rule 5 asks for it last. `recover` throws the error itself, so it can know that the
-throw is new, as the runner does for a step since F49.
+throw is new, as the runner does for a step since F49. Its last marker now says so, and the
+runner forgets the old place.
 
-### F53. A cancellation can hide the error of an unreadable tag. Open.
+### F53. A cancellation can hide the error of an unreadable tag. Fixed.
 
 The tag of a stop throws. While that program closes, a plain `finally` recovers from a second stop
 whose tag throws too, and the caller cancels during a cleanup there. The exit is a `Defect` with the
 second error, and it does not mention the first. Without the cancellation, the first one is the defect
-and the second is listed. A marker has one place for the error around it, and here there are two.
+and the second is listed. A marker had one place for the error around it, and here there are two.
+
+The runner looked for a cancellation while the program was still closing. The Lean model does not. Now
+the runner waits for the last marker of the closer, which has the error that is on its way out. So a
+marker no longer needs the error around it, and that code is gone.
 
 ## 2026-12-28, found while checking the claims
 

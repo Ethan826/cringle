@@ -34,9 +34,9 @@ approved. The Lean model of the design has eleven claims, C0 to C5. Ten of them 
 
 ## Resume here
 
-**State on 2026-12-29, at the fifth reset.** GitHub has `f7030f1` on `main`. Eleven local
+**State on 2026-12-29, at the fifth reset.** GitHub has `f7030f1` on `main`. Thirteen local
 commits come after it, up to `5bf4db0`. All three workflows passed on that commit, on a throwaway branch
-that is deleted. The three open findings F53 to F55 still need a commit. The drafts in `docs/tasks` that Git does not know stay out. `R` stands for
+that is deleted. After that come the findings F53 to F55 (`92d4117`) and the hook (`7ef11e7`). The drafts in `docs/tasks` that Git does not know stay out. `R` stands for
 `~/Desktop/projects/cringle-runs`.
 
 Of the eleven claims, all but C0 have a proof for the Lean model.
@@ -71,9 +71,9 @@ Do these in order.
    The attack estimates 450,000 to 700,000 tokens for a proof of C0, in two sessions.
 3. **The next push to `main`** has the proofs of C1a to C1e, C3, C4 and C5, the fixes of F50 to
    F52 and `check.yml`. A fresh agent has read F50 (`R/read-f50/report.md`). The second
-   reader of F51 and F52 found F53, F54 and F55, which are open (`R/read-f51/report.md`). It also lists four
-   parts of the fix that no test covers, and sentences to correct in the tracked README and in
-   `signals.ts`. Fix these first, each with a failing test. Then the push needs a second reader for the new
+   reader of F51 and F52 found F53 to F55 (`R/read-f51/report.md`). They are fixed, each with a test, and
+   the searches have not run on the fix. The search still has no program whose tag throws or changes, so
+   add one, and point it at `92d4117` to see that it finds them. Then the push needs a second reader for the new
    fixes, a prose review of the pages that changed since `f7030f1`, and an OK. Nobody
    has reviewed the comments of the new Lean files.
 4. **The dossier.** When C0 is settled, write the one that the proof-dossier skill describes, for
@@ -137,8 +137,6 @@ proof of C1d. The coordinator has these proposals from its retrospectives for Et
 3. `bun run prose` also lints the comments of the Lean files.
 4. The hook for commits asks for a record of `verify`, or of the green runs on GitHub, for the tree.
 5. A better verdict for the timings, before the alpha ([backlog](docs/backlog.md)).
-6. `AGENTS.md` still says to run `bun run verify` before each commit. Since decisions 99 and 102, green
-   runs on GitHub take its place, so that line should change.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

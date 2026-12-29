@@ -86,13 +86,12 @@ export function* forward<S>(signal: S): Steps<S, void> {
 // of return, JavaScript resumes the caller of yield*. So next is safe only
 // between the cleanup markers, or when the sender said it has more to do. A
 // closer always ends with closed, and whoever is closing it answers with return.
-// If an error is on its way out meanwhile, each marker says so. A recovery
-// closes its program by itself, and its last marker says that too.
+// A recovery closes its program by itself, and its last marker says so. If an
+// error is on its way out, that marker has it.
 export function* close<S, S2>(
   iterator: Steps<S, unknown>,
   reply: Reply<S, S2>,
-  leaving?: Leaving,
-  last: () => Marker = () => mark("closed", leaving),
+  last: () => Marker = () => mark("closed"),
 ): Steps<S2, void> {
   const shut = () => whileClosing(() => iterator.return(undefined));
   let move = shut;
@@ -118,7 +117,7 @@ export function* close<S, S2>(
         // The runner may stop at the marker, so the cut is reported before it.
         const isCut = depth === 0 && isOwnEnd(signal);
         if (isCut) yield* reportCut(signal);
-        yield withMore(isCut ? withoutLeaving(signal) : signal, leaving);
+        yield withMore(isCut ? withoutLeaving(signal) : signal);
       } else if (depth === 0) {
         const message = "Unexpected request during cleanup. Use ensuring.";
         yield report(caught(Error(message)));
@@ -134,7 +133,7 @@ export function* close<S, S2>(
     closed = true;
   } finally {
     if (closed) yield last();
-    else yield* close(iterator, reply, leaving);
+    else yield* close(iterator, reply);
   }
 }
 

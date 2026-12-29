@@ -13,7 +13,7 @@ import {
   isStop,
   mark,
   markOwnEnd,
-  thrown,
+  thrownAnew,
 } from "./signals.ts";
 import type { Single } from "./single.ts";
 
@@ -93,15 +93,14 @@ const recover = <A, S, X, Rest, B, S2>(
       throw error;
     } finally {
       const reply = (signal: S) => passInCleanup(signal, split.isRest);
-      const leaving = failed && thrown(failed.error);
       // The error of a tag is thrown after the cleanup, so it gets its place
       // only then (F52). Without a stop or an error, somebody else is closing
       // this program.
       const last = () => {
-        if (failed) return markOwnEnd("closed", thrown(failed.error));
+        if (failed) return markOwnEnd("closed", thrownAnew(failed.error));
         return ended ? markOwnEnd("closed") : mark("closed");
       };
-      if (watching.isLive()) yield* close(iterator, reply, leaving, last);
+      if (watching.isLive()) yield* close(iterator, reply, last);
     }
     if (isReturned(ended)) return ended.value;
     // Under drive, an error that it throws while it closes cannot wake a caller.
@@ -110,13 +109,13 @@ const recover = <A, S, X, Rest, B, S2>(
 
 // A tag may change when it is read again, so a stop that was not selected
 // before may look selected here. It must not be dropped.
-function* pass<Rest>(
+const checked = <Rest>(
   signal: unknown,
   isRest: (signal: unknown) => signal is Rest,
-): Steps<Rest, void> {
-  if (!isRest(signal)) throw Error("Stop during cleanup", { cause: signal });
-  yield signal;
-}
+): Rest => {
+  if (isRest(signal)) return signal;
+  throw Error("The tag of a stop changed", { cause: signal });
+};
 
 // In cleanup every stop is an error, whichever stops this block recovers from.
 // So nobody asks for its tag, which may run the program's code (F45).
@@ -125,7 +124,7 @@ function* passInCleanup<Rest>(
   isRest: (signal: unknown) => signal is Rest,
 ): Steps<Rest, void> {
   if (isStop(signal)) throw Error("Stop during cleanup", { cause: signal });
-  yield* pass(signal, isRest);
+  yield checked(signal, isRest);
 }
 
 // A stop during cleanup is not this block's exit, so it is passed on.
@@ -140,10 +139,14 @@ function* watch<A, S, X, Rest>(
     let move = source.next;
     depth += cleanupChange(signal);
     if (depth === 0 && isSelected(signal)) return selected(signal);
+    // This may read the tag again. If that throws, the error leaves from here,
+    // so no catch in the program sees it (F55).
+    const isOutside = depth === 0 && !isMarker(signal);
+    const outside = isOutside ? [checked(signal, isRest)] : [];
     try {
       if (isMarker(signal)) yield signal;
       else if (depth > 0) yield* passInCleanup(signal, isRest);
-      else yield* pass(signal, isRest);
+      for (const passed of outside) yield passed;
     } catch (error) {
       move = () => source.throw(error);
     }

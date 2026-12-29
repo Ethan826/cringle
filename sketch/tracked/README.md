@@ -28,6 +28,7 @@ more reviews found others.
 [closing.mjs](closing.mjs) tests what a plain `finally` does while its program closes. The
 [searches](search/README.md) run every small program and check types, and
 [premises.mjs](premises.mjs) tests what we assume about JavaScript.
+[tags.mjs](tags.mjs) tests stops whose tag throws or changes when it is read.
 
 ## The closing protocol
 

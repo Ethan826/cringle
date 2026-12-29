@@ -16,8 +16,11 @@ bun run verify   # both, and the full search
 Use Bun to install, run scripts and run tests. The runtime witnesses also run
 on Node, because users of the library will, and Node overflows earlier.
 
-Run `bun run verify` before each commit. It needs Node 26, Bun, Python 3
-and the Lean version in `research/laws/lean-toolchain`. The tinyeffect
+The full check runs on GitHub, and [a hook](tools/heavy-hook.py) refuses it on Ethan's Mac.
+Green runs of `check.yml`, `search.yml` and `lean.yml` on the exact commit count as
+`bun run verify`. Before you commit, run `bun run format:check`, `bun run prose`,
+`bun run types`, `bun run gates` and the test files that the change needs. `verify` itself needs
+Node 26, Bun, Python 3 and the Lean version in `research/laws/lean-toolchain`. The tinyeffect
 study has its own install and runs by hand. Its README has the commands.
 
 When a commit changes a rule or a finding, search every page for its number, such

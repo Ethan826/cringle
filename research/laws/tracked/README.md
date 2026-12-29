@@ -93,10 +93,10 @@ claim is false (see Limits).
 - C1c accepts a few harmless traces that no program has. The run starts twice, a cancellation is
   recorded twice, or code runs in the cleanup of a scope before its first release.
 - The model does not cover the stack limit of rule 11 or the state of `handleWith`.
-- On 2026-12-28 we compared the prototype with the model on nine bounded sets of programs,
+- On 2026-12-29 we compared the prototype with the model on nine bounded sets of programs,
   104,029 runs on Node, with values, errors and loops. They agreed on every run. The comparison
-  leaves out failures of the runner, and programs that throw one error value twice. In one such
-  case the prototype and the model differ: the prototype lists the error too early
+  leaves out failures of the runner, and all but a few programs that throw one error value twice.
+  In one such case the prototype and the model differ: the prototype lists the error too early
   ([F44](../../../docs/findings.md)).
 
 Several agents have attacked each claim. After the third attack, Ethan asked for a simpler form

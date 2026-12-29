@@ -12,9 +12,11 @@ import { close, watched, type Source } from "./exits.ts";
 import type { Program, Steps } from "./program.ts";
 import {
   cleanupChange,
+  isClosing,
   isMarker,
   isReport,
   isStop,
+  isThrownAnew,
   isTrue,
   matchLeaving,
   thrownAgain,
@@ -89,6 +91,7 @@ function* interpret<A, S>(
         if (change < 0) places = open.pop();
         const around = open.at(-1);
         const again = thrownAgain(request);
+        if (again && isThrownAnew(request)) around?.delete(again.error);
         if (again && around) remember(around, again);
         if (isReport(request)) errors.push(takeFrom(places)(request.caught));
       } else if (isStop(request)) {
@@ -109,7 +112,7 @@ function* interpret<A, S>(
           move = () => source.throw(error);
         }
       } else move = () => source.throw(Error("No handler for a request"));
-      if (isAborted() && !isReport(request))
+      if (isAborted() && !isClosing(request))
         return matchLeaving(
           request,
           (error): Primary<B, S> => exitFor(error),
