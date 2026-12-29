@@ -47,8 +47,8 @@ const refused = [
   ],
   [
     "a lost program",
-    withOutput("wide", outputOf(partOf("wide"), 186_409)),
-    ["wide: 186409 programs, expected 186410"],
+    withOutput("wide", outputOf(partOf("wide"), 242_409)),
+    ["wide: 242409 programs, expected 242410"],
   ],
   [
     "a lost program in one quarter",

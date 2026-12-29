@@ -325,3 +325,56 @@ test("A tag that changes when it is read again does not restart the program", ()
   assert.equal(wentOn, false);
   assert.equal(exit._tag, "Defect");
 });
+
+test("F46: an abort ends a loop that only asks a pure handler", async () => {
+  // Without a look after each answer, the loop would never end.
+  const rounds = 1000;
+  const run = async (clause, make = body => body) => {
+    const controller = new AbortController();
+    let round = 0;
+    const loop = gen(function* () {
+      while (round < rounds) {
+        round += 1;
+        if (round === 3) controller.abort("why");
+        yield* ask(0);
+      }
+      return "went on";
+    });
+    const program = handle(ask, clause)(make(loop));
+    const exit = await runPromiseExit(program, controller.signal);
+    return { exit, round };
+  };
+  const pure = () => idle;
+  const stopped = { exit: cancelled("why"), round: 3 };
+  assert.deepEqual(await run(pure), stopped);
+  assert.deepEqual(await run(pure, ensuring(idle)), stopped);
+  assert.deepEqual(await run(pure, scoped), stopped);
+  assert.deepEqual(
+    await run(
+      pure,
+      catchTag("Stop", () => idle),
+    ),
+    stopped,
+  );
+  // A control: a step has always been a checkpoint.
+  assert.deepEqual(await run(() => open), stopped);
+});
+
+test("F46: cleanup gets every answer, also after an abort", async () => {
+  const controller = new AbortController();
+  let answers = 0;
+  const cleanup = gen(function* () {
+    for (let count = 0; count < 3; count += 1) {
+      yield* ask(0);
+      answers += 1;
+    }
+  });
+  const program = gen(function* () {
+    controller.abort("why");
+    yield* open;
+  });
+  const handled = handle(ask, () => idle)(ensuring(cleanup)(program));
+  const exit = await runPromiseExit(handled, controller.signal);
+  assert.deepEqual(exit, cancelled("why"));
+  assert.equal(answers, 3);
+});

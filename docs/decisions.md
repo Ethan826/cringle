@@ -285,3 +285,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     about it. The coordinator may commit this and the fix of F45 locally. "It is a little strange
     that we sometimes wind up with, 'Can I relax [guarantee or feature]' and I say, 'Can we not'
     and then you do a little more thinking and say, 'Good news!'" "Yes, and also tell Skills".
+77. 2026-12-28. Four points. (1) Each answer of a handler is a checkpoint (F46, rule 8). Its cost is
+    measured in GitHub Actions before the next release. (2) Rule 2 says that an exception is lost if
+    a plain `finally` stops. (3) Rule 4 says that a `catch` in a cleanup sees a stop as an error.
+    (4) One agent repairs the Lean statements and gives the searches values, and then a fresh agent
+    attacks them a third time, for an estimated 500,000 to 650,000 tokens. "Approved".

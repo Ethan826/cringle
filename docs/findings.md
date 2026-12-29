@@ -117,6 +117,18 @@ Code in a cleanup catches an error that a block has thrown again, does more work
 the same error. The library cannot tell that from an error that passes through a plain `finally`,
 so the error keeps its first place.
 
+### F46. A loop that only asks a pure handler could not be canceled. Fixed.
+
+Rule 8 of the [design](design.md) said that a canceled run ends if every step and release ends and
+the cleanup is finite. A program that asks for a price in an endless loop, with a handler that
+answers from memory, takes no steps. So the runner never looked for the abort. On Node and Bun the
+loop went on for 100,000 rounds after the abort, where the test stopped it.
+
+Now each answer of a handler is a checkpoint ([decision 77](decisions.md)). The second attack on the
+draft [Lean statements](../research/laws/tracked/README.md) found this. The search had missed it
+because each of its handlers took a step or failed. It now has one that only answers, and it finds
+the defect in the older code at size 4. We have not measured what the new checkpoint costs.
+
 ### F45. The tag of a stop was read during cleanup. Fixed.
 
 A cleanup stopped with an error whose `_tag` throws when it is read, as in

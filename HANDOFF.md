@@ -48,17 +48,19 @@ Do these in order.
    so look at `uptime` first.
 3. **Done: the push** of `71a6e8a`. What the reviews left is in `R/push-2026-12-28` and in the
    [backlog](docs/backlog.md).
-4. **The Lean statements.** The repaired draft is in
-   [research/laws/tracked](research/laws/tracked/README.md), with C0, which is new. `lean.yml` runs
-   its searches and planted mistakes on each push. The report is
-   `R/wave2/repair-lean/final/REPORT.md`, and its section 5 says what to attack first. Now a fresh
-   agent attacks the result ([decision 59](docs/decisions.md)), and Ethan reads the statements.
-   Prove nothing until Ethan has approved them. The agent that repaired the draft compared the
-   prototype with it and found F44 and F45. Both are fixed.
+4. **The Lean statements.** The draft is in
+   [research/laws/tracked](research/laws/tracked/README.md). `lean.yml` runs its searches and planted
+   mistakes on each push. A second agent attacked it ([decision 59](docs/decisions.md)). Its report is
+   `R/attack-lean-2/report.md`, and its experiments are beside it. It found no run that breaks a
+   claim, but C1b, C4 and C5 accept bad runs and the searches check no values. Repair those, and then
+   Ethan reads the statements. Prove nothing until Ethan has approved them.
+   [Decision 77](docs/decisions.md) approved the repair and a third attack. The model also needs the
+   new checkpoint of rule 8 ([F46](docs/findings.md)).
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
    the trial is in `R/task2`. A fresh agent attacked both, and its report is
    `R/task2-attack/report.md`. The worst finding was that the trial lost the tag of an error written
-   inside a `flatMap` callback. New signatures in the trial keep it (ruling 8 on the page). The section
+   inside a `flatMap` callback. New signatures in the trial keep it, and generic helpers compile
+   too (ruling 8 on the page). The section
    "For the coordinator" there lists what else to settle before the session. Run `bun run check` once in the
    tarlatan sandbox (decision 40), and then open the session.
 6. **The alpha on npm** after task 2 ([decision 62](docs/decisions.md)). Ethan has to log in to npm.

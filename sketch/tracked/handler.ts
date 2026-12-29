@@ -1,6 +1,6 @@
 import { drive, forward } from "./exits.ts";
 import { gen, type Program, type Steps } from "./program.ts";
-import { asksFor, request, type Request } from "./signals.ts";
+import { asksFor, mark, request, type Request } from "./signals.ts";
 import type { IfSingle, Single } from "./single.ts";
 
 declare const variance: unique symbol;
@@ -71,10 +71,16 @@ export const handleWith =
         if (isRest(signal)) yield signal;
         // Under drive, a clause that throws while it closes leaves the
         // program that asked closed.
-        else if (isAsked(signal))
-          signal.resume(
-            yield* drive(answer(signal.input)[Symbol.iterator](), forward),
+        else if (isAsked(signal)) {
+          const given = yield* drive(
+            answer(signal.input)[Symbol.iterator](),
+            forward,
           );
+          // The runner looks for an abort at every marker. Without this one, a
+          // loop could ask a clause that takes no step forever (F46).
+          yield mark("closed");
+          signal.resume(given);
+        }
       }
       return result(yield* drive(source[Symbol.iterator](), reply));
     });

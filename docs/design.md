@@ -138,7 +138,8 @@ and the cleanup errors in the order in which the library caught them.
      the `finally` as ordinary code, before anyone knows whether a `catch` will
      handle the exception. It may make requests. If one of them throws, that
      error replaces the exception. The exception is also lost if the `finally` leaves by
-     `break`, `continue` or `return`, or if the run is canceled there.
+     `break`, `continue` or `return`, if it stops, as with `yield* fail(...)`, or if the run
+     is canceled there. JavaScript drops the exception before the library can see it.
    - The program is being closed, after a stop or a cancellation. Requests are
      refused and reported. An `ensuring`, a `scoped` or a recovery may run there, but the
      `finally` ends after the first one, and the exit lists an error that says so. Only a
@@ -153,7 +154,8 @@ and the cleanup errors in the order in which the library caught them.
 4. **An error is thrown at the step that asked.** This holds for `sync`, for a
    rejected promise and for a handler that throws. A `catch` around the step
    sees it, through `scoped`, `ensuring` and handlers. Stops and cancellations
-   do not reach a `catch`. Use `catchTag` for a stop.
+   do not reach a `catch`. Use `catchTag` for a stop. Cleanup is different: a stop there is an
+   error (rule 3), so a `catch` in the cleanup sees it.
 5. **A cleanup error is lost only if someone catches it.** What happens to it depends on
    the block.
    - The block had succeeded. `CleanupError` is thrown at the end of the block,
@@ -199,7 +201,7 @@ and the cleanup errors in the order in which the library caught them.
    scope hands over a closed one, and the compiler does not catch that.
 8. **Once the runner sees a cancellation, the program never resumes.** Only its
    cleanup runs. Rule 1 has the one exception. If the caller cancels before the run starts, no
-   code of the program runs, and the exit is `Cancelled`. The runner looks before each step, after each step, and when
+   code of the program runs, and the exit is `Cancelled`. The runner looks before each step, after each step, after a handler answers, and when
    `ensuring`, `scoped` or a recovery ends its cleanup. These are the
    checkpoints. JavaScript cannot interrupt plain code between them, so code that
    is already running goes on until it returns or reaches the next one.
@@ -212,7 +214,8 @@ and the cleanup errors in the order in which the library caught them.
 
    There is no deadline. A step or a release that never ends keeps the caller
    waiting forever. A canceled run ends if every started step ends, every
-   release ends and the cleanup is finite.
+   release ends, the cleanup is finite and the program reaches a checkpoint. An endless loop of
+   plain code reaches none, and neither does one that only calls `addFinalizer`.
 9. **An abort counts as cancellation** if the rejection is the abort reason, or
    an `AbortError` whose `cause` is that reason. After an abort, any other error
    ends the run as the defect. No `catch` in the program sees the abort or

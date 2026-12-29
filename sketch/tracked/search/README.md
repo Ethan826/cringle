@@ -49,20 +49,20 @@ Every program also has an outer scope and an outer handler.
 
 | Search | Programs | Runs |
 | --- | ---: | ---: |
-| wide: every kind of node, up to size 5 | 186,410 | 1,384,904 |
+| wide: every kind of node, up to size 5 | 242,410 | 1,738,840 |
 | deep: fewer kinds of node, up to size 6 | 33,390 | 268,308 |
 | closing: programs inside a plain `finally`, up to size 6 | 317,624 | 1,894,176 |
 | closing on Node, up to size 5 | 35,768 | 207,408 |
-| random: every kind of node in wide, sizes 6 to 15, a fixed seed | 90,000 | 878,272 |
-| random on Node | 20,000 | 195,216 |
+| random: every kind of node in wide, sizes 6 to 15, a fixed seed | 90,000 | 853,280 |
+| random on Node | 20,000 | 190,368 |
 
 The random ones are samples. The others are exhaustive.
 
 The kinds are: return, a step that works or throws, a plain `throw`, a stop, a
 request, plain code that cancels the run, `acquireRelease` with a release that works, throws or cannot be built,
 `seq`, a plain `finally` with and without a request, `catch`, `catchTag`,
-`ensuring`, `scoped`, and a handler that works, throws, stops or opens a
-resource. The deep search uses return, a working step, a stop, a request, a
+`ensuring`, `scoped`, and a handler that takes a step, answers without one, throws,
+stops or opens a resource. The deep search uses return, a working step, a stop, a request, a
 working resource, `scoped`, a handler that stops, `seq`, `catchTag` and
 `ensuring`. The closing search has a plain `finally` that runs a whole program, a release
 without an open, a throw of the abort reason, and a handler whose clause throws in its own

@@ -11,6 +11,8 @@ const edges = new Set(["start", "end"]);
 const isEdge = ({ kind }) => edges.has(kind);
 const steps = new Set(["io", "throw", "opening"]);
 const throwing = new Set(["throw", "raise"]);
+/** What a program does next once a recovery or an answer lets it go on. */
+const resuming = new Set(["recover", "asked"]);
 const releasing = new Set(["release", "build"]);
 const closing = new Set(["finally", "leave", ...releasing]);
 const isBody = ({ region, kind }) => region === "body" && !closing.has(kind);
@@ -54,11 +56,11 @@ const abortProblems = (events, abortedAt, primary) => {
   const later = withoutRestarts(events.slice(abortedAt)).filter(
     event => !isEdge(event),
   );
-  // Plain code that cancels its own run may go on until it asks for a step.
+  // Plain code that cancels its own run may go on until it asks for anything.
   if (running.kind === "halt")
     return later
       .filter(isBody)
-      .filter(({ kind }) => steps.has(kind) || kind === "recover")
+      .filter(({ kind }) => steps.has(kind) || resuming.has(kind))
       .map(event => `${nameOf(event)} started after the abort`);
   // The step that was running may still open what it was opening.
   const [next] = later;

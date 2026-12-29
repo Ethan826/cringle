@@ -5,6 +5,8 @@ const leaf = type => ({ type });
 const acquire = how => ({ type: "acquire", how });
 const clauses = {
   works: leaf("io"),
+  // Answers without a step, so only the answer itself is a checkpoint (F46).
+  answers: leaf("ret"),
   throws: leaf("throw"),
   stops: leaf("stop"),
   opens: acquire("works"),
