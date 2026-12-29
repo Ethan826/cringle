@@ -1,7 +1,7 @@
 # Draft statements about closing, cleanup and cancellation
 
-**C1a, C1b, C1c, C1e, C2a, C2b, C3, C4 and C5 are proved here.** Another theorem shows that an
-older wording of C3 is false. The Lean statements are drafts of the claims C1a to C5 on the
+**C1a, C1b, C1c, C1d, C1e, C2a, C2b, C3, C4 and C5 are proved here.** Another theorem shows that
+an older wording of C3 is false. The Lean statements are drafts of the claims C1a to C5 on the
 [evidence page](../../../docs/evidence.md), about the current [design](../../../docs/design.md).
 The proofs in the folder above are about an older model.
 
@@ -27,6 +27,7 @@ The proofs in the folder above are about an older model.
 | [MakesSense.lean](MakesSense.lean) | The proof of C1c, with [NumbersUsed.lean](NumbersUsed.lean) |
 | [ExitIsRight.lean](ExitIsRight.lean) | The proof of C5, with [RuleEvents.lean](RuleEvents.lean), [WaitingCode.lean](WaitingCode.lean) and [ValueReturned.lean](ValueReturned.lean) |
 | [FiniteEnds.lean](FiniteEnds.lean) | The proof of C1e, with [Returns.lean](Returns.lean) and [Unwinds.lean](Unwinds.lean) |
+| [CanceledEnds.lean](CanceledEnds.lean) | The proof of C1d, with [AfterCancel.lean](AfterCancel.lean) and [Regions.lean](Regions.lean) |
 | [Meets.lean](Meets.lean) | Runs that the claims must accept |
 | [MeetsMore.lean](MeetsMore.lean) | The same, after the first attack |
 | [MeetsErrors.lean](MeetsErrors.lean) | The same, after the second attack |

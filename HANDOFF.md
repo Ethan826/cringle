@@ -8,7 +8,7 @@ they are right.
 
 **Start with [Resume here](#resume-here).** `Option` and `Result` are done, and no tarlatan
 session is open. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
-approved. The Lean model of the design has eleven claims, C0 to C5. Nine of them are proved.
+approved. The Lean model of the design has eleven claims, C0 to C5. Ten of them are proved.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
   the design.
@@ -21,7 +21,7 @@ approved. The Lean model of the design has eleven claims, C0 to C5. Nine of them
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
   support the design. [Evidence](docs/evidence.md) says why, claim by claim.
-- All claims but C0 and C1d have a proof for the current design. The files are in the table of the
+- All claims but C0 have a proof for the current design. The files are in the table of the
   [tracked README](research/laws/tracked/README.md), such as
   [ExitIsRight.lean](research/laws/tracked/ExitIsRight.lean),
   [FiniteEnds.lean](research/laws/tracked/FiniteEnds.lean),
@@ -34,34 +34,53 @@ approved. The Lean model of the design has eleven claims, C0 to C5. Nine of them
 
 ## Resume here
 
-**State on 2026-12-29.** GitHub has `f7030f1`, and every run there passed. The proof of C1b and the
-fix of F50 are local commits after it. The drafts in `docs/tasks` that Git does not
-know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
+**State on 2026-12-29, at the fifth reset.** GitHub has `f7030f1` on `main`. Ten local commits come
+after it, up to `7c777d2`, and all three workflows passed on that commit on the branch `check/c1a`,
+which is deleted. The drafts in `docs/tasks` that Git does not know stay out. `R` stands for
+`~/Desktop/projects/cringle-runs`.
+
+Of the eleven claims, all but C0 have a proof for the Lean model.
+
+**Heavy runs go to GitHub** ([decisions 99, 101 and 102](docs/decisions.md)). Push finished work to a
+throwaway branch such as `check/c1d`, wait for `check.yml`, `search.yml` and `lean.yml` on that exact
+commit, and delete the branch. Green runs count as `verify`. It takes about 14 minutes, and the Lean
+part is the longest. Nothing compute-heavy runs on the Mac, also if it is small: no Lean build, no
+search and no planted mistake ([decision 102](docs/decisions.md)). Give agents the same rule.
 
 Do these in order.
 
-1. **The proof of C1d** ([decision 100](docs/decisions.md)). An agent works on it, and the brief and its
-   folder are in `R/prove-c1d`. When it comes back, rebuild it here, plant a mistake in the machine,
-   update the pages and ask for the commit.
-2. **The attack on C0** ([decision 98](docs/decisions.md)) runs in `R/attack-c0`. After it, Ethan reads C0.
-   GitHub runs all of `verify` on throwaway `check/...` branches ([decision 99](docs/decisions.md)).
-   The first is `check/c1a`. Delete each one after its run.
-3. **The next push** has the proofs of C1a, C1b, C1c, C1e, C3, C4 and C5 and the fixes of F50 to F52, and needs an OK and a second reader.
-4. **Claims for Ethan to read.** C1d is left, and it can use what the proof of C1e finds. Bring one at a time, in
-   plain words beside the Lean, with what it does not promise. The reports are
-   `R/attack-lean-4` and `R/attack-lean-5`. C0 needs an attack in its present form first. When a group
-   of proofs is complete, write the dossier that the proof-dossier skill describes, for Ethan's
-   second approval.
-   To run `verify` on the Mac, run its parts side by side, and `closing 6` in four parts:
-   `search.mjs closing 6 5 0/4` up to `3/4`. Run the gates alone. In zsh, `$a` does not split into
-   words, so write `${=a}`.
+1. **The proof of C1d** ([decisions 100 and 102](docs/decisions.md)) has a local commit. Look at its runs
+   on GitHub on `check/c1d`, and delete the branch when they are done. The agent planted five mistakes, and
+   its log for the fifth, a plain `finally` in `Stoppable`, is empty. The report says that
+   `Regions.lean` rejects it. Nobody has confirmed that, so run it again on GitHub with a control.
+2. **C0** ([decision 98](docs/decisions.md)). The attack found no run that C0 refuses, and wanted four
+   changes (`R/attack-c0/report.md`). They are in a copy, `R/c0-repairs/research`, and get a
+   commit of their own after C1d:
+   - `reads` listens for a cancellation only where a step of the machine starts. Before, it accepted
+     1,319 traces that the machine cannot have, in a sample of 696,288. Now it accepts none, and
+     the same 18,945 real runs. Three guards in `RejectsErrors.lean` cover it, and two lines of
+     `mutants.txt` changed with it.
+   - The comment on C0 and the Limits say what no claim can see, and that the model differs from rule
+     5 in one case (F44).
+   - Still open: a small new claim that ties a trace to the world. It says that the trace has the first
+     cancellation of the world, and that each `ended` has the reply of its input. Draft it, plant
+     A1, A2, A3 and A5 of the attack, and propose it to Ethan.
+   - For GitHub, with a temporary workflow that Ethan sees first: the full-size attack on the stricter
+     reader, `R/attack-c0/cmpplants.py` for the mistakes in both files (B1 to B8), and 9 of the 15
+     lines of `mutants.txt` that change both files. The other 6 passed.
+   The attack estimates 450,000 to 700,000 tokens for a proof of C0, in two sessions.
+3. **The next push to `main`** has the proofs of C1a to C1e, C3, C4 and C5, the fixes of F50 to
+   F52 and `check.yml`. A fresh agent has read F50 (`R/read-f50/report.md`). It still needs a second
+   reader for F51 and F52 (started on 2026-12-29, in `R/read-f51`), a prose review of the pages that changed since `f7030f1`, and an OK. Nobody
+   has reviewed the comments of the new Lean files.
+4. **The dossier.** When C0 is settled, write the one that the proof-dossier skill describes, for
+   Ethan's second approval of the proofs.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
    the trial is in `R/task2`. A fresh agent attacked both, and its report is
    `R/task2-attack/report.md`. The worst finding was that the trial lost the tag of an error written
    inside a `flatMap` callback. New signatures in the trial keep it, and generic helpers compile
    too (ruling 8 on the page). The section
-   "For the coordinator" there lists what else to settle before the session. Run `bun run check` once in the
-   tarlatan sandbox (decision 40), and then open the session.
+   "For the coordinator" there lists what else to settle before the session. The two rows of the code style are changed (`6a1fd7b`). `bun run check` took 90 seconds on the busy Mac, and the limit of `tl check` is 300. Run it once in the tarlatan sandbox (decision 40), and then open the session.
 6. **The alpha on npm** after task 2 ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
 7. **Done: the cost of generators in loops.** The session Hodos has the result, measured in CI.
    For each name, `fn` costs about 1,300 ns on Node, and a new `Program.gen` about 2,100. One
@@ -70,13 +89,14 @@ Do these in order.
    The minimum in rule 11 is 500. On Bun, a program with no
    block got about 1.2 times slower since `48b9571`, and one run is all the evidence for that.
 8. **Draft the page with the layers** ([decision 47](docs/decisions.md)), with the rule that data
-   types never import programs, and small modules ([decision 64](docs/decisions.md)).
+   types never import programs, and small modules ([decision 64](docs/decisions.md)). The coordinator told
+   Ethan on 2026-12-29 that it would start, and has not.
 9. **After the session of task 2,** send the Skills session the proposal about work before a
    session. The first `Option` session had 9 findings in its first review and 3 corrections, for
    $4.96. `Result` had 3 findings and 2 corrections, for $6.08. The first wave used about 1.2
    million tokens, and the second about 1.2 million so far.
 
-`R/wave1/literature.md` proposes sources for C2b and C3, and nobody has checked them. `R/type-classes`
+The sources for C2b and C3 are checked (`R/check-sources/report.md`). `R/type-classes`
 has what Hodos said about type classes ([decision 61](docs/decisions.md)).
 
 ## Next, in this order
@@ -92,7 +112,7 @@ and are not in Git yet. Load the tl-coordinator skill before a session. The wrap
 Agents prepared this work outside tarlatan ([decision 45](docs/decisions.md)). Their reports
 are in `~/Desktop/projects/cringle-runs/wave1`.
 
-1. **Stages 2 and 3, the claims and their proofs.** Steps 3 and 4 above have the state. C6 and C7 come
+1. **Stages 2 and 3, the claims and their proofs.** Steps 1 to 4 above have the state. C6 and C7 come
    after C0 to C5. They need the premise that one key type means one operation.
 2. **`Option` and `Result` with one call style, and `pipe`.** The page is
    `docs/tasks/2026-12-28-one-call-style.md` and is not committed. It replaces
@@ -101,13 +121,21 @@ are in `~/Desktop/projects/cringle-runs/wave1`.
 3. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,
    works with its spike. `lean.patch` in
    `cringle-runs/wave1` brings it up to date with `Result`. The coordinator ran it on a fresh
-   copy, and all 1,169 cases agreed. `literature.md` there has sources for C2b and C3, which
-   nobody has checked.
+   copy, and all 1,169 cases agreed.
 
 ## Waiting for Ethan
 
-Ethan has no open question here. The commit of this checkpoint, with this page, decision 90 and the
-[plan](docs/plan.md), can go with the fixes of the two reviews.
+Nothing blocks the work. The commit of this checkpoint, with this page and decisions 101 and 102, goes with the
+proof of C1d. The coordinator has these proposals from its retrospectives for Ethan:
+
+1. `AGENTS.md`: after a fix, undo each part of it by itself and see a check fail.
+2. `AGENTS.md`: a decision that changes how code is written changes `docs/code-style.md` in the same
+   commit.
+3. `bun run prose` also lints the comments of the Lean files.
+4. The hook for commits asks for a record of `verify`, or of the green runs on GitHub, for the tree.
+5. A better verdict for the timings, before the alpha ([backlog](docs/backlog.md)).
+6. A hook that refuses a Lean build, a search or a run of planted mistakes on the Mac, also for
+   agents (decision 102).
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

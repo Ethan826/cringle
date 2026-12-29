@@ -41,7 +41,7 @@ Required layers come first. "None" marks a gap.
 | C1a. The cleanup of each block that the program had entered starts, from the inside out, and runs its own code from the first line to the last, unless an error or an exit ends it. Only a plain `finally` ends early. In a closing `finally`, no code runs after the first block of the library, and an error says so. After a recovery's program has closed, its replacement runs, an error is thrown or listed, or the runner sees a cancellation. | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds. This includes a `finally` entered by an exception, and whole programs inside a `finally`. | [Proved](../research/laws/tracked/InsideOut.lean) for the model on 2026-12-29 |
 | C1b. After a stop, a cancellation, a failure of the runner or an error, no code outside cleanup runs until a recovery takes the stop or a `catch` takes the error, unless JavaScript replaces the close ([F8, F37, F41](findings.md)). | 1, 2, 3, 5 | P1 to P4 | Yes, within bounds. The search leaves out the exceptions. | [Proved](../research/laws/tracked/ClosesQuietly.lean) for the model on 2026-12-28 |
 | C1c. A trace makes sense. A step ends once, after it began. The trace records correctly whether a cleanup follows a return, an error or an exit. No number is used twice. A plain `finally` ends early if and only if an error or an exit left it. An error is caught while it is on its way. A recovery's program closes only for a stop that goes to that recovery. | 2, 3, 5 | not required | **None** for the prototype. The search of the Lean model checks this claim. | [Proved](../research/laws/tracked/MakesSense.lean) for the model on 2026-12-29 |
-| C1d. A canceled loop ends if every step ends, each round meets a checkpoint, and all cleanup and every clause is finite. The program has no plain `finally` outside cleanup and clauses ([F48](findings.md)). Its proof comes after the others ([decision 85](decisions.md)). | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds | **None** |
+| C1d. A canceled loop ends if every step ends, each round meets a checkpoint, and all cleanup and every clause is finite. The program has no plain `finally` outside cleanup and clauses ([F48](findings.md)). | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds | [Proved](../research/laws/tracked/CanceledEnds.lean) for the model on 2026-12-29 |
 | C1e. If every step ends, a finite program ends. It was the last part of C1a until 2026-12-29 ([decision 96](decisions.md)). | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds | [Proved](../research/laws/tracked/FiniteEnds.lean) for the model on 2026-12-29 |
 | C2a. A cancellation cannot come between an open and its release. | 1, 2, 3, 4 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | [Proved](../research/laws/tracked/OwnsAtOnce.lean) for the model on 2026-12-28 |
 | C2b. Each recorded resource, and each recorded cleanup from `addFinalizer`, belongs to the nearest scope that the code can see. Its release has started once or is still owed, and releases start newest first. When the scope has ended, it owes nothing. That the code of the release then runs from its first line to its last, unless an error or an exit ends it, is part of C1a. | 1, 2, 3, 4, 5 | The same as C2a | The same as C2a | [Proved](../research/laws/tracked/Balance.lean) for the model on 2026-12-28 |
@@ -65,8 +65,8 @@ handlers. Rule 5 applies to three parts of the design: the markers that close a 
 have had four reviews and have no recorded fallback.
 
 A [draft](../research/laws/tracked/README.md) of the statements for C0 to C5 exists in Lean. Of
-these claims, C1a, C1b, C1c, C1e, C2a, C2b, C3, C4 and C5 are proved. Nobody has searched for a
-published source for C0.
+these claims, C1a, C1b, C1c, C1d, C1e, C2a, C2b, C3, C4 and C5 are proved. Nobody has searched
+for a published source for C0.
 
 ## What the design borrows
 

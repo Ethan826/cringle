@@ -385,3 +385,10 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      which Ethan has seen, with a limit of ten jobs. (2) The coordinator may push both to the throwaway
      branch `check/c1a`. (3) Ethan has read C1d and approved it for a proof, for an estimated 250,000 to
      350,000 tokens. "Yes."
+101. 2026-12-29. Heavy runs go to GitHub, and local runs stay small. "I can run up to 10 projects
+     simultaneously on this machine. We need everyone to do his or her bit to save compute locally."
+102. 2026-12-29. (1) The coordinator may commit the proof of C1d locally with its pages, push that commit
+     to the throwaway branch `check/c1d`, and delete the branch after its run. "Yes." (2) Ethan
+     also asked: "And I still hear you talking about running computationally intensive but
+     non-LLM-related processes locally. Why?" The coordinator had no good reason. It takes this to
+     mean that no Lean build, search or planted mistake runs on the Mac, also if it is small.
