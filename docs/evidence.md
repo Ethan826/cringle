@@ -45,7 +45,7 @@ Required layers come first. "None" marks a gap.
 | C2a. A cancellation cannot come between an open and its release. | 1, 2, 3, 4 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | [Proved](../research/laws/tracked/OwnsAtOnce.lean) for the model on 2026-12-28 |
 | C2b. Each recorded resource, and each recorded cleanup from `addFinalizer`, belongs to the nearest scope that the code can see. Its release has started once or is still owed, and releases start newest first. When the scope has ended, it owes nothing. That the code of the release then runs from its first line to its last, unless an error or an exit ends it, is part of C1a. | 1, 2, 3, 5 | The same as C2a | The same as C2a | [Proved](../research/laws/tracked/Balance.lean) for the model on 2026-12-28 |
 | C3. Once the runner sees a cancellation, only cleanup runs, unless JavaScript replaces the close ([decision 50](decisions.md)). | 1, 2, 3, 4 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive. The invariants leave out the exceptions. | [Proved](../research/laws/tracked/LooksInTime.lean) for the model on 2026-12-29 |
-| C4. No error disappears, except in a plain `finally` (rule 2 of the design) or in a `catch`. The exit lists each cleanup error once, in the order in which the library caught them. If a block succeeded and its cleanup failed, `CleanupError` is thrown, unless the runner sees a cancellation first. `CleanupError` has the block's value and those errors, which the exit does not list again. A stop in cleanup is an error. | 1, 2, 3, 4, 5 | P8 | Yes, within bounds. In one case that the search leaves out, the prototype lists an error too early ([F44](findings.md)). | **None** |
+| C4. No error disappears, except in a plain `finally` (rule 2 of the design) or in a `catch`. The exit lists each cleanup error once, in the order in which the library caught them. If a block succeeded and its cleanup failed, `CleanupError` is thrown, unless the runner sees a cancellation first. `CleanupError` has the block's value and those errors, which the exit does not list again. A stop in cleanup is an error. | 1, 2, 3, 4, 5 | P8 | Yes, within bounds. In one case that the search leaves out, the prototype lists an error too early ([F44](findings.md)). | [Proved](../research/laws/tracked/NoErrorIsLost.lean) for the model on 2026-12-29 |
 | C5. An abort is told apart from another rejection, and every exit has a cause in the run. A program that returned is `Done` with its value, also if it was canceled just before. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Errors that throw when they are read have tests only. | **None** |
 | C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3, 4 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes, over [listed types](../sketch/tracked/search/README.md#types) | Part. Proved for requests in an older model. Nothing on recovery. |
 | C7. A request gets the answer meant for it. | 1, 2, 3, 4 | Compiler tests that a key is one literal | Part. The search over handler types checks the input, the answer and the result for one request at a time. | Part, in an older model |
@@ -65,8 +65,8 @@ keeping an error when an abort arrives (C4). They have had four reviews and have
 recorded fallback.
 
 A [draft](../research/laws/tracked/README.md) of the statements for C0 to C5 exists in Lean. Of
-these claims, C1b, C2a, C2b and C3 are proved. Nobody has searched for a published source for
-C0.
+these claims, C1b, C2a, C2b, C3 and C4 are proved. Nobody has searched for a published source
+for C0.
 
 ## What the design borrows
 
@@ -85,7 +85,7 @@ something about Cringle's own code.
 
 The last column is an argument from reading the code. The searches test C1a, C2a, C3 and C4
 within the bounds of the searches, and the table at the top says which have a proof for the Lean
-model. Of these four, no proof yet: C1a and C4.
+model. Of these four, no proof yet: C1a.
 
 Ethan split C2 on 2026-12-28 ([decision 43](decisions.md)). Effect already registers a
 release as part of the open, so C2a falls under rule 4. C2b stays under rule 5 until

@@ -5,6 +5,7 @@ import ReaderSeen
 import Balance
 import ClosesQuietly
 import LooksInTime
+import NoErrorIsLost
 #print axioms Cringle.Tracked.Rejects.c3_as_worded_is_false
 #print axioms Cringle.Tracked.ownsAtOnce_always
 #print axioms Cringle.Tracked.reader_matches
@@ -12,3 +13,4 @@ import LooksInTime
 #print axioms Cringle.Tracked.balanced_always
 #print axioms Cringle.Tracked.closesQuietly_always
 #print axioms Cringle.Tracked.looksInTime_always
+#print axioms Cringle.Tracked.noErrorIsLost_always

@@ -154,9 +154,18 @@ theorem inStep_guard {s : State} {id : Id} {kind : Kind} {owed : List Job} {o : 
       exact ⟨mid.of (List.append_nil _), rfl⟩
   | _ => simp [isSound] at sound
 
-/-- A piece of the library's cleanup is over, and the block tidies up. If the
+/-- The state and the errors of a block after a piece of its cleanup. After a success the block
+keeps an error of the piece. Beside another exit, the run notes it. -/
+def PieceOver (s : State) (o out : Out) (errors : List (Nat × Err)) (s' : State)
+    (errors' : List (Nat × Err)) : Prop :=
+  match o, out with
+  | .thrown no e, .value _ => s' = s.notice no ∧ errors' = errors ++ [(no, e)]
+  | .thrown no e, _ => s' = s.note [(no, e)] ∧ errors' = errors
+  | _, _ => s' = s ∧ errors' = errors
+
+/-- The same as below, and it also says what the new state is. If the
 library had caught every error that the block keeps, it has caught the new one too. -/
-theorem cleaned_piece_listed {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
+theorem cleaned_piece_exactly {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
     {errors : List (Nat × Err)} {k : Stack} (h : InStep s) (mode : s.mode = .out o)
     (stack : s.stack = .cleaning id kind owed out errors :: k) :
     ∃ s' errors', Cleaned s' (.cleaning id kind owed out errors') ∧
@@ -164,7 +173,8 @@ theorem cleaned_piece_listed {s : State} {id : Id} {kind : Kind} {owed : List Jo
         s'.tidy id kind owed out errors' ∧
       (∃ caught, s'.trace = s.trace ++ caught ∧ ∀ e ∈ caught, ∃ no, e = .noticed no) ∧
       ((∀ v, out = .value v → ∀ e ∈ errors, e.1 ∈ s.noticed) →
-        ∀ v, out = .value v → ∀ e ∈ errors', e.1 ∈ s'.noticed) := by
+        ∀ v, out = .value v → ∀ e ∈ errors', e.1 ∈ s'.noticed) ∧
+      PieceOver { s with stack := k } o out errors s' errors' := by
   have noticed (no : Nat) : ∃ caught, (s.notice no).trace = s.trace ++ caught ∧
       ∀ e ∈ caught, ∃ no, e = Event.noticed no := by
     unfold notice
@@ -182,7 +192,7 @@ theorem cleaned_piece_listed {s : State} {id : Id} {kind : Kind} {owed : List Jo
       have lag : (read s.trace).reachEnd = read s.trace :=
         reachEnd_of_open (by simp [layers]) (.inl (by rw [at_.1]; rfl))
       refine ⟨{ s with stack := k }, errors, ⟨lag.symm ▸ at_, canceled, sound, tracks⟩, ?_,
-        ⟨[], by simp⟩, fun h => h⟩
+        ⟨[], by simp⟩, fun h => h, rfl, rfl⟩
       cases out <;> rfl
     · simp [stack] at stack'
   | leave x =>
@@ -221,7 +231,7 @@ theorem cleaned_piece_listed {s : State} {id : Id} {kind : Kind} {owed : List Jo
     cases out with
     | value v =>
       refine ⟨_, _, cleaned (errors ++ [(no, e)]) (by simp [failedOf]), by rw [← moved]; rfl,
-        noticed no, fun listed _ _ e' m => ?_⟩
+        noticed no, fun listed _ _ e' m => ?_, moved.symm, rfl⟩
       have grows : s.noticed ⊆ (s.notice no).noticed ∧ no ∈ (s.notice no).noticed := by
         unfold notice
         split <;> simp_all [emit]
@@ -234,7 +244,21 @@ theorem cleaned_piece_listed {s : State} {id : Id} {kind : Kind} {owed : List Jo
       exact ⟨State.note { s with stack := k } [(no, e)], errors, ⟨a, b, c, d⟩, rfl,
         by have := noticed no; rwa [show (s.notice no).trace =
           (State.notice { s with stack := k } no).trace by rw [moved]] at this,
-        by simp⟩
+        by simp, rfl, rfl⟩
+
+/-- A piece of the library's cleanup is over, and the block tidies up. If the
+library had caught every error that the block keeps, it has caught the new one too. -/
+theorem cleaned_piece_listed {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
+    {errors : List (Nat × Err)} {k : Stack} (h : InStep s) (mode : s.mode = .out o)
+    (stack : s.stack = .cleaning id kind owed out errors :: k) :
+    ∃ s' errors', Cleaned s' (.cleaning id kind owed out errors') ∧
+      { s with stack := k }.pass o (.cleaning id kind owed out errors) =
+        s'.tidy id kind owed out errors' ∧
+      (∃ caught, s'.trace = s.trace ++ caught ∧ ∀ e ∈ caught, ∃ no, e = .noticed no) ∧
+      ((∀ v, out = .value v → ∀ e ∈ errors, e.1 ∈ s.noticed) →
+        ∀ v, out = .value v → ∀ e ∈ errors', e.1 ∈ s'.noticed) :=
+  have ⟨s', errors', cleaned, same, trace, listed, _⟩ := cleaned_piece_exactly h mode stack
+  ⟨s', errors', cleaned, same, trace, listed⟩
 
 /-- The same without the part about the errors that the block keeps. -/
 theorem cleaned_piece {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}

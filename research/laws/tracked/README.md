@@ -1,7 +1,7 @@
 # Draft statements about closing, cleanup and cancellation
 
-**C1b, C2a, C2b and C3 are proved here.** Another theorem shows that an older wording of C3 is
-false. The Lean statements are drafts of the claims C1a to C5 on the [evidence
+**C1b, C2a, C2b, C3 and C4 are proved here.** Another theorem shows that an older wording of C3
+is false. The Lean statements are drafts of the claims C1a to C5 on the [evidence
 page](../../../docs/evidence.md), about the current [design](../../../docs/design.md). The
 proofs in the folder above are about an older model.
 
@@ -22,6 +22,7 @@ proofs in the folder above are about an older model.
 | [Ledger.lean](Ledger.lean), [Balance.lean](Balance.lean) | The proof of C2b |
 | [ClosesQuietly.lean](ClosesQuietly.lean) | The proof of C1b, with [OpenCode.lean](OpenCode.lean) and [BlockNumbers.lean](BlockNumbers.lean) |
 | [LooksInTime.lean](LooksInTime.lean) | The proof of C3, with [ChecksAhead.lean](ChecksAhead.lean) and [CaughtErrors.lean](CaughtErrors.lean) |
+| [NoErrorIsLost.lean](NoErrorIsLost.lean) | The proof of C4, with three files that start with `Error` and two that start with `Stops` |
 | [Meets.lean](Meets.lean) | Runs that the claims must accept |
 | [MeetsMore.lean](MeetsMore.lean) | The same, after the first attack |
 | [MeetsErrors.lean](MeetsErrors.lean) | The same, after the second attack |

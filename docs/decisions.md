@@ -354,3 +354,11 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     correct. (3) Ethan has read C4 and approved it for a proof, for an estimated 200,000 to 300,000
     tokens. (4) `AGENTS.md` gets two rules, about a comparison with one side changed and about each way
     in which code can end. "Yes"
+94. 2026-12-29. Ethan has read C1c and approved it for a proof, which starts when the proof of C4 is
+    back, for an estimated 200,000 to 300,000 tokens. "Yes"
+95. 2026-12-29. Ethan has read C5, with its definition of an abort, and approved it for a proof, which
+    starts when the proof of C1c is back, for an estimated 150,000 to 250,000 tokens. "Yes."
+96. 2026-12-29. (1) The coordinator may commit the proof of C4 locally. (2) The last part of C1a, that a
+    finite program ends if its steps do, becomes a claim of its own, C1e, with the same words and the
+    same Lean. (3) Ethan has read the other five parts of C1a and approved them for a proof, which
+    starts when the proof of C5 is back, for an estimated 200,000 to 300,000 tokens. "Yes."

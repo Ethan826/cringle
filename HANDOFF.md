@@ -8,7 +8,7 @@ they are right.
 
 **Start with [Resume here](#resume-here).** `Option` and `Result` are done, and no tarlatan
 session is open. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
-approved. The Lean model of the design has ten claims, C0 to C5. Four of them are proved.
+approved. The Lean model of the design has ten claims, C0 to C5. Five of them are proved.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
   the design.
@@ -21,7 +21,8 @@ approved. The Lean model of the design has ten claims, C0 to C5. Four of them ar
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
   support the design. [Evidence](docs/evidence.md) says why, claim by claim.
-- C1b, C2a, C2b and C3 have a proof for the current design, in
+- C1b, C2a, C2b, C3 and C4 have a proof for the current design, in
+  [NoErrorIsLost.lean](research/laws/tracked/NoErrorIsLost.lean),
   [LooksInTime.lean](research/laws/tracked/LooksInTime.lean),
   [ClosesQuietly.lean](research/laws/tracked/ClosesQuietly.lean),
   [OwnsAtOnce.lean](research/laws/tracked/OwnsAtOnce.lean) and
@@ -35,14 +36,17 @@ know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 Do these in order.
 
-1. **The proof of C4.** Ethan approved it ([decision 93](docs/decisions.md)). An agent works on it, and
-   the brief and its folder are in `R/prove-c4`. `CaughtErrors.lean` has lemmas for it.
-2. **When it comes back,** rebuild it here, plant a mistake that only the new file can catch, and
-   update the pages. The commit needs an OK.
-3. **The next push** has the proofs of C1b and C3 and the fix of F50, and needs an OK and a second reader.
+1. **Split C1a** ([decision 96](docs/decisions.md)). `FiniteEnds` becomes a claim of its own, C1e, in
+   `Claims.lean`, `Ending.lean` and the table of the evidence page.
+2. **The proof of C1c** ([decision 94](docs/decisions.md)). An agent works on it, and the brief and its
+   folder are in `R/prove-c1c`. When it comes back, rebuild it here, plant a mistake that only the new
+   file can catch, and ask for the commit. Then start the proof of C5
+   ([decision 95](docs/decisions.md)), and after it that of the five parts of C1a, with the same kind
+   of brief.
+3. **The next push** has the proofs of C1b, C3 and C4 and the fix of F50, and needs an OK and a second reader.
    Still open from [decision 68](docs/decisions.md): a timing run with a planted slowdown, which
    needs a branch and an OK. The one for F46 is done, and showed no difference.
-4. **Claims for Ethan to read.** After C4 come C1a, C1c, C1d and C5. Bring one at a time, in
+4. **Claims for Ethan to read.** C1d and C1e are left, and one proof may cover both. Bring one at a time, in
    plain words beside the Lean, with what it does not promise. The reports are
    `R/attack-lean-4` and `R/attack-lean-5`. C0 needs an attack in its present form first. When a group
    of proofs is complete, write the dossier that the proof-dossier skill describes, for Ethan's
