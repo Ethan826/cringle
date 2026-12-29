@@ -3,6 +3,33 @@
 Reviews of the sketch, newest first. Each finding stays here until a commit
 fixes it or Ethan decides against a fix.
 
+## 2026-12-29, found by the second reader of F51 and F52
+
+The coordinator ran each program again, on Node and Bun. All three defects are older than the fixes
+of F51 and F52. They need a stop whose tag throws or changes when it is read, and no program of the
+search has one.
+
+### F55. A `catch` can see the error of a tag that changes. Open.
+
+A tag reads "Other" the first time and throws the second time. `catchTag` reads it twice: once to
+select the stop and once to pass it on. The second error goes into the program, where a `catch` takes
+it, and the run ends as `Done`. Rule 9 of the [design](design.md) says that such an error ends the
+run, and that no `catch` in the program sees it.
+
+### F54. The error of an unreadable tag can still be listed too early. Open.
+
+This is what is left of F52. In a cleanup, a block throws an error and a `catch` takes it. Later the
+tag of a stop throws the same error, after a cleanup that failed too. The exit lists the error of the
+tag first, and rule 5 asks for it last. `recover` throws the error itself, so it can know that the
+throw is new, as the runner does for a step since F49.
+
+### F53. A cancellation can hide the error of an unreadable tag. Open.
+
+The tag of a stop throws. While that program closes, a plain `finally` recovers from a second stop
+whose tag throws too, and the caller cancels during a cleanup there. The exit is a `Defect` with the
+second error, and it does not mention the first. Without the cancellation, the first one is the defect
+and the second is listed. A marker has one place for the error around it, and here there are two.
+
 ## 2026-12-28, found while checking the claims
 
 An agent checked the wording of C1a, C1b and C4 against the prototype. The coordinator

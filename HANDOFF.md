@@ -34,9 +34,9 @@ approved. The Lean model of the design has eleven claims, C0 to C5. Ten of them 
 
 ## Resume here
 
-**State on 2026-12-29, at the fifth reset.** GitHub has `f7030f1` on `main`. Ten local commits come
-after it, up to `7c777d2`, and all three workflows passed on that commit on the branch `check/c1a`,
-which is deleted. The drafts in `docs/tasks` that Git does not know stay out. `R` stands for
+**State on 2026-12-29, at the fifth reset.** GitHub has `f7030f1` on `main`. Eleven local
+commits come after it, up to `5bf4db0`. All three workflows passed on that commit, on a throwaway branch
+that is deleted. The three open findings F53 to F55 still need a commit. The drafts in `docs/tasks` that Git does not know stay out. `R` stands for
 `~/Desktop/projects/cringle-runs`.
 
 Of the eleven claims, all but C0 have a proof for the Lean model.
@@ -49,8 +49,8 @@ search and no planted mistake ([decision 102](docs/decisions.md)). Give agents t
 
 Do these in order.
 
-1. **The proof of C1d** ([decisions 100 and 102](docs/decisions.md)) has a local commit. Look at its runs
-   on GitHub on `check/c1d`, and delete the branch when they are done. The agent planted five mistakes, and
+1. **The proof of C1d** ([decisions 100 and 102](docs/decisions.md)) has a local commit,
+   `5bf4db0`. All three workflows passed on it on GitHub, and the branch is deleted. The agent planted five mistakes, and
    its log for the fifth, a plain `finally` in `Stoppable`, is empty. The report says that
    `Regions.lean` rejects it. Nobody has confirmed that, so run it again on GitHub with a control.
 2. **C0** ([decision 98](docs/decisions.md)). The attack found no run that C0 refuses, and wanted four
@@ -70,8 +70,11 @@ Do these in order.
      lines of `mutants.txt` that change both files. The other 6 passed.
    The attack estimates 450,000 to 700,000 tokens for a proof of C0, in two sessions.
 3. **The next push to `main`** has the proofs of C1a to C1e, C3, C4 and C5, the fixes of F50 to
-   F52 and `check.yml`. A fresh agent has read F50 (`R/read-f50/report.md`). It still needs a second
-   reader for F51 and F52 (started on 2026-12-29, in `R/read-f51`), a prose review of the pages that changed since `f7030f1`, and an OK. Nobody
+   F52 and `check.yml`. A fresh agent has read F50 (`R/read-f50/report.md`). The second
+   reader of F51 and F52 found F53, F54 and F55, which are open (`R/read-f51/report.md`). It also lists four
+   parts of the fix that no test covers, and sentences to correct in the tracked README and in
+   `signals.ts`. Fix these first, each with a failing test. Then the push needs a second reader for the new
+   fixes, a prose review of the pages that changed since `f7030f1`, and an OK. Nobody
    has reviewed the comments of the new Lean files.
 4. **The dossier.** When C0 is settled, write the one that the proof-dossier skill describes, for
    Ethan's second approval of the proofs.

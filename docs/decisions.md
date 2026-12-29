@@ -392,3 +392,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      also asked: "And I still hear you talking about running computationally intensive but
      non-LLM-related processes locally. Why?" The coordinator had no good reason. It takes this to
      mean that no Lean build, search or planted mistake runs on the Mac, also if it is small.
+103. 2026-12-29. (1) The coordinator may commit the findings F53 to F55 and the corrected front page
+     locally. (2) A hook in this repository blocks the heavy commands of decision 102 on the Mac,
+     for the coordinator and its agents. "Yes."
