@@ -10,6 +10,7 @@
 const edges = new Set(["start", "end"]);
 const isEdge = ({ kind }) => edges.has(kind);
 const steps = new Set(["io", "throw", "opening"]);
+const throwing = new Set(["throw", "raise"]);
 const releasing = new Set(["release", "build"]);
 const closing = new Set(["finally", "leave", ...releasing]);
 const isBody = ({ region, kind }) => region === "body" && !closing.has(kind);
@@ -115,10 +116,38 @@ const ownershipProblems = events => {
   return open.length ? [...problems, "a scope never ended"] : problems;
 };
 
+/**
+ * A block catches the error of its body before its cleanup starts. So if the
+ * exit lists that error and one from the cleanup, the body's comes first (F44).
+ * An error that was thrown twice has no single place, so it is left out.
+ */
+const orderProblems = (events, errors) => {
+  const throws = events.filter(({ kind }) => throwing.has(kind));
+  const once = throws.filter(
+    ({ id }) => throws.filter(each => each.id === id).length === 1,
+  );
+  const placeOf = ({ id }) => errors.indexOf(`e${id}`);
+  const listed = once.filter(event => placeOf(event) >= 0);
+  return listed.flatMap((late, index) => {
+    const [, block] = /^cleanup of (\d+)$/.exec(late.region) ?? [];
+    return listed
+      .slice(0, index)
+      .filter(
+        early =>
+          block !== undefined
+          && early.region !== late.region
+          && early.blocks.includes(`ensuring ${block}`)
+          && placeOf(early) > placeOf(late),
+      )
+      .map(early => `e${late.id} is listed before e${early.id}`);
+  });
+};
+
 /** Lists what is wrong with a run. */
-export const problemsIn = ({ events, abortedAt, primary }) => [
+export const problemsIn = ({ events, abortedAt, primary, errors }) => [
   ...overlaps(events),
   ...abortProblems(events, abortedAt, primary),
   ...stopProblems(events),
   ...ownershipProblems(events),
+  ...orderProblems(events, errors),
 ];

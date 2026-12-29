@@ -276,3 +276,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     reader had read the code, and that only the README had a prose review. Both reviews now come
     first. `AGENTS.md` gets a line about what a request to push lists. If nothing serious stands
     after the reviews, the coordinator commits and pushes `main`. "Okay let's do that."
+75. 2026-12-28. If a cleanup stops, the exit lists "Stop during cleanup", and the library never reads
+    the tag of that stop (F45). "Yes." The coordinator may commit the fix of F44 locally, with its
+    tests, the changes of the search and the pages. "Yes."

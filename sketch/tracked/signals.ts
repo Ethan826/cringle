@@ -145,6 +145,11 @@ export const cleanupChange = (signal: unknown): -1 | 0 | 1 => {
   if (signal.at === "cleanup") return 1;
   return signal.at === "cleaned" ? -1 : 0;
 };
+/** The error that a block caught and throws again after this marker. */
+export const thrownAgain = (marker: Marker): Caught | undefined =>
+  marker.at !== "report" && marker.leaving?._tag === "Thrown"
+    ? marker.leaving.thrown
+    : undefined;
 /** Reads what is on its way out at this signal. */
 export const matchLeaving = <B>(
   signal: unknown,

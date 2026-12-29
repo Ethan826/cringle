@@ -17,6 +17,7 @@ import {
   isStop,
   isTrue,
   matchLeaving,
+  thrownAgain,
   type Caught,
   type Stop,
 } from "./signals.ts";
@@ -34,6 +35,22 @@ const isAbortOf = (error: unknown, reason: unknown): boolean =>
       && error.name === "AbortError"
       && Object.is(error.cause, reason),
   );
+
+// A block that throws an error again says so first, with the number that it
+// gave the error. A block around it gives the same error a later number. The
+// first one is its place in the exit. Each cleanup has its own places, since
+// another cleanup may throw the same value anew.
+type Places = Map<unknown, number>;
+const remember = (places: Places, { error, order }: Caught): void => {
+  if (!places.has(error)) places.set(error, order);
+};
+const takeFrom =
+  (places: Places | undefined) =>
+  ({ error, order }: Caught): Caught => {
+    const first = places?.get(error) ?? order;
+    places?.delete(error);
+    return { error, order: first };
+  };
 
 // Decides everything about a run except how the host does its work. The
 // runners below share it, so they agree on exits, cleanup and errors.
@@ -57,13 +74,22 @@ function* interpret<A, S>(
   ): Generator<Need, Primary<B, S>, void> {
     const isFree = () => !closing && cleaning === 0;
     const isAborted = () => isFree() && signal?.aborted === true;
+    // The places of each cleanup that is open, from the outside in.
+    const open: Places[] = [];
     let step = source.next();
     while (!step.done) {
       const request = step.value;
       let move = source.next;
+      let places = open.at(-1);
       if (isMarker(request)) {
-        cleaning += cleanupChange(request);
-        if (isReport(request)) errors.push(request.caught);
+        const change = cleanupChange(request);
+        cleaning += change;
+        if (change > 0) open.push(new Map());
+        if (change < 0) places = open.pop();
+        const around = open.at(-1);
+        const again = thrownAgain(request);
+        if (again && around) remember(around, again);
+        if (isReport(request)) errors.push(takeFrom(places)(request.caught));
       } else if (isStop(request)) {
         if (cleaning === 0) return request;
         const cause = request;
@@ -85,7 +111,7 @@ function* interpret<A, S>(
           request,
           (error): Primary<B, S> => exitFor(error),
           found => {
-            errors.push(...found);
+            errors.push(...found.map(takeFrom(places)));
             return cancelled(reason());
           },
         );

@@ -244,3 +244,43 @@ test("F40: an abort reason that the program throws ends as Cancelled", async () 
     defect(reason),
   );
 });
+
+test("F44: an error keeps the place where a block first caught it", () => {
+  const failing = close => ensuring(raises(close))(raises(first));
+  const listedBy = cleanup => {
+    const exit = runSyncExit(ensuring(cleanup)(stop));
+    assert.deepEqual(exit.primary, stop);
+    return exit.errors;
+  };
+  assert.deepEqual(listedBy(failing(second)), [first, second]);
+  // Through one more block, whose own cleanup fails too.
+  const third = Error("third");
+  const nested = ensuring(raises(third))(failing(second));
+  assert.deepEqual(listedBy(nested), [first, second, third]);
+  // A scope is a block as well, and a string has no identity of its own.
+  const release = scoped(
+    gen(function* () {
+      yield* addFinalizer(raises(second));
+      throw "text";
+    }),
+  );
+  assert.deepEqual(listedBy(release), ["text", second]);
+});
+
+test("F44: the same error thrown by two cleanups is listed twice", () => {
+  const program = scoped(
+    gen(function* () {
+      yield* addFinalizer(raises(first));
+      yield* addFinalizer(raises(second));
+      yield* addFinalizer(ensuring(idle)(raises(first)));
+      yield* stop;
+    }),
+  );
+  assert.deepEqual(runSyncExit(program).errors, [first, second, first]);
+});
+
+test("F44: a cleanup that throws the error of the exit is listed in its place", () => {
+  const failing = ensuring(raises(second))(raises(first));
+  const exit = runSyncExit(ensuring(raises(first))(failing));
+  assert.deepEqual(exit, cleanupFailed(defect(first), [second, first]));
+});

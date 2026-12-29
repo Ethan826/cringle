@@ -38,7 +38,7 @@ There are 56 such mistakes, and one line that adds only a space, as a control.
 - The search of `Ends`, the part of C1a about loops, tries only loop bodies that end in a step or
   an `ensuring`.
 - The model does not cover the stack limit of rule 11 or the state of `handleWith`.
-- The prototype differs from the model in two known cases,
-  [F44 and F45](../../../docs/findings.md).
+- The prototype differs from the model in one known case,
+  [F45](../../../docs/findings.md).
 
 A second agent attacks the statements next. Then Ethan reads them.

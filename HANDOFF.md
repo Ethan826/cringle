@@ -36,8 +36,8 @@ drafts in `docs/tasks` that Git does not know stay out. `R` stands for
 
 Do these in order.
 
-1. **Finish CI** ([decision 68](docs/decisions.md)). `git log origin/main` says whether the two
-   workflows are on GitHub. `search.yml` runs the slow searches on each push, in eight parts.
+1. **Finish CI** ([decision 68](docs/decisions.md)). The three workflows are on GitHub, and Lean
+   and Search passed on `71a6e8a`. `search.yml` runs the slow searches on each push, in eight parts.
    Somebody starts `timings.yml` and gives it an older commit, such as `48b9571`. GitHub offers
    that only when the file is on `main`. The scripts are `tools/search-parts.mjs` and
    `tools/timings`. The timings ran with the same code on both sides, which showed no
@@ -46,19 +46,20 @@ Do these in order.
 2. **To run `verify` on the Mac,** run its parts side by side, and `closing 6` in four parts:
    `search.mjs closing 6 5 0/4` up to `3/4`. The gates have a limit of 5 seconds for each test,
    so look at `uptime` first.
-3. **Push.** The reviews for it are done. The prose review stopped at its cap, so it did not end
-   clean: the strong findings are fixed, and most of the 70 weak ones are open. They are in
-   `R/push-2026-12-28`. Second readers read the fixes and the CI work. What they left is F42,
-   which is fixed, and rows in the [backlog](docs/backlog.md). Ask Ethan for the push.
+3. **Done: the push** of `71a6e8a`. What the reviews left is in `R/push-2026-12-28` and in the
+   [backlog](docs/backlog.md).
 4. **The Lean statements.** The repaired draft is in
    [research/laws/tracked](research/laws/tracked/README.md), with C0, which is new. `lean.yml` runs
    its searches and planted mistakes on each push. The report is
    `R/wave2/repair-lean/final/REPORT.md`, and its section 5 says what to attack first. Now a fresh
    agent attacks the result ([decision 59](docs/decisions.md)), and Ethan reads the statements.
    Prove nothing until Ethan has approved them. The agent that repaired the draft compared the
-   prototype with it and found F44 and F45. F44 needs a fix, and F45 needs a decision by Ethan.
+   prototype with it and found F44 and F45. F44 is fixed, and F45 needs a decision by Ethan.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
-   the trial is in `R/task2`. A fresh agent attacks both. Run `bun run check` once in the
+   the trial is in `R/task2`. A fresh agent attacked both, and its report is
+   `R/task2-attack/report.md`. The worst finding is that the trial loses the tag of an error written
+   inside a `flatMap` callback. Ethan has to choose the signatures (ruling 8 on the page). The section
+   "For the coordinator" there lists what else to settle before the session. Run `bun run check` once in the
    tarlatan sandbox (decision 40), and then open the session.
 6. **The alpha on npm** after task 2 ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
 7. **Done: the cost of generators in loops.** The session Hodos has the result, measured in CI.

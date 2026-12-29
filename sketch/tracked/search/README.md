@@ -14,7 +14,9 @@ run from its events alone:
 - once an abort is seen, only cleanup runs, and the exit does not hide the abort;
 - after a stop, the body goes on only in a recovery;
 - a scope that is open owns each resource, releases it once and newest first,
-  does nothing else while it releases, and owes nothing when it ends.
+  does nothing else while it releases, and owes nothing when it ends;
+- if the exit lists the error of an `ensuring` body and an error from its cleanup, the body's
+  error comes first.
 
 The second and the third have one exception. If a plain `finally` throws while the program
 closes, JavaScript may let a `catch` go on ([rule 1](../../../docs/design.md#rules)). So the
@@ -25,7 +27,7 @@ The events say where each step ran and which scope owns what it opened. The
 invariants do not see the program, the library or the oracle. They exist because
 the library and the oracle once shared a mistake
 ([F19](../../../docs/findings.md)). [invariants.test.mjs](invariants.test.mjs)
-breaks real runs in fifteen ways and requires a complaint about each.
+breaks real runs in sixteen ways and requires a complaint about each.
 
 Every program runs without an abort, and with an abort at each step in four ways:
 during a `sync` step, during a `promise` step, after a promise ends and before
@@ -71,6 +73,7 @@ without an open, a throw of the abort reason, and a handler whose clause throws 
 - An abort before the run.
 - A jump out of a plain `finally` ([F37](../../../docs/findings.md)).
 - Errors that throw when they are read.
+- An error that the program catches and throws again.
 - The values that steps return and handlers answer.
 - More than one operation or tag, `None`, `handleWith` and loops.
 

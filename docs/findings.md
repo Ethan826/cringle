@@ -98,19 +98,24 @@ missed it for three reasons. The oracle had the same mistake, the invariants lef
 events after a throw, and the smallest program that shows it had size 7. All three are corrected,
 and the search now finds the defect at size 5.
 
-### F44. A block inside cleanup can list its errors out of order. Open.
+### F44. A block inside cleanup could list its errors out of order. Fixed.
 
 In `ensuring(ensuring(raise close)(raise body))(stop)`, the inner block catches `body` before its
 own cleanup throws `close`. Rule 5 of the [design](design.md) lists errors in the order in which the
-library catches them, so the exit should list `body` first. It lists `close` first. The library
-numbers errors as it catches them. From reading the code, `guard` throws `body` again without its
-number, and the outer block then gives `body` a later one. The agent that repaired the draft
-[Lean model](../research/laws/tracked/README.md) found this when it compared the prototype with the
-model. The coordinator then ran the example on Node and Bun.
+library catches them, so the exit should list `body` first. It listed `close` first, because the
+outer block caught `body` again and gave it a new, later number. The runner now keeps the first
+number. The agent that repaired the draft [Lean model](../research/laws/tracked/README.md) found
+this when it compared the prototype with the model.
 
-The [search](../sketch/tracked/search/README.md) runs this program and accepts the wrong order. Its
-oracle has the same mistake: when an outer block catches an error that an inner block had caught
-before, the oracle also gives it a later number. No invariant checks the order of errors.
+The [search](../sketch/tracked/search/README.md) ran this program and accepted the wrong order,
+because its oracle also gave the error a later number, and no invariant checked the order of errors.
+We corrected the oracle and added an invariant before the fix. Both then found the defect in programs
+of size 5. Three tests in [closing.mjs](../sketch/tracked/closing.mjs) cover it.
+
+The runner recognizes an error by its value, and each cleanup starts afresh. One case is left.
+Code in a cleanup catches an error that a block has thrown again, does more work, and then throws
+the same error. The library cannot tell that from an error that passes through a plain `finally`,
+so the error keeps its first place.
 
 ### F45. The tag of a stop is read during cleanup. Open.
 

@@ -5,7 +5,7 @@
 
 const ok = { kind: "ok" };
 const stopped = target => ({ kind: "stop", target });
-const thrown = error => ({ kind: "throw", error });
+const thrown = (error, at) => ({ kind: "throw", error, at });
 const canceled = { kind: "cancel" };
 /** The plain finally of a closing program that cannot go on. */
 const cut = { kind: "cut" };
@@ -14,7 +14,7 @@ const cut = { kind: "cut" };
  * on in place of the close, which was `was`, until a catch or a block of the
  * library takes it (rule 1, F8 and F41).
  */
-const replaced = (error, was) => ({ kind: "replaced", error, was });
+const replaced = ({ error, at }, was) => ({ kind: "replaced", error, at, was });
 const isClosed = ({ kind }) => kind !== "ok" && kind !== "throw";
 /** An error after an abort. It ends the run, and no catch sees it. */
 const fatal = error => ({ kind: "fatal", error });
@@ -28,6 +28,12 @@ export const expected = (program, abortAt, isRejecting = false) => {
   const found = [];
   let clock = 0;
   const tick = () => ++clock;
+  // An error keeps the time when a block first caught it. A block around that
+  // one catches it later, which changes nothing (F44).
+  const noticed = outcome =>
+    outcome.kind === "throw"
+      ? thrown(outcome.error, outcome.at ?? tick())
+      : outcome;
   // Lists an error at the moment when the library catches it.
   const list = (error, at = tick()) => {
     found.push({ error, at });
@@ -74,7 +80,7 @@ export const expected = (program, abortAt, isRejecting = false) => {
   const inBlock = (node, env) => {
     const outcome = evaluate(node, env);
     if (outcome.kind !== "replaced") return outcome;
-    list(outcome.error);
+    list(outcome.error, outcome.at);
     return outcome.was;
   };
   const cleanupEnv = env => ({
@@ -94,19 +100,19 @@ export const expected = (program, abortAt, isRejecting = false) => {
   // Cleanup errors are thrown after a success and listed beside another exit.
   // In the finally of a closing program, all of them are listed, and the finally
   // ends there. A block that was closed there itself has said why already.
-  const finish = (outcome, cleanups, env) => {
-    const thrownAt = tick();
+  const finish = (ended, cleanups, env) => {
+    const outcome = noticed(ended);
     const parts = cleanups.flatMap(cleanup => {
       const cleaned = cleanup();
       return cleaned.kind === "ok"
         ? []
-        : [{ error: cleaned.error, at: tick() }];
+        : [{ error: cleaned.error, at: cleaned.at ?? tick() }];
     });
     const isDone = outcome.kind === "ok";
     const failure = `cleanup(${parts.map(({ error }) => error).join()})`;
     if (!isDone || isCanceled(env)) found.push(...parts);
     if (env.closing && !isClosed(outcome)) {
-      if (!isDone) list(outcome.error, thrownAt);
+      if (!isDone) list(outcome.error, outcome.at);
       else if (parts.length) list(failure);
       list("ended early");
       return cut;
@@ -196,7 +202,7 @@ export const expected = (program, abortAt, isRejecting = false) => {
       // Only the generator with the catch goes on. Its callers stay closed.
       const ended = evaluate(next, closingEnv(env));
       const isThrown = ended.kind === "throw" || ended.kind === "replaced";
-      return isThrown ? replaced(ended.error, was) : was;
+      return isThrown ? replaced(ended, was) : was;
     },
     finally: ({ id, body }, env) => {
       const outcome = evaluate(body, env);
@@ -214,7 +220,7 @@ export const expected = (program, abortAt, isRejecting = false) => {
         return ended.kind === "ok" ? outcome : ended;
       const was = outcome.was ?? outcome;
       const isThrown = ended.kind === "throw" || ended.kind === "replaced";
-      return isThrown ? replaced(ended.error, was) : was;
+      return isThrown ? replaced(ended, was) : was;
     },
     // The program still runs while an exception passes, so it may ask. Once
     // the program is being closed it may not.

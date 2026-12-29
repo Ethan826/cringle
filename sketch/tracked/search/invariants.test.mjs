@@ -94,3 +94,19 @@ test("A throw in a closing finally excuses only what it can restart", async () =
     assert.match(problems[0] ?? "", /^catch/, body.type);
   }
 });
+
+test("The error of a body comes before those of its cleanup", async () => {
+  const cleanup = {
+    type: "ensuring",
+    body: leaf("raise"),
+    cleanup: leaf("raise"),
+  };
+  const real = await run({ type: "ensuring", body: leaf("stop"), cleanup });
+  const [body, close] = real.events
+    .filter(({ kind }) => kind === "raise")
+    .map(({ id }) => `e${id}`);
+  assert.deepEqual(problemsIn({ ...real, errors: [body, close] }), []);
+  assert.deepEqual(problemsIn({ ...real, errors: [close, body] }), [
+    `${close} is listed before ${body}`,
+  ]);
+});

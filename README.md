@@ -101,8 +101,9 @@ replaces a lower one:
 1. **Tests** check what we assume about JavaScript, on Node and Bun.
 2. **Searches** build every program of up to five parts from a fixed set of steps and blocks, cancel
    each at every step, and compare the result with the rules. We planted six mistakes in the code
-   that runs programs, and the search found all six. It missed a real one,
-   [F44](docs/findings.md), because the check had the same mistake.
+   that runs programs, and the search found all six. It once missed a real one,
+   [F44](docs/findings.md), because the check had the same mistake. We corrected the check, and it
+   now finds that mistake too.
 3. **Proofs** in Lean cover programs of any size, on a model of the library.
 
 The claims about cleanup and cancellation have tests and searches, and no proof yet. The
