@@ -1,8 +1,8 @@
 # The job `proofs` compiles the older Lean models, checks the axioms of their
 # theorems and compares the order model with TypeScript. The job `model` checks
 # the draft statements in research/laws/tracked: it looks for a run that breaks
-# one, and plants mistakes that the statements must reject. That does not prove
-# any of the claims C0 to C5.
+# one, plants mistakes that the statements must reject, and compares the model
+# with the prototype. That does not prove any of the claims C0 to C5.
 name: Lean
 
 on:
@@ -49,7 +49,7 @@ jobs:
       max-parallel: 2
       matrix:
         # tools/lean-parts.mjs says what each part runs.
-        part: [searches, mutants-0, mutants-1, mutants-2, mutants-3]
+        part: [searches, comparison, mutants-0, mutants-1, mutants-2, mutants-3]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -105,5 +105,5 @@ jobs:
           pattern: lean-*
           path: ${{ runner.temp }}/reports
           merge-multiple: true
-      - name: Check that no mutant and no search is missing
+      - name: Check that no mutant, search or comparison is missing
         run: bun tools/lean-parts.mjs join "$RUNNER_TEMP/reports"

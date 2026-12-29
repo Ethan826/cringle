@@ -14,6 +14,7 @@ const plan = {
     { programs: 810, args: "3 wide" },
     { programs: 60_000, args: "60000 random 7 32" },
   ],
+  comparisons: [{ runs: 8878, args: "6 answers" }],
 };
 const rejected = name =>
   `as named  ${name}: 810 programs, 17388 runs, 3 faults [C0]`;
@@ -23,10 +24,11 @@ const lines = [
   "searched 60000 random 7 32: 60000 programs, 9 traces over 30 events,"
     + " 0 faults []",
   "3 mutants",
+  "compared 6 answers: 8878 runs, 0 differ",
 ];
 const replaced = (index, ...others) => lines.toSpliced(index, 1, ...others);
 
-test("lean parts: accepts a line for each mutant and search", () => {
+test("lean parts: accepts a line for each entry of the lists", () => {
   assert.deepEqual(checkReports(plan, lines.join("\n")), []);
 });
 const refused = [
@@ -71,6 +73,27 @@ const refused = [
         + " []",
     ],
   ],
+  [
+    "a comparison with a difference",
+    replaced(6, "compared 6 answers: 8878 runs, 43 differ"),
+    [
+      "comparison 6 answers: 0 good lines, expected 1",
+      "not in the list: compared 6 answers: 8878 runs, 43 differ",
+    ],
+  ],
+  [
+    "a comparison that lost a run",
+    replaced(6, "compared 6 answers: 8877 runs, 0 differ"),
+    [
+      "comparison 6 answers: 0 good lines, expected 1",
+      "not in the list: compared 6 answers: 8877 runs, 0 differ",
+    ],
+  ],
+  [
+    "a comparison without a line",
+    replaced(6),
+    ["comparison 6 answers: 0 good lines, expected 1"],
+  ],
 ];
 for (const [name, report, complaints] of refused)
   test(`lean parts: refuses ${name}`, () => {
@@ -81,12 +104,14 @@ const whole = readPlan();
 test("lean parts: accepts the lists of the model", () => {
   assert.deepEqual(checkPlan(whole), []);
 });
-test("lean parts: refuses a list that lost a mutant or a search", () => {
+test("lean parts: refuses lists that lost an entry", () => {
   const mutants = whole.mutants.slice(1);
   const searches = whole.searches.slice(1);
-  assert.deepEqual(checkPlan({ mutants, searches }), [
+  const comparisons = whole.comparisons.slice(1);
+  assert.deepEqual(checkPlan({ mutants, searches, comparisons }), [
     "72 mutants, expected 73",
     "13 searches, expected 14",
+    "7 comparisons, expected 8",
   ]);
 });
 test("lean parts: refuses a mutant that is listed twice", () => {

@@ -1,0 +1,8 @@
+32580|4 wide
+11086|5 blocks
+3576|4 clauses
+3314|5 closing
+966|4 restarts
+12063|5 errors
+21300|4 loops
+8878|6 answers

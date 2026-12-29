@@ -35,12 +35,13 @@ only at the events. There are three exceptions:
 ```sh
 sh research/laws/tracked/build.sh          # compiles everything
 bun tools/lean-parts.mjs run searches      # looks for a run that breaks a claim
+bun tools/lean-parts.mjs run comparison    # runs small programs on the prototype too
 bun tools/lean-parts.mjs run mutants-0     # a quarter of the planted mistakes, 0 to 3
 ```
 
 [lean.yml](../../../.github/workflows/lean.yml) compiles the files and
-runs every search and all four quarters on each push. [searches.txt](searches.txt) lists the
-searches. Each line of [mutants.txt](mutants.txt) changes the model or a claim, and names the
+runs every search, the comparison and all four quarters on each push. [searches.txt](searches.txt)
+lists the searches, and [comparisons.txt](compare/comparisons.txt) the comparisons. Each line of [mutants.txt](mutants.txt) changes the model or a claim, and names the
 claims that must then be false for some run. The check fails if other claims are false, or fewer.
 There are 72 such mistakes, and one line that adds only a space, as a control. Ten of the lines
 plant the same mistake in the machine and in the reader of C0. C0 cannot see those, and another
@@ -57,6 +58,6 @@ claim has to.
 - The model does not cover the stack limit of rule 11 or the state of `handleWith`.
 - On 2026-12-28 we compared the prototype with the model on eight bounded sets of programs, 93,763
   runs on Node, with values, errors and loops. They agreed on every run. The comparison leaves out
-  failures of the runner, and no gate repeats it yet.
+  failures of the runner.
 
 A fresh agent attacks the statements a third time. Then Ethan reads them.

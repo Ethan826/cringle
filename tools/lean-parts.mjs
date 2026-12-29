@@ -4,11 +4,13 @@
 //        bun tools/lean-parts.mjs join FOLDER
 //
 // `searches` runs every search of searches.txt, which must find no fault.
+// `comparison` runs every set of compare/comparisons.txt on the prototype and
+// on the model, which must agree.
 // `mutants-0` to `mutants-3` share the lines of mutants.txt. Each line plants
 // one mistake, and exactly the claims that it names must reject it. `join`
-// needs one good line for each mutant and each search. It reads the lists from
-// the same files, so it also compares their lengths with the numbers below. It
-// cannot see that one line of a list replaced another.
+// needs one good line for each mutant, search and comparison. It reads the
+// lists from the same files, so it also compares their lengths with the numbers
+// below. It cannot see that one line of a list replaced another.
 // tools/gates-lean-parts.test.mjs holds the cases.
 import { spawnSync } from "node:child_process";
 import {
@@ -27,10 +29,13 @@ const shares = 4;
 /** One of these mutants is the control. */
 const expectedMutants = 73;
 const expectedSearches = 14;
+const expectedComparisons = 8;
 const searchPart = "searches";
+const comparisonPart = "comparison";
 const mutantPart = index => `mutants-${index}`;
 export const partIds = [
   searchPart,
+  comparisonPart,
   ...Array.from({ length: shares }, (_, index) => mutantPart(index)),
 ];
 
@@ -38,12 +43,16 @@ const linesOf = text => text.split("\n").filter(line => line !== "");
 const linesIn = name => linesOf(readFileSync(join(model, name), "utf8"));
 /** The name is the fourth field of a mutant. */
 const nameOf = line => line.split("|")[3];
-/** Every mutant by name, and every search with the programs it must run. */
+/** Every mutant by name, and each search and comparison with its size. */
 export const readPlan = () => ({
   mutants: linesIn("mutants.txt").map(nameOf),
   searches: linesIn("searches.txt").map(line => {
     const [programs, args] = line.split("|");
     return { programs: Number(programs), args };
+  }),
+  comparisons: linesIn("compare/comparisons.txt").map(line => {
+    const [runs, args] = line.split("|");
+    return { runs: Number(runs), args };
   }),
 });
 
@@ -60,15 +69,18 @@ const isSearchLine =
     line.startsWith(`searched ${args}: ${programs} programs, `)
     && line.endsWith(", 0 faults []");
 
+const isComparisonLine =
+  ({ runs, args }) =>
+  line =>
+    line === `compared ${args}: ${runs} runs, 0 differ`;
+
 /** Why the lists are not the ones that we mean to check. */
-export const checkPlan = ({ mutants, searches }) => {
+export const checkPlan = ({ mutants, searches, comparisons }) => {
+  const argsOf = list => new Set(list.map(({ args }) => args)).size;
   const counts = [
     ["mutants", new Set(mutants).size, expectedMutants],
-    [
-      "searches",
-      new Set(searches.map(({ args }) => args)).size,
-      expectedSearches,
-    ],
+    ["searches", argsOf(searches), expectedSearches],
+    ["comparisons", argsOf(comparisons), expectedComparisons],
   ];
   return counts.flatMap(([name, count, expected]) =>
     count === expected ? [] : [`${count} ${name}, expected ${expected}`],
@@ -76,11 +88,15 @@ export const checkPlan = ({ mutants, searches }) => {
 };
 
 /** Every reason to refuse the lines that all the parts printed. */
-export const checkReports = ({ mutants, searches }, text) => {
+export const checkReports = ({ mutants, searches, comparisons }, text) => {
   const lines = linesOf(text).filter(line => !/^\d+ mutants$/.test(line));
   const wanted = [
     ...mutants.map(name => [`mutant ${name}`, isMutantLine(name)]),
     ...searches.map(each => [`search ${each.args}`, isSearchLine(each)]),
+    ...comparisons.map(each => [
+      `comparison ${each.args}`,
+      isComparisonLine(each),
+    ]),
   ];
   const missing = wanted.flatMap(([name, isGood]) => {
     const count = lines.filter(isGood).length;
@@ -90,7 +106,9 @@ export const checkReports = ({ mutants, searches }, text) => {
   const others = lines
     .filter(line => !isListed(line))
     .map(line =>
-      /^(as named|searched) /.test(line) ? `not in the list: ${line}` : line,
+      /^(as named|searched|compared) /.test(line)
+        ? `not in the list: ${line}`
+        : line,
     );
   return [...missing, ...others];
 };
@@ -114,9 +132,10 @@ const runMutants = share => {
   }
 };
 const runPart = id => {
-  const index = partIds.indexOf(id);
-  if (index < 0) throw Error(`${id} is not a listed part`);
-  return id === searchPart ? runScript("searches.sh") : runMutants(index - 1);
+  if (!partIds.includes(id)) throw Error(`${id} is not a listed part`);
+  if (id === searchPart) return runScript("searches.sh");
+  if (id === comparisonPart) return runScript("compare/compare.sh");
+  return runMutants(partIds.indexOf(id) - partIds.indexOf(mutantPart(0)));
 };
 const joinParts = folder => {
   const text = readdirSync(folder)
@@ -126,7 +145,8 @@ const joinParts = folder => {
   const { status, stdout, stderr } = resultOf(
     "lean parts",
     [...checkPlan(plan), ...checkReports(plan, text)],
-    `${plan.mutants.length} mutants and ${plan.searches.length} searches`,
+    `${plan.mutants.length} mutants, ${plan.searches.length} searches and `
+      + `${plan.comparisons.length} comparisons`,
   );
   process.stdout.write(stdout);
   process.stderr.write(stderr);
