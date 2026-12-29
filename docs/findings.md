@@ -98,6 +98,30 @@ missed it for three reasons. The oracle had the same mistake, the invariants lef
 events after a throw, and the smallest program that shows it had size 7. All three are corrected,
 and the search now finds the defect at size 5.
 
+### F52. The error of an unreadable tag was listed before the cleanup. Fixed.
+
+Inside a cleanup, `catchTag` asks a stop for its tag, and reading the tag throws. Rule 9 of the
+[design](design.md) says that this error is thrown after the stopped program has cleaned up. If that
+cleanup failed too, its error should come first in the exit. The library numbered the error of the tag
+when it read the tag, so that one came first.
+
+We found this while we fixed F51. The comparison with the [Lean
+model](../research/laws/tracked/README.md) got a program that throws the error of a tag twice, and one
+difference was left after the fix of F51. The error now gets its number once the program has closed.
+A test in [closing.mjs](../sketch/tracked/closing.mjs) and the comparison cover it.
+
+### F51. A cleanup error could take the place of an error outside it. Fixed.
+
+While a program closes, each marker that it sends also has the error on its way out around it. The
+runner took that for an error that a block inside had caught. So if a release threw the same value,
+the exit listed it too early. It takes a tag that throws when it is read, and a release that throws
+the very same error, so it is rare. It is older than the fix of F50, and the reader of that fix found
+it on Node and Bun.
+
+A marker now keeps the two errors apart. The search had missed this because none of its programs has a
+tag that throws, which its page says. Two tests in [closing.mjs](../sketch/tracked/closing.mjs) and the
+comparison with the model cover it.
+
 ### F50. A canceled loop went on if a handler's clause threw. Fixed.
 
 A program asked in an endless loop and caught the error, and the clause that answered threw before
@@ -105,11 +129,12 @@ it took a step. The runner looked for an abort after a clause answered, and this
 On Node and Bun the loop went on for 100,000 rounds after the abort, where the test stopped it. The
 second reader of the fix of F46 found this.
 
-F46 fixed the loop whose clause answers. The coordinator tested that case and did not ask how else a
-clause can end. Now a clause that throws is a checkpoint too ([decision 91](decisions.md)). If the
-run is canceled there, no `catch` gets the error, and the run ends with it as the `Defect`, as
-rule 9 of the [design](design.md) says. The first version of the fix, which Ethan had seen as a
-trial, listed such an error too early inside a cleanup. A test in
+F46 fixed the loop whose clause answers. The coordinator tested that case and did not ask how
+else a clause can end. Now a clause that throws is a checkpoint too ([decision
+91](decisions.md)). If the run is canceled there, outside cleanup, no `catch` gets the error,
+and the run ends with it as the `Defect`, as rule 9 of the [design](design.md) says. The abort
+itself still ends the run as `Cancelled`. The first version of the fix, which Ethan had seen as
+a trial, listed such an error too early inside a cleanup. A test in
 [closing.mjs](../sketch/tracked/closing.mjs) now covers that.
 
 [ending.mjs](../sketch/tracked/ending.mjs) and the wide and closing sets of the search have such a
@@ -192,7 +217,7 @@ the draft [Lean statements](../research/laws/tracked/README.md) found this. The 
 missed the defect because each of its handlers took a step or failed. The search now has a
 handler that only answers, and it finds the defect in the older code at size 4. In one run on
 GitHub on 2026-12-28, a request to a handler took 1.02 times as long as before on Node and 1.05
-times on Bun. The comparison calls neither a difference.
+times on Bun. Those are the measured medians, and the timings cannot tell such small differences from noise ([timings](../research/timings.md#a-planted-slowdown)).
 
 ### F45. The tag of a stop was read during cleanup. Fixed.
 

@@ -92,7 +92,7 @@ export function* close<S, S2>(
   iterator: Steps<S, unknown>,
   reply: Reply<S, S2>,
   leaving?: Leaving,
-  last: Marker = mark("closed", leaving),
+  last: () => Marker = () => mark("closed", leaving),
 ): Steps<S2, void> {
   const shut = () => whileClosing(() => iterator.return(undefined));
   let move = shut;
@@ -133,7 +133,7 @@ export function* close<S, S2>(
     }
     closed = true;
   } finally {
-    if (closed) yield last;
+    if (closed) yield last();
     else yield* close(iterator, reply, leaving);
   }
 }

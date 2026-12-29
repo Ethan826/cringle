@@ -27,6 +27,8 @@ const sizeOf = ([type, ...rest]) =>
       ? 0
       : rest.reduce((sum, one) => sum + sizeOf(one), 0));
 // Passes everything on, and gives each stop an error whose tag throws.
+/** One object, since the runner compares errors by identity (F51). */
+const tagError = Error("e9");
 const unreadable = program => ({
   [Symbol.iterator]() {
     const inner = program[Symbol.iterator]();
@@ -39,7 +41,7 @@ const unreadable = program => ({
               _tag: "Failure",
               error: {
                 get _tag() {
-                  throw Error("e9");
+                  throw tagError;
                 },
               },
             },
@@ -114,6 +116,10 @@ const runOne = async ({ program, abortAt, mode }) => {
         return gen(function* () {
           yield* work(n);
           line();
+        });
+      case "raisesTag":
+        return gen(function* () {
+          throw tagError;
         });
       case "forges":
         return gen(function* () {

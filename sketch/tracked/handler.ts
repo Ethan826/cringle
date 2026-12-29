@@ -80,8 +80,9 @@ export const handleWith =
         // program that asked closed.
         else if (isAsked(signal)) {
           let given: Out;
-          // The runner looks for an abort at every marker. Without these two, a
-          // loop could ask a clause that takes no step forever (F46, F50).
+          // Outside cleanup, the runner looks for an abort at these two markers.
+          // Without them, a loop could ask a clause that takes no step forever
+          // (F46, F50).
           try {
             given = yield* drive(
               answer(signal.input)[Symbol.iterator](),

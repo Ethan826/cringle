@@ -12,6 +12,8 @@ inductive Small
   | throwsReason
   /-- Throws a value that looks like the library's own report. -/
   | forges
+  /-- Throws the error that reading a tag throws in `unread`. -/
+  | raisesTag
   | acquire (isBroken : Bool)
   | finalizer (a : Small)
   | loop (a : Small)
@@ -68,6 +70,7 @@ def Small.prog (n : Nat) : Small → Prog
   | .raise => .raise (.user n)
   | .throwsReason => .raise reason
   | .forges => .raise .refused
+  | .raisesTag => .raise (.user 9)
   | .halt => .code (haltLabel + n)
   | .stop => .stop (.failure (.user n))
   | .ask => .ask 0 n
@@ -143,9 +146,12 @@ def restarts : Grammar where
 /-- A recovery whose program had a cleanup that failed. The exit lists that error. -/
 def badCleanup : Small := .recover (.ensuring .stop .raise) .ret
 
+/-- Its cleanup fails twice. The second error has the value that `unread` throws (F51). -/
+def badTwice : Small := .ensuring .stop (.ensuring .raise .raisesTag)
+
 /-- Errors that look like the library's (A4), tags that throw, and `addFinalizer`. -/
 def errors : Grammar where
-  leaves := [.ret, .forges, .stop, .works, badCleanup]
+  leaves := [.ret, .forges, .stop, .works, badCleanup, badTwice]
   unary := [.finalizer, .scoped]
   binary := [.unread, .tryCatch, .tryFinally .falls, .ensuring]
 
@@ -183,7 +189,7 @@ def Small.hasLoop : Small → Bool
 neither jumps nor throws, or a `catch` in it takes the error. `mayThrow` says that one does. The
 third attack found a larger program for which this is false (F48). -/
 def Small.isCalm (mayThrow : Bool) : Small → Bool
-  | .raise | .throwsReason | .forges => mayThrow
+  | .raise | .throwsReason | .forges | .raisesTag => mayThrow
   | .loop _ | .early _ | .goesOn .. | .tryFinally .jumps .. => false
   | .finalizer a => !a.hasLoop
   | .tryCatch a b => a.isCalm true && b.isCalm mayThrow

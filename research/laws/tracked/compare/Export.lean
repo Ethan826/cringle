@@ -5,7 +5,7 @@ namespace Cringle.Tracked
 def Small.json : Small → String
   | .ret => "[\"ret\"]" | .io => "[\"io\"]" | .fails => "[\"fails\"]" | .raise => "[\"raise\"]"
   | .throwsReason => "[\"reason\"]" | .halt => "[\"halt\"]" | .stop => "[\"stop\"]" | .ask => "[\"ask\"]"
-  | .works => "[\"works\"]" | .forges => "[\"forges\"]" | .finalizer a => s!"[\"finalizer\",{a.json}]"
+  | .works => "[\"works\"]" | .raisesTag => "[\"raisesTag\"]" | .forges => "[\"forges\"]" | .finalizer a => s!"[\"finalizer\",{a.json}]"
   | .loop a => s!"[\"loop\",{a.json}]" | .early a => s!"[\"early\",{a.json}]"
   | .goesOn w a b => s!"[\"{if w then "goesOnIo" else "goesOn"}\",{a.json},{b.json}]"
   | .unread a b => s!"[\"unread\",{a.json},{b.json}]"

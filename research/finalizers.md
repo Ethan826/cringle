@@ -92,3 +92,22 @@ Leijen, and C1 becomes C1a and C1b. The rest of this list is a proposal.
    release may never end.
 4. Put the exceptions for a plain `finally` into the statements of C1a and C1b. They are
    F8, F36 and F37 in the [findings](../docs/findings.md).
+
+## Queries for C2b and C3
+
+An agent ran these on 2026-12-28, and another checked the sources that they led to on 2026-12-29. The
+[evidence page](../docs/evidence.md#what-the-design-borrows) says what we use. None of them was about
+which scope owns a resource. The queries about other claims are left out.
+
+| Query | What it found |
+| --- | --- |
+| Marlow Peyton Jones Moran Reppy "Asynchronous exceptions in Haskell" pdf block unblock bracket finally semantics proof | The paper |
+| formal verification resource finalizers released exactly once reverse order acquisition even if finalizer fails bracket mechanized proof Coq Agda Isabelle | Nothing on C2b |
+| verified semantics Java try-with-resources suppressed exceptions close reverse order formalization proof theorem | Java documentation, and no proof. Nobody opened arXiv 2409.20056 |
+| formal semantics C++ destructors exceptions RAII Coq "object" construction destruction reverse order theorem Ramananandro "A Mechanized Semantics for C++ Object Construction and Destruction" | Theorem 16 |
+| cats-effect Resource finalizers reverse order release error handling multiple finalizers fail suppressed composite exception laws | The documentation of cats-effect, ZIO and Effect |
+| resource safety linear types exceptions finalizers destructors formal calculus theorem "each resource" destroyed exactly once affine ownership exceptions Munch-Maccagnoni | Congard and others |
+| Ahman Bauer "Runners in Action" finalisation theorem exactly once finally exceptions signals Agda formalization Coop | The paper. No mechanization |
+| Kiselyov Shan "Lightweight monadic regions" resources closed exactly once reverse order exception while closing handles safeClose multiple exceptions | The paper |
+| formal semantics structured concurrency cancellation theorem "cancellation" finalizers uncancelable proof cats-effect Coq OR Agda OR Isabelle OR Lean mechanized | CQS (PLDI 2023), about synchronization. Nothing on C3 |
+| cats-effect uncancelable MonadCancel laws "guarantee" "onCancel" cancelation finalizers error in finalizer dropped reportFailure documentation | `MonadCancel` |

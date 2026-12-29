@@ -97,6 +97,8 @@ export type Marker = { readonly _tag: "Marker"; readonly more: boolean } & (
   | {
       readonly at: Phase;
       readonly leaving?: Leaving;
+      /** What is on its way out around the program that closes. */
+      readonly around?: Leaving;
       readonly isOwnEnd?: boolean;
     }
   | { readonly at: "report"; readonly caught: Caught }
@@ -125,11 +127,16 @@ export const report = (found: Caught): Marker => ({
   at: "report",
   caught: found,
 });
-/** Pass on a marker from a program that is being closed. */
-export const withMore = (marker: Marker, leaving?: Leaving): Marker =>
-  marker.at === "report"
-    ? { ...marker, more: true }
-    : { ...mark(marker.at, marker.leaving ?? leaving), more: true };
+/**
+ * Pass on a marker from a program that is being closed. The error of the closer
+ * stays apart from the marker's own, since no block inside has caught it (F51).
+ */
+export const withMore = (marker: Marker, leaving?: Leaving): Marker => {
+  if (marker.at === "report") return { ...marker, more: true };
+  const around = marker.around ?? leaving;
+  const own = mark(marker.at, marker.leaving);
+  return { ...own, more: true, ...(around && { around }) };
+};
 /** The same marker once somebody has reported the error that it had. */
 export const withoutLeaving = (marker: Marker): Marker =>
   marker.at === "report" ? marker : mark(marker.at);
@@ -147,8 +154,8 @@ export const cleanupChange = (signal: unknown): -1 | 0 | 1 => {
   return signal.at === "cleaned" ? -1 : 0;
 };
 /**
- * The error that a block caught and throws again after this marker. A clause is
- * no block, so its error gets a place where a block first catches it.
+ * The error that a block caught and throws again after this marker. Nobody
+ * numbers the error of a clause. It gets a place where a block first catches it.
  */
 export const thrownAgain = (marker: Marker): Caught | undefined =>
   marker.at !== "report"
@@ -162,9 +169,9 @@ export const matchLeaving = <B>(
   onThrown: (error: unknown) => B,
   onOther: (errors: readonly Caught[]) => B,
 ): B => {
-  if (!isMarker(signal) || signal.at === "report" || !signal.leaving)
-    return onOther([]);
-  const { leaving } = signal;
+  if (!isMarker(signal) || signal.at === "report") return onOther([]);
+  const leaving = signal.leaving ?? signal.around;
+  if (!leaving) return onOther([]);
   return leaving._tag === "Thrown"
     ? onThrown(leaving.thrown.error)
     : onOther(leaving.parts);

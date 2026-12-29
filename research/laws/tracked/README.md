@@ -90,7 +90,7 @@ claim is false (see Limits).
   recorded twice, or code runs in the cleanup of a scope before its first release.
 - The model does not cover the stack limit of rule 11 or the state of `handleWith`.
 - On 2026-12-28 we compared the prototype with the model on nine bounded sets of programs,
-  98,208 runs on Node, with values, errors and loops. They agreed on every run. The comparison
+  104,029 runs on Node, with values, errors and loops. They agreed on every run. The comparison
   leaves out failures of the runner, and programs that throw one error value twice. In one such
   case the prototype and the model differ: the prototype lists the error too early
   ([F44](../../../docs/findings.md)).

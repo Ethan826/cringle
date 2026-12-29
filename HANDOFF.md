@@ -37,19 +37,15 @@ know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 Do these in order.
 
-1. **Three proofs run side by side:** C5, the five parts of C1a, and C1e ([decisions 95 to
-   97](docs/decisions.md)). The briefs and folders are in `R/prove-c5`, `R/prove-c1a` and
-   `R/prove-c1e`. Each may change the `Reader` files, `build.sh` and `Axioms.lean`, so merge one at a
-   time.
-2. **When one comes back,** rebuild it here, plant a mistake in the machine, update the pages and run
-   `verify`. Each commit needs Ethan's OK.
-   Beside the proofs, [decision 98](docs/decisions.md) approved an attack on C0 once a proof is done,
-   an agent that checks the sources for C2b and C3 (`R/check-sources`), a fresh reader of the fix of
-   F50 (`R/read-f50`), and a timing run on the throwaway branch `timing-slowdown`, which has to be
-   deleted afterwards.
+1. **Commit the proofs of C5 and C1e** ([decision 99](docs/decisions.md)). They are merged in
+   `R/merged-c5-c1e`. Copy them into `research/laws/tracked`, update the pages and run `verify`.
+2. **The proof of the five parts of C1a** runs, with its brief and folder in `R/prove-c1a`. When it comes
+   back, rebuild it here, plant a mistake in the machine, update the pages and run `verify`. The commit
+   needs Ethan's OK.
+   An attack on C0 comes next ([decision 98](docs/decisions.md)).
+   GitHub can run the checks on throwaway `check/...` branches (decision 99), once Ethan has seen a
+   workflow for `bun run check`.
 3. **The next push** has the proofs of C1b, C1c, C3 and C4 and the fix of F50, and needs an OK and a second reader.
-   Still open from [decision 68](docs/decisions.md): a timing run with a planted slowdown, which
-   needs a branch and an OK. The one for F46 is done, and showed no difference.
 4. **Claims for Ethan to read.** C1d is left, and it can use what the proof of C1e finds. Bring one at a time, in
    plain words beside the Lean, with what it does not promise. The reports are
    `R/attack-lean-4` and `R/attack-lean-5`. C0 needs an attack in its present form first. When a group

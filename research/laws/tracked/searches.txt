@@ -4,7 +4,7 @@
 5588|5 blocks
 12244|5 clauses
 4452|5 restarts
-7255|5 errors
+11562|5 errors
 2550|4 loops
 3474|6 answers
 2073|5 refusals

@@ -14,7 +14,6 @@ import {
   mark,
   markOwnEnd,
   thrown,
-  type Leaving,
 } from "./signals.ts";
 import type { Single } from "./single.ts";
 
@@ -86,19 +85,22 @@ const recover = <A, S, X, Rest, B, S2>(
     const iterator = source[Symbol.iterator]();
     const watching = watched(iterator);
     let ended: Ended<A, X> | undefined;
-    let leaving: Leaving | undefined;
+    let failed: { readonly error: unknown } | undefined;
     try {
       ended = yield* watch(watching, split);
     } catch (error) {
-      leaving = thrown(error);
+      failed = { error };
       throw error;
     } finally {
       const reply = (signal: S) => passInCleanup(signal, split.isRest);
-      // Without a stop or an error, somebody else is closing this program.
-      const last =
-        ended || leaving
-          ? markOwnEnd("closed", leaving)
-          : mark("closed", leaving);
+      const leaving = failed && thrown(failed.error);
+      // The error of a tag is thrown after the cleanup, so it gets its place
+      // only then (F52). Without a stop or an error, somebody else is closing
+      // this program.
+      const last = () => {
+        if (failed) return markOwnEnd("closed", thrown(failed.error));
+        return ended ? markOwnEnd("closed") : mark("closed");
+      };
       if (watching.isLive()) yield* close(iterator, reply, leaving, last);
     }
     if (isReturned(ended)) return ended.value;

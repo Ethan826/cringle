@@ -503,3 +503,58 @@ test("F50: a clause that throws in a closing finally skips no code", () => {
   assert.equal(isOver, true);
   assert.deepEqual(exit, stop);
 });
+
+/** Stops inside `wrap` with a tag that throws `first`. */
+const unreadable = wrap => {
+  const bad = fail({
+    get _tag() {
+      throw first;
+    },
+  });
+  return catchTag("Stop", () => idle)(wrap(bad));
+};
+/** The same in a scope that runs these releases, the last one first. */
+const unreadableAfter = releases =>
+  unreadable(bad =>
+    scoped(
+      gen(function* () {
+        for (const release of releases) yield* addFinalizer(release);
+        yield* bad;
+      }),
+    ),
+  );
+
+test("F51: a cleanup error gets no place from the error of the closer", () => {
+  const listedBy = (...releases) => {
+    const exit = runSyncExit(unreadableAfter(releases));
+    assert.deepEqual(exit.primary, defect(first));
+    return exit.errors;
+  };
+  assert.deepEqual(listedBy(raises(first), raises(second)), [second, first]);
+  // A block in one release ends with a marker of its own.
+  const nested = [ensuring(idle)(idle), scoped(idle)];
+  for (const block of nested) {
+    const errors = listedBy(
+      raises(first),
+      raises(second),
+      block,
+      raises(first),
+    );
+    assert.deepEqual(errors, [first, second, first]);
+  }
+});
+
+test("F50: an answer in a cleanup gives no error a place", () => {
+  const answered = handle(ask, () => idle)(ask(0));
+  const releases = [raises(first), raises(second), answered, raises(first)];
+  const exit = runSyncExit(unreadableAfter(releases));
+  assert.deepEqual(exit.errors, [first, second, first]);
+});
+
+test("F52: the error of a tag is caught after the cleanup that it waits for", () => {
+  const failing = program => ensuring(raises(second))(program);
+  const inner = unreadable(failing);
+  const exit = runSyncExit(ensuring(inner)(stop));
+  assert.deepEqual(exit.primary, stop);
+  assert.deepEqual(exit.errors, [second, first]);
+});

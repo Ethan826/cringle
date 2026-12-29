@@ -373,3 +373,11 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     60,000 to 100,000. (4) A fresh agent reads the fix of F50, for 80,000 to 120,000. (5) The
     coordinator may push a throwaway branch, `timing-slowdown`, for one timing run on GitHub, and
     delete it afterwards. "Yes."
+99. 2026-12-29. (1) The coordinator may commit the fixes of F51 and F52 locally, with their tests. The
+    commit also has a sentence in rule 8 about what is no checkpoint, the sources for C2b and C3, and
+    what the timings can show. Two parts of C2b move to rule 4 of the evidence page. (2) The
+    coordinator may commit the proofs of C5 and C1e locally. (3) The coordinator may push finished work
+    to throwaway branches with names like `check/...` without a second reader, and deletes each one
+    afterwards. A green run on GitHub on the exact commit counts as `verify`. The limit goes to about
+    10 jobs at once. Ethan sees the new workflow for `bun run check` before its push. `main` keeps its
+    rules. "Yew", and then "Yes".

@@ -44,7 +44,7 @@ Required layers come first. "None" marks a gap.
 | C1d. A canceled loop ends if every step ends, each round meets a checkpoint, and all cleanup and every clause is finite. The program has no plain `finally` outside cleanup and clauses ([F48](findings.md)). Its proof comes after the others ([decision 85](decisions.md)). | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds | **None** |
 | C1e. If every step ends, a finite program ends. It was the last part of C1a until 2026-12-29 ([decision 96](decisions.md)). | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds | **None** |
 | C2a. A cancellation cannot come between an open and its release. | 1, 2, 3, 4 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | [Proved](../research/laws/tracked/OwnsAtOnce.lean) for the model on 2026-12-28 |
-| C2b. Each recorded resource, and each recorded cleanup from `addFinalizer`, belongs to the nearest scope that the code can see. Its release has started once or is still owed, and releases start newest first. When the scope has ended, it owes nothing. That the code of the release then runs from its first line to its last, unless an error or an exit ends it, is part of C1a. | 1, 2, 3, 5 | The same as C2a | The same as C2a | [Proved](../research/laws/tracked/Balance.lean) for the model on 2026-12-28 |
+| C2b. Each recorded resource, and each recorded cleanup from `addFinalizer`, belongs to the nearest scope that the code can see. Its release has started once or is still owed, and releases start newest first. When the scope has ended, it owes nothing. That the code of the release then runs from its first line to its last, unless an error or an exit ends it, is part of C1a. | 1, 2, 3, 4, 5 | The same as C2a | The same as C2a | [Proved](../research/laws/tracked/Balance.lean) for the model on 2026-12-28 |
 | C3. Once the runner sees a cancellation, only cleanup runs, unless JavaScript replaces the close ([decision 50](decisions.md)). | 1, 2, 3, 4 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive. The invariants leave out the exceptions. | [Proved](../research/laws/tracked/LooksInTime.lean) for the model on 2026-12-29 |
 | C4. No error disappears, except in a plain `finally` (rule 2 of the design) or in a `catch`. The exit lists each cleanup error once, in the order in which the library caught them. If a block succeeded and its cleanup failed, `CleanupError` is thrown, unless the runner sees a cancellation first. `CleanupError` has the block's value and those errors, which the exit does not list again. A stop in cleanup is an error. | 1, 2, 3, 4, 5 | P8 | Yes, within bounds. In one case that the search leaves out, the prototype lists an error too early ([F44](findings.md)). | [Proved](../research/laws/tracked/NoErrorIsLost.lean) for the model on 2026-12-29 |
 | C5. An abort is told apart from another rejection, and every exit has a cause in the run. A program that returned is `Done` with its value, also if it was canceled just before. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Errors that throw when they are read have tests only. | **None** |
@@ -59,11 +59,10 @@ that a value has the type TypeScript gives it. That is false after a cast, for
 design says so. It also needs one key to mean one operation, which rule 10 of the
 design provides.
 
-Rule 4 has four notes, [below](#what-the-design-borrows). C6 and C7 still need one,
-about Koka's handlers. Rule 5 applies to three parts of the design: the markers that
-close a generator safely (C1b), one release attempt in the right order (C2b), and
-keeping an error when an abort arrives (C4). They have had four reviews and have no
-recorded fallback.
+Rule 4 has six notes, [below](#what-the-design-borrows). C6 and C7 still need one, about Koka's
+handlers. Rule 5 applies to three parts of the design: the markers that close a generator safely
+(C1b), which scope owns a resource (C2b), and keeping an error when an abort arrives (C4). They
+have had four reviews and have no recorded fallback.
 
 A [draft](../research/laws/tracked/README.md) of the statements for C0 to C5 exists in Lean. Of
 these claims, C1b, C1c, C2a, C2b, C3 and C4 are proved. Nobody has searched for a published
@@ -81,19 +80,22 @@ something about Cringle's own code.
 | --- | --- | --- | --- |
 | C1a. An exit closes the program from the inside out. | [Leijen](../research/finalizers.md). A handler clause that does not resume can call `finalize`, which unwinds the program and runs each `finally` clause. | Each request is answered at most once. Cleanup may wait for the host. If one release or one `ensuring` cleanup fails, the others still run. | Leijen assumes that each handler clause finalizes and that the run ends. In Cringle, `drive`, a recovery and the runner each close a program that is still live. That the run ends stays an assumption. Leijen's paper does not prove the theorem, so we borrow only the design. |
 | C2a. A cancellation cannot come between an open and its release. | Effect. It defers a cancellation until the open has ended and the release is registered. | Cringle has no fibers, so it cannot defer a cancellation as Effect does. The step that opens a resource also registers its release. | The runner never drops a step that has started. The step registers the release as soon as the open succeeds, before any code of the program runs, and whether or not the caller has canceled. |
-| C3. Once the runner sees a cancellation, only cleanup runs. | CAF, Effection and Effect. They stop a generator at a `yield`. | The runner first waits for the step that has started. | During a run, no generator of the program moves unless the runner resumes the outermost one. The step may succeed after the cancellation, so the runner checks the signal again before it resumes the body. |
+| C2b, in part. When a scope has ended, each release has started once, newest first. | [Ramananandro, Dos Reis and Leroy, 2012](https://www.normalesup.org/~ramanana/research/cpp/2012popl.pdf), for C++ objects. Theorem 16: when a block ends, each part of its object was destroyed exactly once, in reverse order of construction. Corollary 7: nothing is destroyed twice. Both are proved in Coq. | The type of a C++ object fixes its parts. A Cringle scope records resources while the program runs. A release may fail, the caller may cancel, and cleanup may wait for the host. The paper has none of these. | The scope keeps its releases in the order of the opens and starts them from the newest. A release that fails has still started once. A resource that is opened during a release goes to the next scope outward, and without one nothing opens. The paper does not prove this for Cringle. Our Lean proof covers the model. |
+| C2b, in part. If a release fails, the others still run. | [Java](https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html), section 14.20.3: "An exception from the closing of one resource does not prevent the closing of other resources." JavaScript's [`DisposeResources`](https://tc39.es/proposal-explicit-resource-management/) does the same for a list that grows while the program runs. | Building a release may fail too. The exit lists the errors in order and does not nest them. | The scope catches the error of each release, records it, and starts the next one. Java and JavaScript specify this, and we found no published proof of it. |
+| C3. Once the runner sees a cancellation, only cleanup runs. | CAF, Effection and Effect. They stop a generator at a `yield`. The documentation of [cats-effect](https://github.com/typelevel/cats-effect/blob/series/3.x/kernel/shared/src/main/scala/cats/effect/kernel/MonadCancel.scala) has the rule that a cancellation, once observed, "must be respected, and it cannot be reversed". | The runner first waits for the step that has started. | During a run, no generator of the program moves unless the runner resumes the outermost one. The step may succeed after the cancellation, so the runner checks the signal again before it resumes the body. |
 | C4, in part. A failed close does not hide the first error. | Java's suppressed exceptions, JavaScript's `SuppressedError`, and Effect | The exit has the first outcome and a list of the cleanup errors in order. It does not nest them. | The scope catches the error of each release, records it, and runs the next release. C4 does not cover an error thrown in a plain `finally`, where JavaScript itself drops the first error. |
 
-The last column is an argument from reading the code. The searches test C1a, C2a, C3 and C4
+The last column is an argument from reading the code. The searches test C1a, C2a, C2b, C3 and C4
 within the bounds of the searches, and the table at the top says which have a proof for the Lean
-model. Of these four, no proof yet: C1a.
+model. Of these five, no proof yet: C1a.
 
-Ethan split C2 on 2026-12-28 ([decision 43](decisions.md)). Effect already registers a
-release as part of the open, so C2a falls under rule 4. C2b stays under rule 5 until
-somebody searches for a source. Two cases of our comparison open more than one file. In
-both, all six libraries, Cringle among them, tried to close each file once, the newest
-first, so a source is likely. Effection and CAF never closed a file that opened after
-the cancellation.
+Ethan split C2 on 2026-12-28 ([decision 43](decisions.md)). Effect already registers a release
+as part of the open, so C2a falls under rule 4. We searched for a source for C2b on 2026-12-28
+and checked the results on 2026-12-29. Two parts of it now fall under rule 4, as the table says.
+That a resource belongs to the nearest scope that the code can see stays under rule 5, because
+nobody has searched for a source for that. Two cases of our comparison open more than one file.
+In both, all six libraries, Cringle among them, tried to close each file once, the newest first.
+Effection and CAF never closed a file that opened after the cancellation.
 
 Ethan split C1 on the same day ([decision 44](decisions.md)). C1a follows Leijen's
 design. C1b is about how JavaScript closes generators, and stays under rule 5 without a
@@ -108,8 +110,9 @@ and the second about C1a.
 | algebraic effects handlers finalizers one-shot continuation discontinue resource cleanup "finally" effects performed during unwinding semantics paper | Two papers about cleanup and effect handlers: [Leijen, 2018](https://www.microsoft.com/en-us/research/publication/algebraic-effect-handlers-resources-deep-finalization), with a design for finalizers, and [Voigt, Schuster and Brachthäuser, 2025](https://doi.org/10.1145/3763155), whose semantics respects resource bracketing according to its abstract. It also found [Retrofitting Effect Handlers onto OCaml](https://arxiv.org/abs/2104.00250), which assumes that each continuation is resumed exactly once, and the documentation of [Bluefin](https://hackage.haskell.org/package/bluefin-algae-0.1.0.0/docs/Bluefin-Algae.html), a Haskell library, on cleanup. |
 
 We then read what the three papers say about cleanup. The [notes](../research/finalizers.md)
-compare them with C1a, C1b, C2b and C3. None of them gives us C2b. We have not searched for
-a source for C2b, or for the part of C4 that is under rule 5.
+compare them with C1a, C1b, C2b and C3. None of them gives us C2b. The later search has a [list
+of its queries](../research/finalizers.md#queries-for-c2b-and-c3). It also looked for the part
+of C4 that is under rule 5 and found nothing, and nobody has checked that part of the search.
 
 ## The Lean proofs
 
@@ -149,8 +152,7 @@ library.
    the library decides, and F1 was a mistake in that protocol.
 4. Let Lean produce the expected results for the search's programs and compare
    them with the library. That ties the top layer to the code.
-5. Write the note about Koka's handlers for C6 and C7. Search for a source for C2b and for
-   the part of C4 under rule 5. Write a fallback for each claim that stays under rule 5.
+5. Write the note about Koka's handlers for C6 and C7. Search for a source for the part of C2b about ownership. Check the search for the part of C4 under rule 5. Write a fallback for each claim that stays under rule 5.
 
 Until then the design may say that C1 to C4 were searched within bounds, and that a claim is
 proved for the Lean model if the table says so. It may not say that the library is proved

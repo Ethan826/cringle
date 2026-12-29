@@ -10,6 +10,7 @@ import {
   scoped,
   sync,
 } from "./effects.ts";
+import { defect } from "./exit.ts";
 import { ensuring } from "./exits.ts";
 import { handle, operation } from "./handler.ts";
 import { gen, succeed } from "./program.ts";
@@ -122,6 +123,12 @@ test("rule 8: an endless loop that meets the conditions ends", async () => {
             assert.equal(run.exit.error, refusal, name);
           } else assert.equal(run.exit._tag, "Cancelled", name);
         }
+});
+
+test("F50: the error of a clause is kept when it ends a canceled loop", async () => {
+  const same = program => program;
+  const run = await roundsOf(rounds.refuses, same, same, 2);
+  assert.deepEqual(run.exit, defect(refusal));
 });
 
 test("rule 8: a finally that lets the loop go on is outside the rule", async () => {

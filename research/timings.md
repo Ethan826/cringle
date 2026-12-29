@@ -130,3 +130,24 @@ Blocks that can be stacked, lowest to highest of five runs:
 | scoped | 3750 to 3750 | 3812 to 3812 |
 | catchTag | 5000 to 5187 | 4625 to 4750 |
 | handle | 5437 to 5437 | 5125 to 5437 |
+
+## A planted slowdown
+
+On 2026-12-29 we compared `f7030f1` with the same code and a loop that wastes time, in ten rounds on
+GitHub. The loop ran once for each `ensuring`, `scoped` and `handle`, and twice as long for each
+`catchTag`. Alone on the Mac, the short loop took about 0.7 microseconds on Node and 0.5 on Bun. The other cases
+did not change, and none of them got a verdict.
+
+| Case | Node | Verdict | Bun | Verdict |
+| --- | --- | --- | --- | --- |
+| ensuring, nothing to do | 1.15 | no difference shown | 1.04 | no difference shown |
+| scoped, nothing to do | 1.04 | no difference shown | 1.23 | slower |
+| catchTag, nothing to do | 1.31 | no difference shown | 1.14 | no difference shown |
+| handle, nothing to do | 1.17 | no difference shown | 1.64 | slower |
+| catchTag that recovers | 1.34 | slower | 0.91 | no difference shown |
+| handle, asked once | 1.11 | slower | 1.29 | slower |
+
+The timings reported five of the twelve slowdowns. They missed one of 1.31 times, and in one case the
+median says that the slower code was faster. So "no difference shown" does not rule out a slowdown of a
+third.
+
