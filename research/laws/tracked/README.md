@@ -1,9 +1,9 @@
 # Draft statements about closing, cleanup and cancellation
 
-**C1b, C1c, C1e, C2a, C2b, C3, C4 and C5 are proved here.** Another theorem shows that an older
-wording of C3 is false. The Lean statements are drafts of the claims C1a to C5 on the [evidence
-page](../../../docs/evidence.md), about the current [design](../../../docs/design.md). The
-proofs in the folder above are about an older model.
+**C1a, C1b, C1c, C1e, C2a, C2b, C3, C4 and C5 are proved here.** Another theorem shows that an
+older wording of C3 is false. The Lean statements are drafts of the claims C1a to C5 on the
+[evidence page](../../../docs/evidence.md), about the current [design](../../../docs/design.md).
+The proofs in the folder above are about an older model.
 
 | File | What it has |
 | --- | --- |
@@ -20,6 +20,7 @@ proofs in the folder above are about an older model.
 | [OwnsAtOnce.lean](OwnsAtOnce.lean) | The proof of C2a |
 | [ReaderMatches.lean](ReaderMatches.lean) | The proof that the reader and the machine agree at each moment, with four more files that start with `Reader` |
 | [Ledger.lean](Ledger.lean), [Balance.lean](Balance.lean) | The proof of C2b |
+| [InsideOut.lean](InsideOut.lean) | The proof of C1a, with [Owing.lean](Owing.lean), [EndsInOrder.lean](EndsInOrder.lean) and two files that start with `Cleanup` |
 | [ClosesQuietly.lean](ClosesQuietly.lean) | The proof of C1b, with [OpenCode.lean](OpenCode.lean) and [BlockNumbers.lean](BlockNumbers.lean) |
 | [LooksInTime.lean](LooksInTime.lean) | The proof of C3, with [ChecksAhead.lean](ChecksAhead.lean) and [CaughtErrors.lean](CaughtErrors.lean) |
 | [NoErrorIsLost.lean](NoErrorIsLost.lean) | The proof of C4, with three files that start with `Error` and two that start with `Stops` |

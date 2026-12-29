@@ -9,6 +9,7 @@ import NoErrorIsLost
 import MakesSense
 import ExitIsRight
 import FiniteEnds
+import InsideOut
 #print axioms Cringle.Tracked.Rejects.c3_as_worded_is_false
 #print axioms Cringle.Tracked.ownsAtOnce_always
 #print axioms Cringle.Tracked.reader_matches
@@ -20,3 +21,4 @@ import FiniteEnds
 #print axioms Cringle.Tracked.makesSense_always
 #print axioms Cringle.Tracked.exitIsRight_always
 #print axioms Cringle.Tracked.finiteEnds_always
+#print axioms Cringle.Tracked.insideOut_always

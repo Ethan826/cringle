@@ -1,10 +1,11 @@
 import Announce
 import Ending
 /-! The claims of docs/evidence.md, C1a to C2b, as propositions. C3 to C5
-are in ClaimsOfExits.lean. C1b is proved in ClosesQuietly.lean, C1c in
-MakesSense.lean, C2a in OwnsAtOnce.lean and C2b in Balance.lean. C1a is not proved. A claim is a check of a trace,
-required of every run of every program, for every answer of the host and every
-moment of cancellation. C1d and C1e are in Ending.lean. -/
+are in ClaimsOfExits.lean, and C1d and C1e in Ending.lean. The ones here
+are proved: C1a in InsideOut.lean, C1b in ClosesQuietly.lean, C1c in
+MakesSense.lean, C2a in OwnsAtOnce.lean and C2b in Balance.lean. A claim is a
+check of a trace, required of every run of every program, for every answer of
+the host and every moment of cancellation. -/
 namespace Cringle.Tracked
 
 /-! ## C1a. An exit closes the program from the inside out -/

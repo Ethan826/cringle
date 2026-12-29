@@ -381,3 +381,7 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     afterwards. A green run on GitHub on the exact commit counts as `verify`. The limit goes to about
     10 jobs at once. Ethan sees the new workflow for `bun run check` before its push. `main` keeps its
     rules. "Yew", and then "Yes".
+100. 2026-12-29. (1) The coordinator may commit the proof of C1a locally, and the workflow `check.yml`,
+     which Ethan has seen, with a limit of ten jobs. (2) The coordinator may push both to the throwaway
+     branch `check/c1a`. (3) Ethan has read C1d and approved it for a proof, for an estimated 250,000 to
+     350,000 tokens. "Yes."

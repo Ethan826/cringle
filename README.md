@@ -49,7 +49,7 @@ the program then lists the error, and the program stops there if the `Result` is
 | [`Option`](src/option.ts) and [`Result`](src/result.ts) | In `src`, with tests. These final versions do not work with `yield*` yet. |
 | Programs, handlers, recovery and cleanup | A [prototype](sketch/tracked/README.md) that follows the [design](docs/design.md), with no [open defects](docs/findings.md) |
 | Evidence | A [search](sketch/tracked/search/README.md) looks for mistakes in the prototype. It runs hundreds of thousands of small programs and compares each run with the rules in the design. |
-| Proofs | Eight claims about the current design are proved, for a [model](research/laws/tracked/README.md) of it in Lean. The other statements there have no proof yet. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |
+| Proofs | Nine claims about the current design are proved, for a [model](research/laws/tracked/README.md) of it in Lean. The other statements there have no proof yet. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |
 
 ## How it differs from other libraries
 
@@ -106,11 +106,13 @@ replaces a lower one:
    now finds that mistake too.
 3. **Proofs** in Lean cover programs of any size, on a model of the library.
 
-The claims about cleanup and cancellation have tests and searches. Eight of them have a proof,
-for a model of the design in Lean. After a stop, a cancellation or an error, no code outside
-cleanup runs until a recovery or a `catch` takes over, unless a plain `finally` makes JavaScript
-replace the close ([proof](research/laws/tracked/ClosesQuietly.lean)). Once the runner sees a
-cancellation, only cleanup runs, with the same exception for a plain `finally`
+The claims about cleanup and cancellation have tests and searches. Nine of them have a proof,
+for a model of the design in Lean. An exit closes the program from the inside out, and each
+cleanup starts with its first line and reaches its last, unless an error or an exit ends it
+([proof](research/laws/tracked/InsideOut.lean)). After a stop, a cancellation or an error, no
+code outside cleanup runs until a recovery or a `catch` takes over, unless a plain `finally`
+makes JavaScript replace the close ([proof](research/laws/tracked/ClosesQuietly.lean)). Once the
+runner sees a cancellation, only cleanup runs, with the same exception for a plain `finally`
 ([proof](research/laws/tracked/LooksInTime.lean)). No error disappears, except in a plain
 `finally` or in a `catch` that takes it ([proof](research/laws/tracked/NoErrorIsLost.lean)). The
 record of a run makes sense: each step ends at most once and after it began, and no two errors
