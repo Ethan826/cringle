@@ -315,3 +315,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 82. 2026-12-28. The backlog gets the type for plain data in `provide`, and the rule that a generic
     `traverse` is built from the type class. The coordinator may commit these and the pages of
     decisions 80 and 81 locally. "Okay, I'm satisfied, let's continue, I approve your requests."
+83. 2026-12-28. The coordinator may commit the search for the monad laws locally, as a part of
+    `bun run check`. `AGENTS.md` gets a line: a suggestion of a new feature of the types says whether
+    anyone has searched for prior art. "Yes."

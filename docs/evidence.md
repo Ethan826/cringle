@@ -47,7 +47,7 @@ Required layers come first. "None" marks a gap.
 | C5. An abort is told apart from another rejection. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Errors that throw when they are read have tests only. | **None** |
 | C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3, 4 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes, over [listed types](../sketch/tracked/search/README.md#types) | Part. Proved for requests in an older model. Nothing on recovery. |
 | C7. A request gets the answer meant for it. | 1, 2, 3, 4 | Compiler tests that a key is one literal | Part. The search over handler types checks inputs, answers and results for one request at a time. | Part, in an older model |
-| C8. The monad laws hold. | 2, 3 | not required | **None**. Three example programs. | Proved for an older model |
+| C8. The monad laws hold. | 2, 3 | not required | Yes, [within bounds](../sketch/tracked/search/README.md#the-monad-laws), also for canceled runs | Proved for an older model |
 | C9. Programs may nest 500 deep. | 1 | Tests on both runtimes | Exception | Exception |
 
 C6 rests on TypeScript, and most of our later defects were there. Its premise is
@@ -135,7 +135,7 @@ library.
 
 ## What to do next
 
-1. Extend the run search to values (C7) and to the monad laws (C8).
+1. Extend the run search to values (C7).
 2. Write the statements for C1 to C5 in Lean, over a model with the same kinds
    of program as the search. The oracle is a draft of that model. Ethan approves
    the statements.

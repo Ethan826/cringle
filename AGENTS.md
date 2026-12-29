@@ -43,6 +43,9 @@ keeps, and try to combine them. The request says what you tried and why each att
 says "impossible" only with a reason that covers every attempt, and otherwise "I have not found a
 way". If the request is about public types or behavior, a fresh agent first tries to keep both sides.
 
+When you suggest a new feature of the types to Ethan, say in the same message whether anyone has
+searched for prior art.
+
 ## State
 
 Ethan approved the [design](docs/design.md) on 2026-12-28. `src` has `Option` and `Result` so far,

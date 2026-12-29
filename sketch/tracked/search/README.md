@@ -68,6 +68,17 @@ working resource, `scoped`, a handler that stops, `seq`, `catchTag` and
 without an open, a throw of the abort reason, and a handler whose clause throws in its own
 `finally`. It leaves out `acquireRelease` and code that cancels its own run.
 
+## The monad laws
+
+[laws.mjs](laws.mjs) checks left identity, right identity and associativity. It has 42 programs:
+seven leaves, and each leaf in one of five wrappers. Associativity takes every pair of these with every
+leaf, 12,348 combinations. Both sides of a law run alone, inside `ensuring` and inside `catchTag`,
+without an abort and with one at each step, with `sync` and with `promise`. They have to do the
+same work in the same order and end with the same exit. That is 202,776 comparisons, and none
+fails. `laws.mjs twice` plants a `flatMap` that runs its callback twice, and the search rejects it.
+
+It leaves out larger programs, handlers as wrappers and `map`.
+
 ## What it leaves out
 
 - An abort before the run.
