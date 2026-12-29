@@ -98,7 +98,14 @@ def unread : Prog := .recover (fun _ => .throws boom) (.ensuring stop (.code 1))
 def serve : Prog := .scoped (seq (.acquire fun _ => .code 1) (.forever .host))
 #guard ends serve (.host 3 none) canceled [1]
 #guard !(play serve .never).mode matches .settled
-example : Stoppable false false serve :=
+example : Stoppable serve :=
   .scoped (.bind (.acquire fun _ => .code 1) fun _ => .forever .host .host)
+
+-- C2b. The clause of an outer handler opens something, while an inner handler and an inner scope
+-- stand around the request. The resource belongs to scope 0, which the clause can see.
+#guard ((play (.scoped (.handle 0 (fun _ => .acquire fun _ => .ret 0) (.scoped (.handle 1
+    (fun _ => .ret 0) (.ask 0 0))))) .never).trace.filter fun
+      | .owned .. | .release .. => true
+      | _ => false) = [.owned 4 0, .release 4 0]
 
 end Cringle.Tracked.Meets

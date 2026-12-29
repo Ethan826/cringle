@@ -38,8 +38,8 @@ def jump : Prog := .bind (.tryFinally stop (.code 1) .jumps) fun _ => .code 2
     (.stopped (.failure (.user 0))) []]
 #guard shows jump .never [.left 0 .plain .jumped, .code 2, .settled (.stopped (.failure (.user 0)))
     []]
-#guard !closesQuietly .never (play f8 .never).trace && !closesQuietly .never
-    (play jump .never).trace
+#guard [f8, jump].all fun p =>
+  !follow (fun before e _ _ => runsOnlyOpenCode .never before e) (play p .never).trace
 
 -- C2a, C3: the cancellation comes while a file opens. The scope owns the file,
 -- the program does not go on, and the file is released.

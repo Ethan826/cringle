@@ -228,9 +228,11 @@ and the cleanup errors in the order in which the library caught them.
    scope owns the result, and the program does not receive it.
 
    There is no deadline. A step or a release that never ends keeps the caller
-   waiting forever. A canceled run ends if every started step ends, every
-   release ends, the cleanup is finite and the program reaches a checkpoint. An endless loop of
-   plain code reaches none, and neither does one that only calls `addFinalizer`.
+   waiting forever. A canceled run ends if every started step,
+   release and cleanup ends, the program reaches a checkpoint, and no plain `finally` lets the
+   program go on after it was closed (rule 1). An endless loop of plain code reaches no
+   checkpoint, and neither does one that only calls `addFinalizer`. The lint rule finds a
+   `finally` that lets a program go on.
 9. **An abort counts as cancellation** if the rejection is the abort reason, or
    an `AbortError` whose `cause` is that reason. After an abort, any other error
    ends the run as the defect. No `catch` in the program sees the abort or

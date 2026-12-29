@@ -49,11 +49,12 @@ Do these in order.
    so look at `uptime` first.
 3. **Done: the push** of `71a6e8a`. What the reviews left is in `R/push-2026-12-28` and in the
    [backlog](docs/backlog.md).
-4. **The Lean statements.** The draft is in [research/laws/tracked](research/laws/tracked/README.md).
-   Three agents have attacked it. The last report is `R/attack-lean-3/report.md`. Ethan approved C2a
-   for a proof, and a simpler form of the other claims ([decision 85](docs/decisions.md)). An agent
-   writes that form in `S/simplify`. Then a fresh agent attacks it, and Ethan reads it. Prove only
-   what Ethan has approved. Another agent tries to keep rule 8 ([F48](docs/findings.md)), in `S/rule8`.
+4. **The Lean statements.** The claims are in [research/laws/tracked](research/laws/tracked/README.md),
+   in a simpler form since [decision 85](docs/decisions.md). C2a is proved. Ethan approved C2b for a
+   proof ([decision 87](docs/decisions.md)). An agent proves it in `S/prove-c2b`. C3 is approved too
+   ([decision 88](docs/decisions.md)). C1a, C1b, C1c, C1d, C4 and C5 have passed their attacks, in
+   `R/attack-lean-4` and `R/attack-lean-5`, and Ethan has not read them. Bring Ethan each claim by itself once it has passed
+   ([decision 86](docs/decisions.md)). C1b is a good next proof, since C3 can use most of it.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
    the trial is in `R/task2`. A fresh agent attacked both, and its report is
    `R/task2-attack/report.md`. The worst finding was that the trial lost the tag of an error written

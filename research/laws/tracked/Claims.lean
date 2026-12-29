@@ -1,74 +1,45 @@
 import Announce
 import Ending
-import Flight
 /-! The claims of docs/evidence.md, C1a to C2b, as propositions. C3 to C5
 are in ClaimsOfExits.lean. C2a is proved in OwnsAtOnce.lean, and the others
 are not. A claim is a check of a trace,
 required of every run of every program, for every answer of the host and every
-moment of cancellation. -/
+moment of cancellation. C1d is in Ending.lean. -/
 namespace Cringle.Tracked
 
 /-! ## C1a. An exit closes the program from the inside out -/
 
-/-- Blocks clean up from the inside out and once each. A settled run has cleaned
-up every block that it entered, and does nothing more. Cleanup in `ensuring` and
-`scoped` goes on until it returns, throws or stops: a cancellation does not
-interrupt it. -/
-def cleansInsideOut (t : Trace) : Bool :=
-  (layout t).isSome && atEach (fun past e future =>
-    match e with
-    | .seen => !isSheltered past
-    | .settled .. => future.isEmpty
-    | _ => true) t
+/-- Blocks clean up from the inside out and once each. A settled run has ended every block that
+it entered, and does nothing more. Only a plain `finally` may end early: a cancellation does
+not interrupt other cleanup. -/
+def cleansInsideOut : Trace → Bool :=
+  follow fun before e _ future =>
+    match e, before.layers with
+    | .clean b kind _, .body b' kind' :: _ => b = b' && kind = kind' && kind.cleans
+    | .left b kind how, .body b' kind' :: _ =>
+      b = b' && kind = kind' && !kind.cleans && how = .finished
+    | .left b kind how, .cleaning b' kind' _ _ :: _ =>
+      b = b' && kind = kind' && (how = .finished || kind = .plain)
+    | .closed b, .body b' .recovery :: _ => b = b'
+    | .answered h _, .clause h' :: _ => h = h'
+    | .settled .., [] => future.isEmpty
+    | .clean .., _ | .left .., _ | .closed _, _ | .answered .., _ | .settled .., _ => false
+    | .seen, layers => canLook layers
+    | _, _ => true
 
-/-- The code of a plain `finally` ends early only for a reason that happened in it,
-outside any cleanup of the library in it: an error that nobody caught, which includes
-a refused request and `endedEarly`, a stop that no recovery in it took, or a
-cancellation. So it never ends early in silence. -/
-def cutsForAReason : Trace → Bool :=
-  atEach fun past e _ =>
-    match e with
-    | .left b .plain .cut => !atEach (fun before cause _ =>
-        let layers := (layout before).getD []
-        let inner := layers.takeWhile fun
-          | .cleaning b' .plain _ => b' ≠ b
-          | _ => true
-        let isInside := inner.length < layers.length && inner.all fun
-          | .cleaning _ kind _ => kind = .plain
-          | _ => true
-        !(isInside && match cause with
-          | .raised no _ _ => !past.contains (.caught no)
-          | .stopped _ to => to.all fun b' => !past.contains (.closed b')
-          | .seen => true
-          | _ => false)) past
-    | _ => true
-
-/-- Whether a closing program runs code here that cannot make requests: the plain
-`finally` of a closing program, or a generator that goes on because JavaScript replaced
-the close. The library's cleanup is not such a place. -/
-def isRefusing (t : Trace) : Bool :=
-  let place := ((layout t).getD []).findSome? fun
-    | .cleaning _ .plain .closing => some true
-    | .cleaning _ .scope _ | .cleaning _ .ensuring _ => some false
-    | _ => none
-  place.getD (isClosing t)
-
-/-- In such a place, code after the first `ensuring`, `scoped` or recovery that recovers
-does not run, and an error says so. -/
+/-- In a closing `finally`, code after the first `ensuring`, `scoped` or recovery that recovers
+does not run, and an error says so (rule 2). -/
 def endsAfterBlock : Trace → Bool :=
-  atEach fun past e future =>
+  follow fun _ e after future =>
     -- A failed cleanup of the block, or a tag that threw, is recorded first.
     let isReported := match (future.take 4).filter (!· matches .noticed _) with
       | .raised _ .endedEarly .library :: _
       | .raised .. :: .raised _ .endedEarly .library :: _ => true
       | _ => false
     match e with
-    | .left b .scope _ | .left b .ensuring _ =>
-      isReported || wasClosing b past || !isRefusing (past ++ [e])
-    | .closed _ => isReported || !isRefusing (past ++ [e])
+    | .left _ .scope _ | .left _ .ensuring _ | .closed _ =>
+      isReported || (after.way matches .leaves _) || (closedBy after.layers).isNone
     | _ => true
-where wasClosing (b : Id) (past : Trace) : Bool :=
-  past.contains (.clean b .scope .closing) || past.contains (.clean b .ensuring .closing)
 
 /-- When the program of a recovery has closed, one of these follows at once: its replacement,
 the error of a tag that could not be read, the report that the `finally` of a closing program
@@ -87,49 +58,94 @@ def replacesAfterClose : Trace → Bool :=
 while the program already closes is outside the model, so nothing is claimed about it.
 So are the stack limit of rule 11 and the state of `handleWith`. -/
 def C1a : Prop :=
-  Always cleansInsideOut ∧ Always cutsForAReason ∧ Always endsAfterBlock ∧
-    Always replacesAfterClose ∧ AlwaysAnnounced runsCleanup ∧ Ends
+  Always cleansInsideOut ∧ Always endsAfterBlock ∧ Always replacesAfterClose ∧
+    AlwaysAnnounced startsCleanup ∧ AlwaysAnnounced finishesCleanup ∧ FiniteEnds
 
 /-! ## C1b. While a program closes, no code outside its cleanup resumes -/
 
-/-- The plain `finally` of a closing program in which this code was refused. If the exit
-goes only up to a recovery inside that `finally`, the claim for that exit covers it. -/
-def refusedIn (past : Trace) (layers : List Layer) : Option Id :=
-  let near := layers.takeWhile fun
-    | .cleaning _ .scope _ | .cleaning _ .ensuring _ => false
-    | .body b .recovery => past.all fun
-      | .stopped _ to => to ≠ some b
-      | _ => true
-    | _ => true
-  near.reverse.findSome? fun
-    | .cleaning b .plain .closing => some b
-    | _ => none
+/-- How code outside cleanup may come back while a program closes. -/
+inductive Restart
+  | never
+  /-- JavaScript replaced the close: a plain `finally` jumped, or it threw and a `catch` took
+  the error. -/
+  | byPlainFinally
+deriving DecidableEq
 
-/-- After a stop, up to its recovery, and after a cancellation or a failure of the runner,
-only cleanup runs. If a plain `finally` jumps, or an error comes out of one and a `catch`
-in the program takes it, only the generator with that jump or `catch` goes on, with what
-it calls. After a refusal in a plain `finally`, the rest of that `finally` does not run. -/
-def closesQuietly (may : Restart) : Trace → Bool :=
-  atEach fun past e future =>
-    let layers := (layout (past ++ [e])).getD []
+/-- Whether the code that runs now goes on only because JavaScript replaced a close. -/
+def isRestarted (layers : List Layer) : Bool :=
+  layers.find? (· matches .cleaning .. | .closed _ | .closedCaller _)
+    matches some (.closed _) | some (.closedCaller _)
+
+/-- Code runs only while nothing is on its way out: neither an exit nor an error. A `catch`
+takes only an error that is on its way. A request that would leave closed code is refused, and
+a refusal happens nowhere else (rules 1 and 2). An error does not leave closed code either: the
+library catches it at the end of that code (F39, F42). A stop does not pass the recovery that it
+chose. -/
+def runsOnlyOpenCode (may : Restart) (before : Now) (e : Event) : Bool :=
+  let isRunning := before.way = .runs && (may = .byPlainFinally || !isRestarted before.layers)
+  -- The code asks for something of this open layer. Nothing closed may lie between the two.
+  let reaches (layer : Layer) :=
+    isRunning && before.layers.contains layer &&
+      (closedBy (before.layers.takeWhile (· ≠ layer))).isNone
+  let isStuck := before.layers.head? matches some (.closed _)
+  match e with
+  | .start | .code _ | .enter .. => isRunning
+  | .began .. | .stopped _ none => isRunning && (closedBy before.layers).isNone
+  | .asked h => reaches (.body h .handler)
+  | .owned _ scope => reaches (.body scope .scope)
+  | .stopped _ (some b) => reaches (.body b .recovery)
+  | .caught _ => (before.way matches .throws ..)
+  | .raised _ _ .runner => isRunning && canLook before.layers
+  | .raised _ .endedEarly .library => (closedBy before.layers).isSome
+  | .raised _ .refused .library => isRunning && (closedBy before.layers).isSome
+  | .raised _ err by_ => isRunning || before.way = .fails err by_
+  | .seen => !(before.way matches .leaves _)
+  | .left b .. => before.way.recovery ≠ some b && !isStuck
+  | .clean .. | .answered .. | .closed _ | .settled .. => !isStuck
+  | _ => true
+
+/-- An exit goes on until its recovery or the end of the run, and an error until something takes
+it. JavaScript may replace a close. Then only the generator with the jump or the `catch` goes
+on, and `Now.next` marks each of its callers as closed. -/
+def C1b : Prop := Always (follow fun before e _ _ => runsOnlyOpenCode .byPlainFinally before e)
+
+/-! ## C1c. A trace makes sense -/
+
+/-- Each event says truly what came before it.
+* A step ends once, after it began.
+* A cleanup or a clause that says `returned`, `threw` or `closing` follows a return, that error
+  or an exit that still goes on.
+* A plain `finally` ends early if and only if an error or an exit left it.
+* An error is caught or noticed while it is on its way, so once and after its throw.
+* The program of a recovery has closed only if a stop chose that recovery. -/
+def makesSense : Trace → Bool :=
+  follow fun before e _ _ =>
+    let isTrue : Why → Bool
+      | .returned _ => before.way = .runs
+      | .threw no => before.way.error = some no
+      | .closing => (before.way matches .leaves _)
     match e with
-    | .stopped _ to => onlyCleanup may to layers future
-    | .seen => onlyCleanup may none layers future
-    | .raised _ _ .runner => onlyCleanup may none layers future
-    | .raised _ err by_ =>
-      match refusedIn past layers with
-      | some b => !isRefusal err by_ || onlyCleanup may none layers
-          (future.takeWhile fun | .left b' _ _ => b' ≠ b | _ => true)
-      | none => true
+    | .ended step _ => before.way = .waits step
+    | .clean _ _ why | .answered _ why => isTrue why
+    | .left _ .plain how => how = .cut ↔ before.way ≠ .runs
+    | .caught no | .noticed no => isTrue (.threw no)
+    | .closed b => before.way.recovery = some b
     | _ => true
 
-/-- An error is an exit too, until something takes it. On its way out it only ends blocks and
-starts their cleanup. It ends at a `catch`, at the library, at a plain `finally` that drops
-it, or at the end of the run (`flight`). So its caller goes on only through a `catch`, and
-that holds for `CleanupError` too (rule 5). -/
-def errorsLeave (t : Trace) : Bool := (landings t).all fun (_, _, landing) => landing ≠ .astray
+/-- A step that starts, a block that opens and an error that is thrown never take the number of an
+earlier one of these three. An error that is thrown again gets a new number. No resource gets an
+owner twice. A cleanup from `addFinalizer` may share a number with one of the three here. -/
+def numbersOnce : Trace → Bool :=
+  atEach fun past e _ =>
+    let isNew (n : Id) := !past.any fun
+      | .began n' .. | .enter n' _ | .raised n' .. => n = n'
+      | _ => false
+    match e with
+    | .began n .. | .enter n _ | .raised n .. => isNew n
+    | .owned r _ => !(opened past).contains r
+    | _ => true
 
-def C1b : Prop := Always (closesQuietly .byPlainFinally) ∧ Always errorsLeave
+def C1c : Prop := Always makesSense ∧ Always numbersOnce
 
 /-! ## C2a. A cancellation cannot come between an open and its release -/
 
@@ -154,33 +170,29 @@ newest first. When it ends it owes nothing. -/
 def releasesInOrder : Trace → Bool :=
   atEach fun past e _ =>
     match e with
-    | .owned _ scope => nearestScope past = some scope
+    | .owned _ scope => nearestScope (read past).layers = some scope
     | .release r scope =>
       (owes scope past).head? = some r &&
-        match layout past with
-        | some (.cleaning b .scope _ :: _) => b = scope
+        match (read past).layers with
+        | .cleaning b .scope _ _ :: _ => b = scope
         | _ => false
     | .left scope .scope _ => owes scope past = []
     | .settled .. => (opened past).all (attempts · past = 1)
     | _ => true
 
-/-- The resources whose release is still on the stack. -/
+/-- The resources whose release is still on the stack of the machine. -/
 def held (k : Stack) : List Id :=
   k.flatMap fun
     | .guard _ _ owed | .cleaning _ _ owed _ _ => owed.filterMap (·.resource)
     | _ => []
 
-/-- Attempts so far plus attempts still owed is one, for each opened resource. -/
+/-- For each opened resource, the attempts so far and the attempts still owed are one. A failed
+release still counts, unlike in Voigt's theorem 3.6. -/
 def Balanced (s : State) : Prop :=
-  releasesInOrder s.trace ∧ ∀ r ∈ opened s.trace, attempts r s.trace + (held s.stack).count r = 1
+  releasesInOrder s.trace ∧
+    ∀ r ∈ opened s.trace, attempts r s.trace + (held s.stack).count r = 1
 
-inductive Reachable : State → Prop
-  | start p : Reachable (start p)
-  | step {s} i : Reachable s → Reachable (step i s)
-
-/-- An invariant of single steps, as in Voigt's theorem 3.6, but with a count of
-attempts, so a failed release still counts. -/
-def C2b : Prop :=
-  (∀ p, Balanced (start p)) ∧ ∀ s i, Reachable s → Balanced s → Balanced (step i s)
+/-- At every moment of every run, so also in one that never ends. -/
+def C2b : Prop := ∀ (p : Prog) (world : List Input), Balanced (run p world)
 
 end Cringle.Tracked

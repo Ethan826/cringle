@@ -22,7 +22,7 @@ def done (errors : List (Nat × Err) := []) : Event := .settled (.done 0) errors
   (spoiled [.raised 2 whole .library, .caught 2, .code 9, done]) = []
 /-- T1. The caller goes on, and the exit only lists the error. -/
 def t1 : Trace := spoiled [.code 9, done [(1, boom)]]
-#guard rejectedFor thenLine t1 = ["C0", "C4"]
+#guard rejectedFor thenLine t1 = ["C0", "C1b", "C4"]
 /-- T2. The error itself is thrown. -/
 def t2 : Trace := spoiled [.settled (.defect 1 boom) []]
 #guard rejectedFor thenLine t2 = ["C0", "C4", "C5"]
@@ -32,7 +32,8 @@ def t3 : Trace := spoiled [.raised 2 whole .library, .code 9, .settled (.defect 
 /-- T4. `CleanupError` has another value, or other errors. -/
 def t4 (thrown : Err) : Trace := spoiled [.raised 2 thrown .library, .settled (.defect 2 thrown) []]
 #guard [.cleanup 7 [1, 1, 44], .cleanup 7 [1], .cleanup 0 [1, 1], .cleanup 0 [1, 44],
-    .cleanup 0 []].all fun thrown => rejectedFor thenLine (t4 thrown) = ["C0", "C4"]
+    .cleanup 0 []].all fun thrown => rejectedFor thenLine (t4 thrown) =
+      ["C0", "C1b", "C4"]
 /-- T5. A `catch` settled the `CleanupError`, and the exit still lists its error. -/
 def t5 : Trace := spoiled [.raised 2 whole .library, .caught 2, .code 9, done [(1, boom)]]
 #guard rejectedFor catchesIt t5 = ["C0", "C4"]
@@ -65,7 +66,7 @@ def passes (rest : List Event) : Trace :=
     .left 0 .ensuring .finished] ++ rest ++ [.settled (.defect 1 boom) []]
 def throwsInBlock : Prog := seq (.ensuring (.raise boom) (.ret 0)) (.code 9)
 #guard rejectedFor throwsInBlock (passes []) = []
-#guard rejectedFor throwsInBlock (passes [.code 9]) = ["C0", "C1b", "C5"]
+#guard rejectedFor throwsInBlock (passes [.code 9]) = ["C0", "C1b", "C4", "C5"]
 /-- The cleanup itself goes on after its error, which the exit lists. -/
 def goesOnInCleanup (more : List Event) : Trace :=
   [.start, .enter 0 .ensuring, .stopped failure none, .clean 0 .ensuring .closing,
@@ -73,7 +74,7 @@ def goesOnInCleanup (more : List Event) : Trace :=
     .settled (.stopped failure) [(1, boom)]]
 def cleanupThrows : Prog := .ensuring Meets.stop (seq (.raise boom) (.code 9))
 #guard rejectedFor cleanupThrows (goesOnInCleanup []) = []
-#guard rejectedFor cleanupThrows (goesOnInCleanup [.code 9]) = ["C0", "C1b"]
+#guard rejectedFor cleanupThrows (goesOnInCleanup [.code 9]) = ["C0", "C1b", "C1c", "C4"]
 
 /-! ## C1b: a resumed caller makes a request -/
 
@@ -105,10 +106,10 @@ def twoReleases (body : Prog) : Prog :=
   (twoFail [.noticed 3] [.noticed 4] [(3, boom), (4, .user 2)]) = []
 /-- T10. The library notes both errors at the end, and lists them in that order. -/
 def t10 : Trace := twoFail [] [.noticed 4, .noticed 3] [(4, .user 2), (3, boom)]
-#guard rejectedFor (twoReleases Meets.stop) t10 = ["C0", "C4"]
+#guard rejectedFor (twoReleases Meets.stop) t10 = ["C0", "C1c", "C4"]
 /-- Even in the right order, a late note is no evidence. -/
 def lateNotes : Trace := twoFail [] [.noticed 3, .noticed 4] [(3, boom), (4, .user 2)]
-#guard rejectedFor (twoReleases Meets.stop) lateNotes = ["C0", "C4"]
+#guard rejectedFor (twoReleases Meets.stop) lateNotes = ["C0", "C1c", "C4"]
 /-- T11. The errors in a `CleanupError` are in another order. -/
 def t11 (parts : List Nat) : Trace :=
   [.start, .enter 0 .scope, .owned 1 0, .owned 2 0, .clean 0 .scope .returned, .release 2 0,
@@ -116,7 +117,7 @@ def t11 (parts : List Nat) : Trace :=
     .left 0 .scope .finished, .raised 5 (.cleanup 0 parts) .library,
     .settled (.defect 5 (.cleanup 0 parts)) []]
 #guard rejectedFor (twoReleases (.ret 0)) (t11 [3, 4]) = []
-#guard rejectedFor (twoReleases (.ret 0)) (t11 [4, 3]) = ["C0", "C4"]
+#guard rejectedFor (twoReleases (.ret 0)) (t11 [4, 3]) = ["C0", "C1b", "C4"]
 /-- An error is noted while it still passes a plain `finally`, and so gets an earlier place.
 The right run is the one of `twoErrors`. -/
 def earlyNote : Trace :=
@@ -181,7 +182,10 @@ def t16 : Trace :=
 def announcedRelease (line : List Event) : Trace :=
   [.start, .enter 0 .scope, .began 1 true false, .ended 1 (.ok 6), .owned 1 0,
     .clean 0 .scope (.returned 6), .release 1 0] ++ line ++ [.left 0 .scope .finished]
-#guard announcedFaultsIn (announcedRelease [.code (Line.release 6).label]) = []
+#guard announcedFaultsIn
+  (announcedRelease [.code (Line.release 6).label, .code Line.over.label]) = []
+-- It starts, and its rest does not run.
+#guard announcedFaultsIn (announcedRelease [.code (Line.release 6).label]) = ["C1a"]
 #guard announcedFaultsIn (announcedRelease []) = ["C1a"]
 #guard announcedFaultsIn (announcedRelease [.code (Line.release 7).label]) = ["C1a"]
 /-- A stop in cleanup is passed over (rule 3). -/
@@ -189,7 +193,7 @@ def announcedStop (next : List Event) : Trace :=
   [.start, .enter 0 .ensuring, .clean 0 .ensuring .returned, .code Line.cleanup.label,
     .code Line.stops.label] ++ next
 #guard announcedFaultsIn (announcedStop [.raised 1 .stopInCleanup .library]) = []
-#guard announcedFaultsIn (announcedStop [.left 0 .ensuring .finished]) = ["C4"]
+#guard announcedFaultsIn (announcedStop [.left 0 .ensuring .finished]) = ["C1a", "C4"]
 /-- A stop in cleanup reaches a recovery outside it. -/
 def escapes : Trace :=
   [.start, .enter 0 .recovery, .enter 1 .ensuring, .clean 1 .ensuring .returned,
@@ -207,5 +211,67 @@ def answersThen (rest : List Event) : Trace :=
 def asksOnce : Prog := .handle 0 (fun _ => .ret 0) (seq (.ask 0 0) (.code 5))
 #guard rejectedFor asksOnce (answersThen [.seen] ++ [canceled]) = []
 #guard rejectedFor asksOnce (answersThen [.code 5] ++ [done]) = ["C0", "C3"]
+
+/-! ## C1c: a trace that no program has
+
+The third attack found these on 2026-12-28. All claims of that time but C0 accepted them. -/
+
+/-- U1. The block returned and its cleanup failed. The run says that the block was closing, so
+nobody learns that a commit failed, and the caller goes on. -/
+def u1 (why : Why) : Trace :=
+  [.start, .enter 0 .ensuring, .code 2, .clean 0 .ensuring why, .code 1, .raised 1 boom .code,
+    .noticed 1, .left 0 .ensuring .finished, .code 4, done [(1, boom)]]
+def failedCommit : Prog := seq (.ensuring (.code 2) (seq (.code 1) (.raise boom))) (.code 4)
+#guard rejectedFor failedCommit (u1 .closing) = ["C0", "C1b", "C1c", "C4"]
+#guard rejectedFor failedCommit (u1 .returned) = ["C0", "C1b", "C4"]
+/-- U2. A recovery closes its program and runs its replacement, although nothing stopped. The
+rest of that program never runs. -/
+def u2 : Trace :=
+  [.start, .enter 0 .recovery, .code 2, .enter 1 .ensuring, .code 2, .clean 1 .ensuring .closing,
+    .code 1, .left 1 .ensuring .finished, .closed 0, .enter 2 .replacement, .code 4,
+    .left 2 .replacement .finished, done]
+def neverStops : Prog := .recover (fun _ => .takes)
+  (seq (.code 2) (seq (.ensuring (.code 2) (.code 1)) (.code 3))) fun _ => .code 4
+#guard rejectedFor neverStops u2 = ["C0", "C1c"]
+/-- A step ends that never began, or ends twice. -/
+def endsTwice (before : List Event) : Trace :=
+  [.start] ++ before ++ [.ended 0 (.ok 1), .settled (.done 1) []]
+#guard rejectedFor .host (endsTwice [.began 0 false false]) = []
+#guard rejectedFor .host (endsTwice []) = ["C0", "C1c"]
+#guard rejectedFor .host (endsTwice [.began 0 false false, .ended 0 (.ok 1)]) = ["C0", "C1c"]
+/-- An error is caught twice. -/
+def caughtTwice (again : List Event) : Trace :=
+  [.start, .raised 0 boom .code, .caught 0, .code 2] ++ again ++ [done]
+def catchesOnce : Prog := .tryCatch (.raise boom) fun _ => .code 2
+#guard rejectedFor catchesOnce (caughtTwice []) = []
+#guard rejectedFor catchesOnce (caughtTwice [.caught 0, .code 2]) = ["C0", "C1b", "C1c"]
+/-- A `finally` that threw is said to have reached its end. -/
+def throwsInFinally (how : Ending) : Trace :=
+  [.start, .enter 0 .plain, .clean 0 .plain .returned, .raised 1 boom .code, .left 0 .plain how,
+    .settled (.defect 1 boom) []]
+def finallyThrows : Prog := .tryFinally (.ret 0) (.raise boom) .falls
+#guard rejectedFor finallyThrows (throwsInFinally .cut) = []
+#guard rejectedFor finallyThrows (throwsInFinally .finished) = ["C0", "C1c", "C5"]
+
+/-! ## After the fourth attack -/
+
+/-- The runner looks while an error of the program is on its way, so no `catch` can take it. -/
+def looksEarly : Trace :=
+  [.start, .cancel reason, .raised 0 boom .code, .seen, .settled (.defect 0 boom) []]
+#guard rejectedBy looksEarly = ["C3"]
+/-- The same after a clause that threw, which gave no answer (rule 8). -/
+def looksAtNoAnswer : Trace :=
+  [.start, .enter 0 .handler, .asked 0, .cancel reason, .raised 1 boom .code, .answered 0 (.threw 1),
+    .seen, .left 0 .handler .finished, .settled (.defect 1 boom) []]
+#guard rejectedBy looksAtNoAnswer = ["C3"]
+
+/-- A second error takes the number of a cleanup error. A `catch` then settles both. -/
+def reusesNumber (second : Id) : Trace :=
+  [.start, .enter 0 .recovery, .enter 1 .ensuring, .stopped .none (some 0), .clean 1 .ensuring .closing,
+    .code 1, .raised 2 boom .code, .noticed 2, .left 1 .ensuring .finished, .closed 0,
+    .enter 3 .replacement, .raised second (.user 5) .code, .caught second,
+    .left 3 .replacement .finished, .settled (.done 0) []]
+#guard rejectedBy (reusesNumber 2) = ["C1c"]
+#guard rejectedBy (reusesNumber 4) = ["C4"]
 
 end Cringle.Tracked.Rejects

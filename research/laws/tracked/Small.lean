@@ -172,7 +172,9 @@ def Small.hasLoop : Small → Bool
   | .scoped a | .finalizer a | .early a => a.hasLoop
   | _ => false
 
-/-- `Calm`, for the programs of this file. -/
+/-- The code of a `finally` that lets no closing program go on, as far as the search knows: it
+neither jumps nor throws, or a `catch` in it takes the error. `mayThrow` says that one does. The
+third attack found a larger program for which this is false (F48). -/
 def Small.isCalm (mayThrow : Bool) : Small → Bool
   | .raise | .throwsReason | .forges => mayThrow
   | .loop _ | .early _ | .goesOn .. | .tryFinally .jumps .. => false
@@ -184,7 +186,7 @@ def Small.isCalm (mayThrow : Bool) : Small → Bool
   | .scoped a => a.isCalm mayThrow
   | _ => true
 
-/-- `Looks`, for the programs of this file. -/
+/-- `Looks`, for the programs of this file. `asks` counts an answer as a look. -/
 def Small.looks (asks : Bool) : Small → Bool
   | .ask => asks
   | .seq a b => a.looks asks || b.looks asks
@@ -193,7 +195,8 @@ def Small.looks (asks : Bool) : Small → Bool
   | .ret | .halt | .finalizer _ | .goesOn .. | .early _ | .tryFinally .jumps .. => false
   | _ => true
 
-/-- `Stoppable`, for the programs of this file. -/
+/-- The programs that the search tries. They end after a cancellation in every run so far. They
+are more than `Stoppable`, which has no plain `finally`. -/
 def Small.isStoppable (asks inLoop : Bool) : Small → Bool
   | .loop a => a.isStoppable asks true && a.looks asks
   | .early a => !asks && !inLoop && !a.hasLoop

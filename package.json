@@ -18,8 +18,8 @@
     "witnesses": "bun run witnesses:bun && bun run witnesses:node",
     "proofs": "sh research/laws/check.sh",
     "verify": "bun run check && bun run search:full && bun run proofs --compare",
-    "witnesses:bun": "bun sketch/do/witnesses.mjs && bun sketch/tracked/tracked.mjs && bun test ./sketch/tracked/adversarial.mjs ./sketch/tracked/closing.mjs",
-    "witnesses:node": "node sketch/do/witnesses.mjs && node sketch/tracked/tracked.mjs && node --test sketch/tracked/adversarial.mjs sketch/tracked/closing.mjs",
+    "witnesses:bun": "bun sketch/do/witnesses.mjs && bun sketch/tracked/tracked.mjs && bun test ./sketch/tracked/adversarial.mjs ./sketch/tracked/closing.mjs ./sketch/tracked/ending.mjs",
+    "witnesses:node": "node sketch/do/witnesses.mjs && node sketch/tracked/tracked.mjs && node --test sketch/tracked/adversarial.mjs sketch/tracked/closing.mjs sketch/tracked/ending.mjs",
     "premises": "bun test ./sketch/tracked/premises.mjs && node --test sketch/tracked/premises.mjs",
     "search": "bun test ./sketch/tracked/search/invariants.test.mjs && bun sketch/tracked/search/search.mjs wide 4 && bun sketch/tracked/search/search.mjs deep 5 && bun sketch/tracked/search/search.mjs closing 5 && bun sketch/tracked/search/search.mjs random 5000 && bun sketch/tracked/search/laws.mjs && node sketch/tracked/search/laws.mjs && bun sketch/tracked/search/recovery-types.mjs && bun sketch/tracked/search/handler-types.mjs",
     "search:full": "bun sketch/tracked/search/search.mjs wide 5 && bun sketch/tracked/search/search.mjs deep 6 && bun sketch/tracked/search/search.mjs closing 6 && bun sketch/tracked/search/search.mjs random 90000 && node sketch/tracked/search/search.mjs random 20000"

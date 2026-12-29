@@ -8,8 +8,8 @@ open Random (below tail)
 abbrev Gen := StateM Nat
 instance : Inhabited (Gen Prog) := ⟨pure (.ret 0)⟩
 
-/-- Which loops a program may have. `asking` and `stepping` are the two cases of `Stoppable`,
-with and without `asks`. -/
+/-- Which loops a program may have. In `asking`, a round may meet only the answer of a handler.
+In `stepping`, it meets another checkpoint. -/
 inductive Loops
   | none | asking | stepping
 deriving DecidableEq
@@ -17,7 +17,7 @@ deriving DecidableEq
 /-- What the place of a piece of code allows in it. -/
 structure Place where
   loops : Loops
-  /-- Each plain `finally` has to be `Calm`. -/
+  /-- Each plain `finally` neither jumps nor throws (`Small.isCalm`). -/
   isStrict : Bool
   /-- This is the code of such a `finally`, and may or may not throw. -/
   calm : Option Bool := none

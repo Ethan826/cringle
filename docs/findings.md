@@ -117,17 +117,19 @@ Code in a cleanup catches an error that a block has thrown again, does more work
 the same error. The library cannot tell that from an error that passes through a plain `finally`,
 so the error keeps its first place.
 
-### F48. A canceled run may never end, although rule 8 said that it does. Open.
+### F48. A canceled run may never end, although rule 8 said that it does. Fixed in the design.
 
 JavaScript lets a plain `finally` with a `continue` override the closing of a program (F37). So
 `for (;;) { try { yield* step } finally { continue } }` goes on after a cancellation without end. The
 same happens if a `finally` throws and a `catch` inside a loop takes the error. Rule 8 of the
-[design](design.md) named conditions for a canceled run to end, and these loops meet all of them. The
-third attack on the draft Lean statements found this, and it happens on Node and Bun. The planned
-lint rule forbids such a `finally`.
+[design](design.md) gave conditions for a canceled run to end, and these loops meet all of them. The
+third attack on the draft Lean statements found this, and it happens on Node and Bun.
 
 The coordinator had written that sentence of rule 8 on the same day and had tried only its two
-exceptions, against [decision 78](decisions.md). An agent now tries to keep the guarantee.
+exceptions, against [decision 78](decisions.md). Rule 8 now names this case too, and the planned
+lint rule forbids such a `finally`. [ending.mjs](../sketch/tracked/ending.mjs) runs 1,715 endless loops
+that meet the conditions, and all of them end. An agent found a way to end the others as well, with
+two limits. It adds about 100 lines and loses cleanup, so it waits in the [backlog](backlog.md).
 
 ### F47. A handler's answer could end a closing finally. Fixed.
 

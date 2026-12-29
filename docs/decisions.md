@@ -328,3 +328,12 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     (3) The new forms must reject every bad trace and catch every planted mistake that the
     present ones do. A fresh agent then attacks them, for an estimated 400,000 to 500,000 tokens in
     all. "Approved."
+86. 2026-12-28. The coordinator brings Ethan each claim of the Lean model by itself, as soon as it has
+    passed an attack, and does not wait for the others. "Yes."
+87. 2026-12-28. (1) Ethan has read C2b and approved it for a proof. (2) Rule 8 says that a canceled run
+    ends unless a plain `finally` lets it go on, and the lint rule finds that. The way with two
+    limits waits in the backlog. "Approved."
+88. 2026-12-28. Ethan has read C3 and approved it for a proof, which comes after the one of C1b. If an
+    error passes through `scoped` or `ensuring` after a cancellation, no `catch` outside gets it, and
+    the run ends with it as a `Defect`, as rules 8 and 9 say. The coordinator may commit the simpler
+    claims, the wording of rule 8 and the records locally. "Yes"

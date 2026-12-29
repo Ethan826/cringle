@@ -10,7 +10,7 @@ trap 'rm -rf -- "$build_dir"' 0
 export LEAN_PATH="$build_dir"
 (
   cd ..
-  for module in Program Machine Step Reading Flight Announce Meaning ClaimOfMeaning Ending Claims ClaimsOfExits Small Search; do
+  for module in Program Machine Step Reading Announce Meaning ClaimOfMeaning Ending Claims ClaimsOfExits Small Search; do
     lean -DwarningAsError=true -o "$build_dir/$module.olean" -c "$build_dir/$module.c" "$module.lean"
   done
 )

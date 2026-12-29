@@ -63,19 +63,13 @@ def runsOn (p : Prog) (cancelAt : Nat) : Bool :=
 
 /-- The usual loop of a program with effects. Its handler takes no step. -/
 def asking : Prog := .handle 0 (fun _ => .ret 1) (.forever (.ask 0 0))
-example : Stoppable true false asking :=
-  .handle 0 (fun _ => .ret 1) (.forever (.ask 0 0) (.ask 0 0 rfl))
+example : Stoppable asking := .handle 0 (fun _ => .ret 1) (.forever (.ask 0 0) (.ask 0 0))
 #guard alwaysEnds asking
-/-- A loop with a plain `finally` that neither jumps nor throws. It may even ask. -/
+/-- A loop with a plain `finally` that neither jumps nor throws. It may even ask. `Stoppable`
+leaves it out, and it ends all the same. -/
 def tidying : Prog :=
   .handle 0 (fun _ => .ret 1) (.forever (.tryFinally .host (seq (.code 1) (.ask 0 0)) .falls))
-example (asks : Bool) : Stoppable asks false tidying :=
-  .handle 0 (fun _ => .ret 1) (.forever
-    (.calmFinally .host (.bind (.code 1) fun _ => .ask 0 0)) (.tryFinally _ .host))
 #guard alwaysEnds tidying
-/-- Its code may throw if a `catch` in the same `finally` takes that. -/
-example : Calm false (.tryCatch (.raise boom) fun _ => .code 1) :=
-  .tryCatch (.raise boom) fun _ => .code 1
 
 -- What `Stoppable` leaves out, with a run that does not end. A `finally` in the loop jumps.
 #guard runsOn (.forever (.tryFinally .host (.ret 0) .jumps)) 5
@@ -84,6 +78,12 @@ example : Calm false (.tryCatch (.raise boom) fun _ => .code 1) :=
 /-- A jump before the loop starts it after the close, and the loop only asks. -/
 def revived : Prog := seq (.tryFinally .host (.ret 0) .jumps) asking
 #guard runsOn revived 2
+/-- The loop of the third attack. A `finally` in it stops, and an inner `finally` replaces that
+close by an error, which a `catch` in the outer one takes. -/
+def replacesItsClose : Prog := .forever (seq
+  (.tryFinally (.ret 0) (.tryCatch (.tryFinally stop (.raise boom) .falls) fun _ => .ret 0) .falls)
+  (.handle 0 (fun _ => .ret 0) (.ask 0 0)))
+#guard runsOn replacesItsClose 20
 /-- A cleanup asks for a clause that loops. No cancellation reaches it there. -/
 def asksInCleanup : Prog := .handle 0 (fun _ => .forever .host) (.ensuring (.ret 0) (.ask 0 0))
 #guard runsOn asksInCleanup 20

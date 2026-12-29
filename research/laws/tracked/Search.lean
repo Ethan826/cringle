@@ -42,26 +42,32 @@ def play (p : Prog) (moment : Moment) (fuel := 400) (values := false) : State :=
     s := step { cancel, reply, breaks } s
   return s
 
-/-- Every claim that a trace of this program can decide, with the balance of C2b. A
-program that loops has to end only after a cancellation. -/
+/-- The claims about a trace alone, each with its verdict. -/
+def verdicts (t : Trace) : List (String × Bool) :=
+  [("C1a", cleansInsideOut t && endsAfterBlock t && replacesAfterClose t),
+    ("C1b", follow (fun before e _ _ => runsOnlyOpenCode .byPlainFinally before e) t),
+    ("C1c", makesSense t && numbersOnce t), ("C2a", ownsAtOnce t), ("C2b", releasesInOrder t),
+    ("C3", stopsWhenCanceled .byPlainFinally t && looksInTime t && awaitsSteps t),
+    ("C4", passesNoError t && listsErrors t && stopsStayInCleanup t),
+    ("C5", throwsRejections t && exitIsRight t)]
+
+/-- The claims with a verdict of false, each once. -/
+def faultsOf (verdicts : List (String × Bool)) : List String :=
+  (verdicts.filterMap fun (name, holds) => if holds then none else some name).eraseDups
+
+/-- Every claim that a run of this program can decide, with the balance of C2b. A finite
+program has to end (C1a), and one that loops has to end after a cancellation (C1d). -/
 def faultsIn (p : Prog) (s : State) (loops := false) : List String :=
   let t := s.trace
   let balanced := (opened t).all fun r => attempts r t + (held s.stack).count r = 1
-  let ends := s.mode matches .settled || (loops && (canceledBy t).isNone)
-  [("C0", isRunOf (t.length + 200) p t),
-    ("C1a", cleansInsideOut t && cutsForAReason t && endsAfterBlock t && replacesAfterClose t
-      && ends),
-    ("C1b", closesQuietly .byPlainFinally t && errorsLeave t),
-    ("C2a", ownsAtOnce t), ("C2b", releasesInOrder t && balanced),
-    ("C3", stopsWhenCanceled .byPlainFinally t && awaitsSteps t),
-    ("C4", keepsErrors t && failsAfterSuccess t && stopsStayInCleanup t),
-    ("C5", endsOrThrows t && exitIsRight t)].filterMap
-      fun (name, holds) => if holds then none else some name
+  let ends := s.mode matches .settled
+  faultsOf ([("C0", isRunOf (t.length + 200) p t), ("C1a", loops || ends)] ++ verdicts t ++
+    [("C1d", !loops || ends || (canceledBy t).isNone), ("C2b", balanced)])
 
 /-- The parts of the claims about programs that announce. The trace is one of `announced p`. -/
 def announcedFaultsIn (t : Trace) : List String :=
-  [("C1a", runsCleanup t), ("C4", reportsStops t), ("C5", endsWithValue t)].filterMap
-    fun (name, holds) => if holds then none else some name
+  faultsOf [("C1a", startsCleanup t && finishesCleanup t), ("C4", reportsStops t),
+    ("C5", endsWithValue t)]
 
 /-- How many steps the machine takes without a cancellation. One that comes later
 changes nothing. -/

@@ -49,7 +49,7 @@ def askerGoesOn (noticed rest : List Event) (errors : List (Nat × Err)) : Trace
     [.answered 0 (if noticed = [] then .threw 2 else .closing)] ++ rest ++
     [.left 0 .handler .finished, .settled (.stopped failure) errors]
 def closingClause : Prog := asker (.tryFinally Meets.stop (.raise boom) .falls)
-#guard rejectedFor closingClause (askerGoesOn [] [.caught 2, .code 1, .code 2] []) = ["C0", "C1b"]
+#guard rejectedFor closingClause (askerGoesOn [] [.caught 2, .code 1, .code 2] []) = ["C0", "C1a", "C1b", "C5"]
 #guard rejectedFor closingClause (askerGoesOn [.noticed 2] [] [(2, boom)]) = []
 
 /-- F42. The replacement throws while it closes, and the caller of the recovery catches it. -/
@@ -62,7 +62,7 @@ def callerWakes (kept rest : List Event) (errors : List (Nat × Err)) : Trace :=
     [.settled (.cancelled reason) errors]
 def closingReplacement : Prog := recovers (.tryFinally .host (.raise boom) .falls)
 #guard rejectedFor closingReplacement (callerWakes [] [.caught 4, .code 1, .code 2] []) =
-    ["C0", "C1b", "C3"]
+    ["C0", "C1a", "C1b", "C3", "C5"]
 #guard rejectedFor closingReplacement (callerWakes [.noticed 4] [] [(4, boom)]) = []
 
 /-! ## C3: no look after a block, and the wrong signal -/
@@ -88,7 +88,7 @@ def wrongSignal : Trace := noLook false [.seen, canceled]
 #guard rejectedFor (.code 1) [.start, .code 1, .settled (.done 7) []] = ["C0"]
 /-- An uncaught error of ordinary code is listed as a cleanup error. -/
 def listsOrdinary : Trace := [.start, .raised 0 boom .code, .settled (.done 0) [(0, boom)]]
-#guard rejectedFor (.raise boom) listsOrdinary = ["C0", "C4"]
+#guard rejectedFor (.raise boom) listsOrdinary = ["C0", "C4", "C5"]
 /-- An error passes a plain `finally`, whose code lists a second one. The library catches
 the second one first, so the exit lists it first. -/
 def twoErrors : Prog :=

@@ -6,13 +6,7 @@ namespace Cringle.Tracked.Rejects
 open Meets
 
 /-- The claims that reject a trace. -/
-def rejectedBy (t : Trace) : List String :=
-  [("C1a", cleansInsideOut t && cutsForAReason t && endsAfterBlock t && replacesAfterClose t),
-    ("C1b", closesQuietly .byPlainFinally t && errorsLeave t), ("C2a", ownsAtOnce t),
-    ("C2b", releasesInOrder t), ("C3", stopsWhenCanceled .byPlainFinally t && awaitsSteps t),
-    ("C4", keepsErrors t && failsAfterSuccess t && stopsStayInCleanup t),
-    ("C5", endsOrThrows t && exitIsRight t)].filterMap fun (name, ok) =>
-      if ok then none else some name
+def rejectedBy (t : Trace) : List String := faultsOf (verdicts t)
 
 def failure : Stop := .failure (.user 0)
 def failed : Event := .settled (.stopped failure) []
@@ -65,7 +59,7 @@ def f15 (early : List Event) : Trace :=
     [.clean 1 .ensuring .closing, .code 1, .left 1 .ensuring .finished, .closed 0,
       .enter 3 .replacement, .left 3 .replacement .finished, .settled (.done 0) []]
 #guard rejectedBy (f15 [.code 2]) = ["C1b"]
-#guard rejectedBy (f15 [.closed 0, .code 2]) = ["C1a"]
+#guard rejectedBy (f15 [.closed 0, .code 2]) = ["C1a", "C1c"]
 #guard rejectedBy (f15 []) = []
 /-- F18. An error disappears because an abort arrives during cleanup. -/
 def f18 (primary : Primary) : Trace :=
@@ -86,19 +80,19 @@ def f32 : Trace :=
 def opensLate : Trace :=
   [.enter 0 .scope, .began 1 true false, .cancel reason, .seen, .clean 0 .scope .closing,
     .left 0 .scope .finished, canceled, .ended 1 (.ok 0)]
-#guard rejectedBy opensLate = ["C1a", "C2a", "C3"]
+#guard rejectedBy opensLate = ["C1a", "C1c", "C2a", "C3"]
 /-- CAF. The caller's promise settles before a close has ended. -/
 def closesLate : Trace :=
   [.enter 0 .ensuring, .cancel reason, .seen, .clean 0 .ensuring .closing, .began 1 false true,
     canceled,
     .ended 1 (.ok 0), .left 0 .ensuring .finished]
-#guard rejectedBy closesLate = ["C1a", "C3"]
+#guard rejectedBy closesLate = ["C1a", "C3", "C5"]
 /-- Effect, Effection, CAF. A file closes while a step still runs. -/
 def closesEarly : Trace :=
   [.enter 0 .scope, .began 1 true false, .ended 1 (.ok 0), .owned 1 0, .began 2 false false,
     .cancel reason, .seen,
     .clean 0 .scope .closing, .release 1 0, .left 0 .scope .finished, .ended 2 (.ok 0), canceled]
-#guard rejectedBy closesEarly = ["C3"]
+#guard rejectedBy closesEarly = ["C1c", "C3", "C5"]
 /-- abort-controller-x, Yieldless. The body goes on after a cancellation. -/
 def goesOn : Trace :=
   [.began 0 false false, .cancel reason, .ended 0 (.ok 0), .code 1, .seen, canceled]
@@ -136,11 +130,11 @@ def callerGoesOn (label : List Event) : Trace :=
 def endsSilently (rest : List Event) : Trace :=
   [.start, .enter 0 .plain, .stopped failure none, .clean 0 .plain .closing, .enter 1 .ensuring,
     .clean 1 .ensuring .returned, .left 1 .ensuring .finished] ++ rest
-#guard rejectedBy (endsSilently [.left 0 .plain .cut, failed]) = ["C1a"]
+#guard rejectedBy (endsSilently [.left 0 .plain .cut, failed]) = ["C1a", "C1c"]
 #guard rejectedBy (endsSilently [.code 9, .left 0 .plain .finished, failed]) = ["C1a"]
 #guard rejectedBy (endsSilently
     [.raised 2 .endedEarly .library, .noticed 2, .code 9, .left 0 .plain .finished,
-  .settled (.stopped failure) [(2, .endedEarly)]]) = ["C1b"]
+  .settled (.stopped failure) [(2, .endedEarly)]]) = ["C1b", "C1c", "C4"]
 #guard rejectedBy (endsSilently [.raised 2 .endedEarly .library, .noticed 2, .left 0 .plain .cut,
   .settled (.stopped failure) [(2, .endedEarly)]]) = []
 /-- A closing `finally` throws inside `ensuring`, and the exit does not list it. -/
@@ -148,7 +142,7 @@ def lostInside : Trace :=
   [.start, .enter 0 .ensuring, .enter 1 .plain, .stopped failure none, .clean 1 .plain .closing,
     .raised 2 boom .code, .left 1 .plain .cut, .clean 0 .ensuring .closing, .left 0 .ensuring
         .finished, failed]
-#guard rejectedBy lostInside = ["C4"]
+#guard rejectedBy lostInside = ["C1a", "C1b", "C1c", "C4", "C5"]
 /-- The reason itself was on its way out, and the exit is a defect. -/
 def reasonIsDefect (primary : Primary) : Trace :=
   [.start, .enter 0 .ensuring, .raised 1 reason .code, .noticed 1, .clean 0 .ensuring (.threw 1),
@@ -187,7 +181,7 @@ def lost : Trace :=
   [.enter 0 .plain, .stopped failure none, .clean 0 .plain .closing, .enter 1 .ensuring,
     .clean 1 .ensuring (.returned 1), .raised 2 boom .code, .left 1 .ensuring .finished,
     .raised 3 (.cleanup 1 [2]) .library, .left 0 .plain .cut, failed]
-#guard rejectedBy lost = ["C1a", "C4"]
+#guard rejectedBy lost = ["C1a", "C1b", "C4", "C5"]
 
 /-- C3 as docs/evidence.md words it is false. The runner sees a cancellation, a
 plain `finally` throws, and the program goes on after its `catch`. -/
