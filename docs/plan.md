@@ -3,7 +3,8 @@
 **Approved by Ethan on 2026-12-27**, with every recommendation below. Stage 1 ended on
 2026-12-28. Stages 2 and 3 now go claim by claim. Ethan reads a
 [claim](../research/laws/tracked/README.md) once it has passed an attack, and its proof starts
-after Ethan approves it ([decision 86](decisions.md)). C1b, C1c, C2a, C2b, C3 and C4 are proved.
+after Ethan approves it ([decision 86](decisions.md)). C1b, C1c, C1e, C2a, C2b, C3, C4 and C5
+are proved.
 
 Open research stops here. What remains is one design, written by answering
 the nine questions below. After that, we build in small slices.

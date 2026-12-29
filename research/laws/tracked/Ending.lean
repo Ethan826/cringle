@@ -1,6 +1,7 @@
 import Step
 /-! When a run ends. C1e: a finite program ends if its steps do. C1d: a program that loops ends
-once the caller cancels, if each round of the loop meets a checkpoint. Nothing here is proved. -/
+once the caller cancels, if each round of the loop meets a checkpoint. C1e is
+proved in FiniteEnds.lean, and C1d is not. -/
 namespace Cringle.Tracked
 
 /-- A program without `forever`, so every block and clause in it can end. -/

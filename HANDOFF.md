@@ -8,7 +8,7 @@ they are right.
 
 **Start with [Resume here](#resume-here).** `Option` and `Result` are done, and no tarlatan
 session is open. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
-approved. The Lean model of the design has eleven claims, C0 to C5. Six of them are proved.
+approved. The Lean model of the design has eleven claims, C0 to C5. Eight of them are proved.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
   the design.
@@ -21,7 +21,9 @@ approved. The Lean model of the design has eleven claims, C0 to C5. Six of them 
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
   support the design. [Evidence](docs/evidence.md) says why, claim by claim.
-- C1b, C1c, C2a, C2b, C3 and C4 have a proof for the current design, in
+- C1b, C1c, C1e, C2a, C2b, C3, C4 and C5 have a proof for the current design, in
+  [ExitIsRight.lean](research/laws/tracked/ExitIsRight.lean),
+  [FiniteEnds.lean](research/laws/tracked/FiniteEnds.lean),
   [MakesSense.lean](research/laws/tracked/MakesSense.lean),
   [NoErrorIsLost.lean](research/laws/tracked/NoErrorIsLost.lean),
   [LooksInTime.lean](research/laws/tracked/LooksInTime.lean),
@@ -37,15 +39,15 @@ know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 Do these in order.
 
-1. **Commit the proofs of C5 and C1e** ([decision 99](docs/decisions.md)). They are merged in
-   `R/merged-c5-c1e`. Copy them into `research/laws/tracked`, update the pages and run `verify`.
+1. **C1d is left for Ethan to read.** `R/prove-c1e/report.md` says what its proof can use and still
+   lacks.
 2. **The proof of the five parts of C1a** runs, with its brief and folder in `R/prove-c1a`. When it comes
    back, rebuild it here, plant a mistake in the machine, update the pages and run `verify`. The commit
    needs Ethan's OK.
    An attack on C0 comes next ([decision 98](docs/decisions.md)).
    GitHub can run the checks on throwaway `check/...` branches (decision 99), once Ethan has seen a
    workflow for `bun run check`.
-3. **The next push** has the proofs of C1b, C1c, C3 and C4 and the fix of F50, and needs an OK and a second reader.
+3. **The next push** has the proofs of C1b, C1c, C1e, C3, C4 and C5 and the fixes of F50 to F52, and needs an OK and a second reader.
 4. **Claims for Ethan to read.** C1d is left, and it can use what the proof of C1e finds. Bring one at a time, in
    plain words beside the Lean, with what it does not promise. The reports are
    `R/attack-lean-4` and `R/attack-lean-5`. C0 needs an attack in its present form first. When a group
