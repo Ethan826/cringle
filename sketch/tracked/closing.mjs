@@ -284,3 +284,44 @@ test("F44: a cleanup that throws the error of the exit is listed in its place", 
   const exit = runSyncExit(ensuring(raises(first))(failing));
   assert.deepEqual(exit, cleanupFailed(defect(first), [second, first]));
 });
+
+test("F45: a stop in cleanup is listed, and its tag is never read", () => {
+  let reads = 0;
+  const unreadable = fail({
+    get _tag() {
+      reads += 1;
+      throw Error("tag");
+    },
+  });
+  const recovery = catchTag("Stop", () => idle);
+  const failed = runSyncExit(recovery(ensuring(unreadable)(raises(first))));
+  assert.deepEqual(failed.primary, defect(first));
+  assert.deepEqual(listed(failed), ["Stop during cleanup"]);
+  // The recovery itself closes this program.
+  const stopped = runSyncExit(recovery(ensuring(unreadable)(stop)));
+  assert.deepEqual(stopped.primary, done(0));
+  assert.deepEqual(listed(stopped), ["Stop during cleanup"]);
+  assert.equal(stopped.errors[0].cause, unreadable);
+  assert.equal(reads, 0);
+  // A control. Outside cleanup, the recovery has to read the tag (F26).
+  const outside = runSyncExit(recovery(unreadable));
+  assert.equal(outside.error.message, "tag");
+});
+
+test("A tag that changes when it is read again does not restart the program", () => {
+  const tags = ["Other", "Stop"];
+  const changing = fail({
+    get _tag() {
+      return tags.shift() ?? "Stop";
+    },
+  });
+  let wentOn = false;
+  const program = gen(function* () {
+    // With yield*, the failure itself refuses to go on. This tests the recovery.
+    yield changing;
+    wentOn = true;
+  });
+  const exit = runSyncExit(catchTag("Stop", () => idle)(program));
+  assert.equal(wentOn, false);
+  assert.equal(exit._tag, "Defect");
+});

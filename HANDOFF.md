@@ -54,11 +54,11 @@ Do these in order.
    `R/wave2/repair-lean/final/REPORT.md`, and its section 5 says what to attack first. Now a fresh
    agent attacks the result ([decision 59](docs/decisions.md)), and Ethan reads the statements.
    Prove nothing until Ethan has approved them. The agent that repaired the draft compared the
-   prototype with it and found F44 and F45. F44 is fixed, and F45 needs a decision by Ethan.
+   prototype with it and found F44 and F45. Both are fixed.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
    the trial is in `R/task2`. A fresh agent attacked both, and its report is
-   `R/task2-attack/report.md`. The worst finding is that the trial loses the tag of an error written
-   inside a `flatMap` callback. Ethan has to choose the signatures (ruling 8 on the page). The section
+   `R/task2-attack/report.md`. The worst finding was that the trial lost the tag of an error written
+   inside a `flatMap` callback. New signatures in the trial keep it (ruling 8 on the page). The section
    "For the coordinator" there lists what else to settle before the session. Run `bun run check` once in the
    tarlatan sandbox (decision 40), and then open the session.
 6. **The alpha on npm** after task 2 ([decision 62](docs/decisions.md)). Ethan has to log in to npm.

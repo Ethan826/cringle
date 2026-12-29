@@ -279,3 +279,9 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 75. 2026-12-28. If a cleanup stops, the exit lists "Stop during cleanup", and the library never reads
     the tag of that stop (F45). "Yes." The coordinator may commit the fix of F44 locally, with its
     tests, the changes of the search and the pages. "Yes."
+76. 2026-12-28. Before the coordinator asks Ethan to give up a guarantee or a feature, it tries to
+    keep it, and says what it tried. For public types and behavior, a fresh agent tries first, for
+    an estimated 50,000 to 150,000 tokens. `AGENTS.md` gets the rule, and the Skills session hears
+    about it. The coordinator may commit this and the fix of F45 locally. "It is a little strange
+    that we sometimes wind up with, 'Can I relax [guarantee or feature]' and I say, 'Can we not'
+    and then you do a little more thinking and say, 'Good news!'" "Yes, and also tell Skills".

@@ -149,7 +149,7 @@ and the cleanup errors in the order in which the library caught them.
 3. **Cleanup lists no stops.** The compiler rejects cleanup whose own type lists
    `None` or `Failure`. Cleanup may still ask for an operation, and the handler
    added later may stop. The compiler cannot see that. Such a stop is a
-   cleanup error at run time.
+   cleanup error at run time, and the library does not read its tag.
 4. **An error is thrown at the step that asked.** This holds for `sync`, for a
    rejected promise and for a handler that throws. A `catch` around the step
    sees it, through `scoped`, `ensuring` and handlers. Stops and cancellations

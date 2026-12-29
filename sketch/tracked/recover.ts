@@ -10,6 +10,7 @@ import {
   isFailure,
   isMarker,
   isNone,
+  isStop,
   mark,
   markOwnEnd,
   thrown,
@@ -92,7 +93,7 @@ const recover = <A, S, X, Rest, B, S2>(
       leaving = thrown(error);
       throw error;
     } finally {
-      const reply = (signal: S) => pass(signal, split.isRest);
+      const reply = (signal: S) => passInCleanup(signal, split.isRest);
       // Without a stop or an error, somebody else is closing this program.
       const last =
         ended || leaving
@@ -105,12 +106,24 @@ const recover = <A, S, X, Rest, B, S2>(
     return yield* drive(next(ended.stop)[Symbol.iterator](), forward);
   });
 
+// A tag may change when it is read again, so a stop that was not selected
+// before may look selected here. It must not be dropped.
 function* pass<Rest>(
   signal: unknown,
   isRest: (signal: unknown) => signal is Rest,
 ): Steps<Rest, void> {
   if (!isRest(signal)) throw Error("Stop during cleanup", { cause: signal });
   yield signal;
+}
+
+// In cleanup every stop is an error, whichever stops this block recovers from.
+// So nobody asks for its tag, which may run the program's code (F45).
+function* passInCleanup<Rest>(
+  signal: unknown,
+  isRest: (signal: unknown) => signal is Rest,
+): Steps<Rest, void> {
+  if (isStop(signal)) throw Error("Stop during cleanup", { cause: signal });
+  yield* pass(signal, isRest);
 }
 
 // A stop during cleanup is not this block's exit, so it is passed on.
@@ -127,6 +140,7 @@ function* watch<A, S, X, Rest>(
     if (depth === 0 && isSelected(signal)) return selected(signal);
     try {
       if (isMarker(signal)) yield signal;
+      else if (depth > 0) yield* passInCleanup(signal, isRest);
       else yield* pass(signal, isRest);
     } catch (error) {
       move = () => source.throw(error);

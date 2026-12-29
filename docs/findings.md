@@ -117,13 +117,17 @@ Code in a cleanup catches an error that a block has thrown again, does more work
 the same error. The library cannot tell that from an error that passes through a plain `finally`,
 so the error keeps its first place.
 
-### F45. The tag of a stop is read during cleanup. Open.
+### F45. The tag of a stop was read during cleanup. Fixed.
 
-A cleanup program stops with an error whose `_tag` throws when it is read, as in
-`catchTag("Stop", ...)(ensuring(bad)(raise body))`. The exit lists the error that the tag threw. The Lean model lists "Stop during cleanup" and
-never reads the tag. Rules 3 and 9 of the [design](design.md) do not say which is right.
-The same agent found this, and the coordinator ran it on Node and Bun. The search
-has no program with such a tag, which its page lists as left out.
+A cleanup stopped with an error whose `_tag` throws when it is read, as in
+`catchTag("Stop", ...)(ensuring(bad)(raise body))`. The exit listed the error that the tag threw,
+and the Lean model lists "Stop during cleanup". Ethan chose the model's answer
+([decision 75](decisions.md)), since a stop in cleanup never selects a recovery. The library now
+reports such a stop without reading its tag. A test in
+[closing.mjs](../sketch/tracked/closing.mjs) counts the reads.
+
+The agent that repaired the draft model found this. The search has no program with such a
+tag, which its page lists as left out.
 
 ### F43. Two copies of the library can list errors out of order. Limit.
 

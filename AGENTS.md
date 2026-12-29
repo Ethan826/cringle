@@ -38,6 +38,11 @@ which are done.
 When a change makes a check accept more, say so in the request to Ethan: how many
 runs it silences, one example, and the reason.
 
+Before you ask Ethan to give up a guarantee or a feature, try to keep it. List what each option
+keeps, and try to combine them. The request says what you tried and why each attempt failed. It
+says "impossible" only with a reason that covers every attempt, and otherwise "I have not found a
+way". If the request is about public types or behavior, a fresh agent first tries to keep both sides.
+
 ## State
 
 Ethan approved the [design](docs/design.md) on 2026-12-28. `src` has `Option` and `Result` so far,
