@@ -13,7 +13,7 @@
     "skills": "bun test ./tools/skills.test.mjs && bun tools/skills.mjs",
     "prose": "bun tools/prose.mjs",
     "types": "tsc -p src && tsc -p sketch/do && tsc -p sketch/tracked",
-    "gates": "python3 tools/retro-hook.test.py && bun test ./tools/gates.test.mjs && bun tools/tags.mjs src sketch/tracked && bun tools/tsdoc.mjs src && bun tools/lines.mjs src test tools",
+    "gates": "python3 tools/retro-hook.test.py && python3 tools/heavy-hook.test.py && bun test ./tools/gates.test.mjs && bun tools/tags.mjs src sketch/tracked && bun tools/tsdoc.mjs src && bun tools/lines.mjs src test tools",
     "tests": "bun test ./test && node --test test/*.test.mjs",
     "witnesses": "bun run witnesses:bun && bun run witnesses:node",
     "proofs": "sh research/laws/check.sh",

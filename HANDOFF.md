@@ -137,8 +137,8 @@ proof of C1d. The coordinator has these proposals from its retrospectives for Et
 3. `bun run prose` also lints the comments of the Lean files.
 4. The hook for commits asks for a record of `verify`, or of the green runs on GitHub, for the tree.
 5. A better verdict for the timings, before the alpha ([backlog](docs/backlog.md)).
-6. A hook that refuses a Lean build, a search or a run of planted mistakes on the Mac, also for
-   agents (decision 102).
+6. `AGENTS.md` still says to run `bun run verify` before each commit. Since decisions 99 and 102, green
+   runs on GitHub take its place, so that line should change.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a
@@ -177,12 +177,10 @@ posted. F35 is fixed, so both can go on.
 
 ## How to check the work
 
-`bun run verify` takes a few minutes. It is faster to run its parts side by side:
-`bun run types`, `bun run witnesses`, `bun run search`, the three parts of
-`bun run search:full`, and `bun run proofs --compare`. Run `bun run gates` alone,
-since each of its tests has a limit of 5 seconds. Other projects run proofs
-on this Mac, so a slow Lean check is usually load. Look at `uptime` before you
-suspect a hang.
+The full check runs on GitHub, as [Resume here](#resume-here) says.
+[A hook](tools/heavy-hook.py) refuses the heavy commands on this Mac, `bun run check` among them.
+These are quick and stay here: `bun run types`, `bun run gates`, `bun run prose`,
+`bun run format:check`, `bun run witnesses` and one test file at a time.
 
 ## What we learned
 
