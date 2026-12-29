@@ -349,3 +349,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 92. 2026-12-29. (1) The coordinator may commit the fix of F50 locally, with the model, the oracle and
     the pages. (2) Ethan has read C3 in its new form, where a clause that throws is a checkpoint, and
     approved it for a proof by one agent, for an estimated 200,000 to 300,000 tokens. "Yes."
+93. 2026-12-29. (1) The coordinator may commit the proof of C3 locally. (2) The evidence page may say
+    that a claim is proved for the Lean model if its table says so, and not that the library is proved
+    correct. (3) Ethan has read C4 and approved it for a proof, for an estimated 200,000 to 300,000
+    tokens. (4) `AGENTS.md` gets two rules, about a comparison with one side changed and about each way
+    in which code can end. "Yes"

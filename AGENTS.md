@@ -26,6 +26,12 @@ as "rule 1" or F39, and read each match before you run `verify`.
 When you fix a defect, run the new test and read why it fails. Apply the fix in
 a later command.
 
+For each fix, list the ways in which a step, a clause, a cleanup and a recovery can end, and run
+the fix with each one.
+
+After a fix of the runner, compare it with the Lean model while only one side has the fix. The
+comparison has to report a difference. If it reports none, add programs that show one.
+
 Before a timing comparison, run each case once and measure the planted slowdown on its own.
 
 Before asking to commit a workflow, run each `run:` step locally, and list those that did not run.

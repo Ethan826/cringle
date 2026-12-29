@@ -30,7 +30,14 @@ test("status: the pages name the claims that Lean proves", () => {
     /\| (C\d[a-z]?)\. [^|]*\|[^|]*\|[^|]*\|[^|]*\| \[Proved\]/g,
   );
   assert.deepEqual([...rows].map(([, claim]) => claim).sort(), proved);
-  states(join(tracked, "README.md"), `**${listed} are proved`);
+  const claims = `${listed} are proved`;
+  states("docs/evidence.md", `Of these claims, ${claims}`);
+  states("docs/plan.md", claims);
+  states(join(tracked, "README.md"), `**${claims}`);
+  const borrowed = ["C1a", "C2a", "C3", "C4"];
+  const without = borrowed.filter(claim => !proved.includes(claim));
+  const open = without.length ? without.join(" and ") : "none";
+  states("docs/evidence.md", `Of these four, no proof yet: ${open}.`);
   states("README.md", `${names[proved.length]} claims about the current`);
   states("README.md", `${names[proved.length]} of them have a proof`);
 });

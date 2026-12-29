@@ -1,5 +1,6 @@
 import Claims
-/-! The claims about cancellation and the exit, C3 to C5. Nothing here is proved. -/
+/-! The claims about cancellation and the exit, C3 to C5. C3 is proved in
+LooksInTime.lean, and C4 and C5 are not. -/
 namespace Cringle.Tracked
 
 /-! ## C3. Once the runner sees a cancellation, only cleanup runs -/

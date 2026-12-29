@@ -8,7 +8,7 @@ they are right.
 
 **Start with [Resume here](#resume-here).** `Option` and `Result` are done, and no tarlatan
 session is open. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
-approved. The Lean model of the design has ten claims, C0 to C5. Three of them are proved.
+approved. The Lean model of the design has ten claims, C0 to C5. Four of them are proved.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
   the design.
@@ -21,7 +21,8 @@ approved. The Lean model of the design has ten claims, C0 to C5. Three of them a
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
   support the design. [Evidence](docs/evidence.md) says why, claim by claim.
-- C1b, C2a and C2b have a proof for the current design, in
+- C1b, C2a, C2b and C3 have a proof for the current design, in
+  [LooksInTime.lean](research/laws/tracked/LooksInTime.lean),
   [ClosesQuietly.lean](research/laws/tracked/ClosesQuietly.lean),
   [OwnsAtOnce.lean](research/laws/tracked/OwnsAtOnce.lean) and
   [Balance.lean](research/laws/tracked/Balance.lean). C1 to C5 are the core.
@@ -34,15 +35,14 @@ know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 Do these in order.
 
-1. **The proof of C3.** Ethan approved it in its new form ([decision 92](docs/decisions.md)). An agent
-   works on it, and the brief and its folder are in `R/prove-c3`. The proof of C1b left lemmas for
-   it, and `R/prove-c1b/report.md` lists them.
+1. **The proof of C4.** Ethan approved it ([decision 93](docs/decisions.md)). An agent works on it, and
+   the brief and its folder are in `R/prove-c4`. `CaughtErrors.lean` has lemmas for it.
 2. **When it comes back,** rebuild it here, plant a mistake that only the new file can catch, and
    update the pages. The commit needs an OK.
-3. **The next push** has the proof of C1b and the fix of F50, and needs an OK and a second reader.
+3. **The next push** has the proofs of C1b and C3 and the fix of F50, and needs an OK and a second reader.
    Still open from [decision 68](docs/decisions.md): a timing run with a planted slowdown, which
    needs a branch and an OK. The one for F46 is done, and showed no difference.
-4. **Claims for Ethan to read.** C4 is the next one, then C1a, C1c, C1d and C5. Bring one at a time, in
+4. **Claims for Ethan to read.** After C4 come C1a, C1c, C1d and C5. Bring one at a time, in
    plain words beside the Lean, with what it does not promise. The reports are
    `R/attack-lean-4` and `R/attack-lean-5`. C0 needs an attack in its present form first. When a group
    of proofs is complete, write the dossier that the proof-dossier skill describes, for Ethan's

@@ -154,14 +154,17 @@ theorem inStep_guard {s : State} {id : Id} {kind : Kind} {owed : List Job} {o : 
       exact ⟨mid.of (List.append_nil _), rfl⟩
   | _ => simp [isSound] at sound
 
-/-- A piece of the library's cleanup is over, and the block tidies up. -/
-theorem cleaned_piece {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
+/-- A piece of the library's cleanup is over, and the block tidies up. If the
+library had caught every error that the block keeps, it has caught the new one too. -/
+theorem cleaned_piece_listed {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
     {errors : List (Nat × Err)} {k : Stack} (h : InStep s) (mode : s.mode = .out o)
     (stack : s.stack = .cleaning id kind owed out errors :: k) :
     ∃ s' errors', Cleaned s' (.cleaning id kind owed out errors') ∧
       { s with stack := k }.pass o (.cleaning id kind owed out errors) =
         s'.tidy id kind owed out errors' ∧
-      ∃ caught, s'.trace = s.trace ++ caught ∧ ∀ e ∈ caught, ∃ no, e = .noticed no := by
+      (∃ caught, s'.trace = s.trace ++ caught ∧ ∀ e ∈ caught, ∃ no, e = .noticed no) ∧
+      ((∀ v, out = .value v → ∀ e ∈ errors, e.1 ∈ s.noticed) →
+        ∀ v, out = .value v → ∀ e ∈ errors', e.1 ∈ s'.noticed) := by
   have noticed (no : Nat) : ∃ caught, (s.notice no).trace = s.trace ++ caught ∧
       ∀ e ∈ caught, ∃ no, e = Event.noticed no := by
     unfold notice
@@ -179,7 +182,7 @@ theorem cleaned_piece {s : State} {id : Id} {kind : Kind} {owed : List Job} {out
       have lag : (read s.trace).reachEnd = read s.trace :=
         reachEnd_of_open (by simp [layers]) (.inl (by rw [at_.1]; rfl))
       refine ⟨{ s with stack := k }, errors, ⟨lag.symm ▸ at_, canceled, sound, tracks⟩, ?_,
-        [], by simp⟩
+        ⟨[], by simp⟩, fun h => h⟩
       cases out <;> rfl
     · simp [stack] at stack'
   | leave x =>
@@ -217,13 +220,32 @@ theorem cleaned_piece {s : State} {id : Id} {kind : Kind} {owed : List Job} {out
         | _ => exact tracks.mono (List.sublist_cons_self _ _)
     cases out with
     | value v =>
-      exact ⟨_, _, cleaned (errors ++ [(no, e)]) (by simp [failedOf]), by rw [← moved]; rfl,
-        noticed no⟩
+      refine ⟨_, _, cleaned (errors ++ [(no, e)]) (by simp [failedOf]), by rw [← moved]; rfl,
+        noticed no, fun listed _ _ e' m => ?_⟩
+      have grows : s.noticed ⊆ (s.notice no).noticed ∧ no ∈ (s.notice no).noticed := by
+        unfold notice
+        split <;> simp_all [emit]
+      rcases List.mem_append.mp m with m | m
+      · exact grows.1 (listed v rfl e' m)
+      · obtain rfl := List.mem_singleton.mp m
+        exact grows.2
     | _ =>
       obtain ⟨a, b, c, d⟩ := moved ▸ cleaned errors rfl
       exact ⟨State.note { s with stack := k } [(no, e)], errors, ⟨a, b, c, d⟩, rfl,
         by have := noticed no; rwa [show (s.notice no).trace =
-          (State.notice { s with stack := k } no).trace by rw [moved]] at this⟩
+          (State.notice { s with stack := k } no).trace by rw [moved]] at this,
+        by simp⟩
+
+/-- The same without the part about the errors that the block keeps. -/
+theorem cleaned_piece {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
+    {errors : List (Nat × Err)} {k : Stack} (h : InStep s) (mode : s.mode = .out o)
+    (stack : s.stack = .cleaning id kind owed out errors :: k) :
+    ∃ s' errors', Cleaned s' (.cleaning id kind owed out errors') ∧
+      { s with stack := k }.pass o (.cleaning id kind owed out errors) =
+        s'.tidy id kind owed out errors' ∧
+      ∃ caught, s'.trace = s.trace ++ caught ∧ ∀ e ∈ caught, ∃ no, e = .noticed no := by
+  obtain ⟨s', errors', cleaned, same, caught, _⟩ := cleaned_piece_listed h mode stack
+  exact ⟨s', errors', cleaned, same, caught⟩
 
 theorem inStep_cleaning {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
     {errors : List (Nat × Err)} {k : Stack} (h : InStep s) (mode : s.mode = .out o)
@@ -361,6 +383,16 @@ theorem inStep_unseen {s : State} {o : Out} {f : Frame} {k : Stack} (h : InStep 
       have down' : goesDown x k = true := by simp_all [isSound]
       exact ⟨⟨way, layers⟩, down', canceled, sound', tracks⟩
 
+/-- A clause is over, and its outcome goes on. -/
+theorem passes_answered {s : State} {id : Id} {o : Out} {k : Stack} (h : InStep s)
+    (mode : s.mode = .out o) (stack : s.stack = .clause id :: k) :
+    Passes (State.emit { s with stack := k } [.answered id (why o)]) o := by
+  have reaches := reaches_of_good h mode stack rfl
+  refine passes_of_reaches reaches (by rw [read_emit]; rfl) rfl ?_ ?_ rfl
+  · exact fun x same => by simpa [goesDown] using reaches.down x same
+  · have := reaches.sound
+    simp_all [isSound]
+
 /-- Every frame keeps the invariant. -/
 theorem inStep_pass {s : State} {o : Out} {f : Frame} {k : Stack} (h : InStep s)
     (mode : s.mode = .out o) (stack : s.stack = f :: k) :
@@ -407,12 +439,7 @@ theorem inStep_pass {s : State} {o : Out} {f : Frame} {k : Stack} (h : InStep s)
       | _ => exact ends (by rintro x same; obtain rfl := Out.leave.inj same; simp [Exit.target])
     | _ => exact ends (by simp)
   | clause id =>
-    have reaches := reaches_of_good h mode stack rfl
-    have passes : Passes (State.emit { s with stack := k } [.answered id (why o)]) o := by
-      refine passes_of_reaches reaches (by rw [read_emit]; rfl) rfl ?_ ?_ rfl
-      · exact fun x same => by simpa [goesDown] using reaches.down x same
-      · have := reaches.sound
-        simp_all [isSound]
+    have passes := passes_answered h mode stack
     cases o with
     | leave x => exact inStep_of_passes passes
     | _ => exact inStep_look passes

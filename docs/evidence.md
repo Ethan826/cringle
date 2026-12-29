@@ -44,7 +44,7 @@ Required layers come first. "None" marks a gap.
 | C1d. A canceled loop ends if every step ends, each round meets a checkpoint, and all cleanup and every clause is finite. The program has no plain `finally` outside cleanup and clauses ([F48](findings.md)). Its proof comes after the others ([decision 85](decisions.md)). | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds | **None** |
 | C2a. A cancellation cannot come between an open and its release. | 1, 2, 3, 4 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | [Proved](../research/laws/tracked/OwnsAtOnce.lean) for the model on 2026-12-28 |
 | C2b. Each recorded resource, and each recorded cleanup from `addFinalizer`, belongs to the nearest scope that the code can see. Its release has started once or is still owed, and releases start newest first. When the scope has ended, it owes nothing. That the code of the release then runs from its first line to its last, unless an error or an exit ends it, is part of C1a. | 1, 2, 3, 5 | The same as C2a | The same as C2a | [Proved](../research/laws/tracked/Balance.lean) for the model on 2026-12-28 |
-| C3. Once the runner sees a cancellation, only cleanup runs, unless JavaScript replaces the close ([decision 50](decisions.md)). | 1, 2, 3, 4 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive. The invariants leave out the exceptions. | **None** |
+| C3. Once the runner sees a cancellation, only cleanup runs, unless JavaScript replaces the close ([decision 50](decisions.md)). | 1, 2, 3, 4 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive. The invariants leave out the exceptions. | [Proved](../research/laws/tracked/LooksInTime.lean) for the model on 2026-12-29 |
 | C4. No error disappears, except in a plain `finally` (rule 2 of the design) or in a `catch`. The exit lists each cleanup error once, in the order in which the library caught them. If a block succeeded and its cleanup failed, `CleanupError` is thrown, unless the runner sees a cancellation first. `CleanupError` has the block's value and those errors, which the exit does not list again. A stop in cleanup is an error. | 1, 2, 3, 4, 5 | P8 | Yes, within bounds. In one case that the search leaves out, the prototype lists an error too early ([F44](findings.md)). | **None** |
 | C5. An abort is told apart from another rejection, and every exit has a cause in the run. A program that returned is `Done` with its value, also if it was canceled just before. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Errors that throw when they are read have tests only. | **None** |
 | C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3, 4 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes, over [listed types](../sketch/tracked/search/README.md#types) | Part. Proved for requests in an older model. Nothing on recovery. |
@@ -65,7 +65,8 @@ keeping an error when an abort arrives (C4). They have had four reviews and have
 recorded fallback.
 
 A [draft](../research/laws/tracked/README.md) of the statements for C0 to C5 exists in Lean. Of
-these claims, C1b, C2a and C2b are proved. Nobody has searched for a published source for C0.
+these claims, C1b, C2a, C2b and C3 are proved. Nobody has searched for a published source for
+C0.
 
 ## What the design borrows
 
@@ -82,8 +83,9 @@ something about Cringle's own code.
 | C3. Once the runner sees a cancellation, only cleanup runs. | CAF, Effection and Effect. They stop a generator at a `yield`. | The runner first waits for the step that has started. | During a run, no generator of the program moves unless the runner resumes the outermost one. The step may succeed after the cancellation, so the runner checks the signal again before it resumes the body. |
 | C4, in part. A failed close does not hide the first error. | Java's suppressed exceptions, JavaScript's `SuppressedError`, and Effect | The exit has the first outcome and a list of the cleanup errors in order. It does not nest them. | The scope catches the error of each release, records it, and runs the next release. C4 does not cover an error thrown in a plain `finally`, where JavaScript itself drops the first error. |
 
-The last column is an argument from reading the code. The searches test C1a, C2a, C3 and
-C4 within the bounds of the searches, and nobody has proved the four claims.
+The last column is an argument from reading the code. The searches test C1a, C2a, C3 and C4
+within the bounds of the searches, and the table at the top says which have a proof for the Lean
+model. Of these four, no proof yet: C1a and C4.
 
 Ethan split C2 on 2026-12-28 ([decision 43](decisions.md)). Effect already registers a
 release as part of the open, so C2a falls under rule 4. C2b stays under rule 5 until
@@ -149,5 +151,6 @@ library.
 5. Write the note about Koka's handlers for C6 and C7. Search for a source for C2b and for
    the part of C4 under rule 5. Write a fallback for each claim that stays under rule 5.
 
-Until then the design may say that C1 to C4 were searched within bounds. It may
-not say that they are proved.
+Until then the design may say that C1 to C4 were searched within bounds, and that a claim is
+proved for the Lean model if the table says so. It may not say that the library is proved
+correct.
