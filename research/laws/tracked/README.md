@@ -1,6 +1,6 @@
 # Draft statements about closing, cleanup and cancellation
 
-**Only C2a is proved here. Ethan has approved C2a, C2b and C3.** Another theorem
+**C2a and C2b are proved here. Ethan has also approved C1b and C3 for a proof.** Another theorem
 shows that an older wording of C3 is false. The claims are
 candidates for the claims C1a to C5 in the [evidence page](../../../docs/evidence.md), about the
 current [design](../../../docs/design.md). The proofs in the folder above are about an older model.
@@ -18,6 +18,8 @@ current [design](../../../docs/design.md). The proofs in the folder above are ab
 | [Claims.lean](Claims.lean) | C1a, C1b, C1c, C2a and C2b |
 | [ClaimsOfExits.lean](ClaimsOfExits.lean) | C3, C4 and C5 |
 | [OwnsAtOnce.lean](OwnsAtOnce.lean) | The proof of C2a |
+| [ReaderMatches.lean](ReaderMatches.lean) | The proof that the reader and the machine agree at each moment, with four more files that start with `Reader` |
+| [Ledger.lean](Ledger.lean), [Balance.lean](Balance.lean) | The proof of C2b |
 | [Meets.lean](Meets.lean) | Runs that the claims must accept |
 | [MeetsMore.lean](MeetsMore.lean) | The same, after the first attack |
 | [MeetsErrors.lean](MeetsErrors.lean) | The same, after the second attack |

@@ -1,5 +1,10 @@
 import MeetsErrors
 import RejectsErrors
 import OwnsAtOnce
+import ReaderSeen
+import Balance
 #print axioms Cringle.Tracked.Rejects.c3_as_worded_is_false
 #print axioms Cringle.Tracked.ownsAtOnce_always
+#print axioms Cringle.Tracked.reader_matches
+#print axioms Cringle.Tracked.seen_is_doomed
+#print axioms Cringle.Tracked.balanced_always

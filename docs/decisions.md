@@ -337,3 +337,5 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     error passes through `scoped` or `ensuring` after a cancellation, no `catch` outside gets it, and
     the run ends with it as a `Defect`, as rules 8 and 9 say. The coordinator may commit the simpler
     claims, the wording of rule 8 and the records locally. "Yes"
+89. 2026-12-28. Ethan has read C1b and approved it for a proof, for an estimated 200,000 to 300,000
+    tokens. The coordinator may commit the proof of C2b and the pages locally. "Yes."

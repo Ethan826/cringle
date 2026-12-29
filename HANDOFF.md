@@ -25,8 +25,9 @@ statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
   support the design. [Evidence](docs/evidence.md) says why, claim by claim.
-- C2a is the first claim with a proof for the current design, in
-  [OwnsAtOnce.lean](research/laws/tracked/OwnsAtOnce.lean). C1 to C5 are the core.
+- C2a and C2b have a proof for the current design, in
+  [OwnsAtOnce.lean](research/laws/tracked/OwnsAtOnce.lean) and
+  [Balance.lean](research/laws/tracked/Balance.lean). C1 to C5 are the core.
 
 ## Resume here
 
@@ -50,9 +51,10 @@ Do these in order.
 3. **Done: the push** of `71a6e8a`. What the reviews left is in `R/push-2026-12-28` and in the
    [backlog](docs/backlog.md).
 4. **The Lean statements.** The claims are in [research/laws/tracked](research/laws/tracked/README.md),
-   in a simpler form since [decision 85](docs/decisions.md). C2a is proved. Ethan approved C2b for a
-   proof ([decision 87](docs/decisions.md)). An agent proves it in `S/prove-c2b`. C3 is approved too
-   ([decision 88](docs/decisions.md)). C1a, C1b, C1c, C1d, C4 and C5 have passed their attacks, in
+   in a simpler form since [decision 85](docs/decisions.md). C2a and C2b are proved. The report of
+   the second proof is `R/prove-c2b/report.md`, and it lists what a proof of C1b still needs.
+   C1b and C3 are approved too
+   (decisions [88 and 89](docs/decisions.md)), and an agent proves C1b in `S/prove-c1b`. C1a, C1c, C1d, C4 and C5 have passed their attacks, in
    `R/attack-lean-4` and `R/attack-lean-5`, and Ethan has not read them. Bring Ethan each claim by itself once it has passed
    ([decision 86](docs/decisions.md)). C1b is a good next proof, since C3 can use most of it.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and

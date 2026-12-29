@@ -43,7 +43,7 @@ Required layers come first. "None" marks a gap.
 | C1c. A trace makes sense. A step ends once, after it began. A cleanup says rightly whether it follows a return, an error or an exit. No number is used twice. A plain `finally` ends early if and only if an error or an exit left it. An error is caught while it is on its way. A recovery's program closes only for a stop that chose it. | 2, 3, 5 | not required | **None** for the prototype. The search of the Lean model checks it. | **None** |
 | C1d. A canceled loop ends if every step ends, each round meets a checkpoint, and all cleanup and every clause is finite. The program has no plain `finally` outside cleanup and clauses ([F48](findings.md)). Proved later than the others ([decision 85](decisions.md)). | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds | **None** |
 | C2a. A cancellation cannot come between an open and its release. | 1, 2, 3, 4 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | [Proved](../research/laws/tracked/OwnsAtOnce.lean) for the model on 2026-12-28 |
-| C2b. Each recorded resource, and each recorded cleanup from `addFinalizer`, belongs to the nearest scope that the code can see. Its release has started once or is still owed, and releases start newest first. When the scope has ended, it owes nothing. C1a says that the attempt starts with its first line and, without an error or an exit, reaches its last. | 1, 2, 3, 5 | The same as C2a | The same as C2a | **None** |
+| C2b. Each recorded resource, and each recorded cleanup from `addFinalizer`, belongs to the nearest scope that the code can see. Its release has started once or is still owed, and releases start newest first. When the scope has ended, it owes nothing. C1a says that the attempt starts with its first line and, without an error or an exit, reaches its last. | 1, 2, 3, 5 | The same as C2a | The same as C2a | [Proved](../research/laws/tracked/Balance.lean) for the model on 2026-12-28 |
 | C3. Once the runner sees a cancellation, only cleanup runs, unless JavaScript replaces the close ([decision 50](decisions.md)). | 1, 2, 3, 4 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive. The invariants leave out the exceptions. | **None** |
 | C4. No error disappears, except in a plain `finally` (rule 2 of the design) or in a `catch`. The exit lists each cleanup error once, in the order in which the library caught them. If a block succeeded and its cleanup failed, `CleanupError` is thrown, unless the runner sees a cancellation first. It has the block's value and those errors, which the exit does not list again. A stop in cleanup is an error. | 1, 2, 3, 4, 5 | P8 | Yes, within bounds | **None** |
 | C5. An abort is told apart from another rejection, and every exit has a cause in the run. A program that returned is `Done` with its value, also if it was canceled just before. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Errors that throw when they are read have tests only. | **None** |
@@ -65,7 +65,7 @@ keeping an error when an abort arrives (C4). They have had four reviews and have
 recorded fallback.
 
 A [draft](../research/laws/tracked/README.md) of the statements for C0 to C5 exists in Lean.
-Of these claims, only C2a is proved. Nobody has searched for a published source for C0.
+Of these claims, C2a and C2b are proved. Nobody has searched for a published source for C0.
 
 ## What the design borrows
 

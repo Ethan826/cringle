@@ -106,9 +106,10 @@ replaces a lower one:
    now finds that mistake too.
 3. **Proofs** in Lean cover programs of any size, on a model of the library.
 
-The claims about cleanup and cancellation have tests and searches. The first one has a
-[proof](research/laws/tracked/OwnsAtOnce.lean): an opened resource has an owner at once, so a
-cancellation cannot come between. The
+The claims about cleanup and cancellation have tests and searches. Two of them have a proof. An
+opened resource has an owner at once, so a cancellation cannot come between
+([proof](research/laws/tracked/OwnsAtOnce.lean)). Its owner starts the release once and never
+twice, and the newest resource goes first ([proof](research/laws/tracked/Balance.lean)). The
 [evidence page](docs/evidence.md) lists each claim with its gaps, and the
 [findings](docs/findings.md) list the defects that we found, including the open ones.
 
