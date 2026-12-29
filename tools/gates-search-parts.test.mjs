@@ -10,10 +10,11 @@ import { checkOutputs, parts, programCounts } from "./search-parts.mjs";
 
 const quarter = programCounts.closing / 4;
 const programsOf = ({ args: [name, limit, , share] }) =>
-  share ? quarter : name === "random" ? Number(limit) : programCounts[name];
+  share ? quarter : (programCounts[name] ?? Number(limit));
 const outputOf = (part, programs = programsOf(part), failures = 0) => {
   const [name, limit, , share] = part.args;
-  const bounds = name === "random" ? ", seed 20261227" : ` up to size ${limit}`;
+  const isRandom = programCounts[name] === undefined;
+  const bounds = isRandom ? ", seed 20261227" : ` up to size ${limit}`;
   return [
     `${name}: ${programs} programs${bounds}${share ? `, part ${share}` : ""}`
       + `, ${programs * 2} runs`,

@@ -7,17 +7,16 @@ fixes it or Ethan decides against a fix.
 
 The coordinator ran each program again, on Node and Bun. All three defects are older than the fixes
 of F51 and F52. They need a stop whose tag throws or changes when it is read, and no program of the
-search has one yet. Tests in [tags.mjs](../sketch/tracked/tags.mjs) cover all three.
+search had one. It has two such stops now. Tests in [tags.mjs](../sketch/tracked/tags.mjs) cover all three.
 
 ### F55. A `catch` can see the error of a tag that changes. Fixed.
 
 A tag reads "Other" the first time and throws the second time. `catchTag` reads it twice: once to
 select the stop and once to pass it on. The second error goes into the program, where a `catch` takes
-it, and the run ends as `Done`. Rule 9 of the [design](design.md) says that such an error ends the
-run, and that no `catch` in the program sees it.
+it, and the run ends as `Done`. Rule 9 of the [design](design.md) says that such an error is thrown after cleanup. By then the program has closed, so no `catch` in it can see the error.
 
 The second read now happens outside the program, so its error is thrown after cleanup, like that of
-the first read. If the second read matches the tag, the run ends with an error that says so. The first
+the first read. If the second read matches the tag, the run ends with an error that says so. No rule covers that case yet. The first
 fix read the tag only once. An older test refused it, since the program could then end with a failure
 that the type had removed.
 

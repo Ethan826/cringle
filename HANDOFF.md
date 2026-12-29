@@ -71,9 +71,9 @@ Do these in order.
    The attack estimates 450,000 to 700,000 tokens for a proof of C0, in two sessions.
 3. **The next push to `main`** has the proofs of C1a to C1e, C3, C4 and C5, the fixes of F50 to
    F52 and `check.yml`. A fresh agent has read F50 (`R/read-f50/report.md`). The second
-   reader of F51 and F52 found F53 to F55 (`R/read-f51/report.md`). They are fixed, each with a test, and
-   the searches have not run on the fix. The search still has no program whose tag throws or changes, so
-   add one, and point it at `92d4117` to see that it finds them. Then the push needs a second reader for the new
+   reader of F51 and F52 found F53 to F55 (`R/read-f51/report.md`). They are fixed (`7d1b313`, green on GitHub), each with
+   a test, and the search has such tags now. Point the new sets, `tags 6` and `randomtags 90000`, at the code
+   of `92d4117` on GitHub, to see whether they find the defects by themselves. Then the push needs a second reader for the new
    fixes, a prose review of the pages that changed since `f7030f1`, and an OK. Nobody
    has reviewed the comments of the new Lean files.
 4. **The dossier.** When C0 is settled, write the one that the proof-dossier skill describes, for

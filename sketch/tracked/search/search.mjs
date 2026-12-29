@@ -24,6 +24,8 @@ const programsFor = {
   deep: () => programsUpTo(grammars.deep, limit),
   closing: () => programsUpTo(grammars.closing, limit),
   random: () => randomPrograms(grammars.wide, limit, seed),
+  tags: () => programsUpTo(grammars.tags, limit),
+  randomtags: () => randomPrograms(grammars.tags, limit, seed),
 };
 const show = node => {
   if (typeof node !== "object") return String(node);
@@ -65,7 +67,9 @@ for (const body of mine) {
       if (abortAt > 0 || mode === "sync" || mode === "promise")
         await compare(program, abortAt, mode);
 }
-const bounds = name === "random" ? `, seed ${seed}` : ` up to size ${limit}`;
+const bounds = name.startsWith("random")
+  ? `, seed ${seed}`
+  : ` up to size ${limit}`;
 const share = parts > 1 ? `, part ${part}` : "";
 console.log(`${name}: ${programs} programs${bounds}${share}, ${runs} runs`);
 console.log("reached:", JSON.stringify(seen));

@@ -38,7 +38,7 @@ bun run search        # part of bun run check
 bun run search:full   # part of bun run verify, a minute or two
 ```
 
-GitHub Actions also runs `search:full` on each push, in eight parts. A last job checks that the
+GitHub Actions also runs `search:full` on each push, in ten parts. A last job checks that the
 parts together ran as many programs as the table below says. The parts are listed in
 [tools/search-parts.mjs](../../../tools/search-parts.mjs).
 
@@ -53,6 +53,8 @@ Every program also has an outer scope and an outer handler.
 | deep: fewer kinds of node, up to size 6 | 33,390 | 268,308 |
 | closing: programs inside a plain `finally`, up to size 6 | 788,200 | 4,299,728 |
 | closing on Node, up to size 5 | 63,208 | 332,408 |
+| tags: stops whose tag throws or changes, up to size 6 | 100,464 | 331,868 |
+| random tags: the same kinds, sizes 6 to 15, a fixed seed | 90,000 | 343,212 |
 | random: every kind of node in wide, sizes 6 to 15, a fixed seed | 90,000 | 821,720 |
 | random on Node | 20,000 | 183,336 |
 
@@ -67,7 +69,15 @@ the run. The deep search uses return, a working step, a stop, a request, a worki
 `scoped`, a handler that stops, `seq`, `catchTag` and `ensuring`. The closing search has a plain
 `finally` that runs a whole program, a release without an open, a throw of the abort reason, a
 handler that answers without a step, one that throws without a step, and one whose clause throws
-in its own `finally`. It leaves out `acquireRelease` and code that cancels its own run.
+in its own `finally`. It leaves out `acquireRelease` and code that cancels its own run. The tags
+search has a stop whose tag throws when it is read, and one whose tag throws at the second read.
+Both throw the same error, so a program can throw it twice. Its other kinds are return, a
+working step, a plain `throw`, a stop, `scoped`, `seq`, `ensuring`, and a plain `finally` that
+runs a program. A `catch` or a `catchTag` that goes on with nothing counts as one there.
+
+[oracle.test.mjs](oracle.test.mjs) runs the shapes of F53, F54 and F55 one by one, since some have a size
+of more than 6. On the code before those fixes, five of its six tests fail. The sixth is no example of
+F55, which needs a tag that changes.
 
 ## The monad laws
 
@@ -80,17 +90,19 @@ fails. `laws.mjs twice` plants a `flatMap` that runs its callback twice, and the
 
 `laws.mjs` leaves out larger programs, handlers as wrappers and `map`.
 
-A new kind of program goes into every set, or this page says why not. The search missed F46 and
-F47 for the same reason, in two sets: neither had a handler that only answers. The deep set has
-few kinds, so that it reaches larger programs, and leaves out a handler that answers or throws
-without a step.
+A new kind of program goes into every set, or this page says why not. The two bad tags are only
+in the tags search, since each further kind makes the other sets much larger. The search missed
+F46 and F47 for the same reason, in two sets: neither had a handler that only answers. The deep
+set has few kinds, so that it reaches larger programs, and leaves out a handler that answers or
+throws without a step.
 
 ## What it leaves out
 
 - An abort before the run.
 - A jump out of a plain `finally` ([F37](../../../docs/findings.md)).
-- Errors that throw when they are read.
-- An error value that is thrown twice, except the abort reason ([F44, F49](../../../docs/findings.md)).
+- Errors that throw when they are read, except by their tag.
+- An error value that is thrown twice, except the abort reason and the error of a tag ([F44,
+  F49](../../../docs/findings.md)).
 - An endless loop. [ending.mjs](../ending.mjs) has those.
 - The values that steps return and handlers answer.
 - More than one operation or tag, `None`, `handleWith` and loops.

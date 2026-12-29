@@ -47,6 +47,7 @@ const runWith = (program, cancels) => {
 for (const cancels of [false, true]) {
   const when = cancels ? "with a cancellation" : "without a cancellation";
 
+  // Rule 9: the error of reading a tag is thrown after cleanup, and ends the run.
   test(`the error of a tag is the defect, ${when}`, async () => {
     const program = step => recovers(ensuring(step)(unreadable(outer)));
     assert.deepEqual(await runWith(program, cancels), defect(outer));
@@ -64,6 +65,7 @@ for (const cancels of [false, true]) {
     assert.deepEqual(await runWith(program, cancels), expected);
   });
 
+  // Rules 5 and 9: the first error is the defect, and the exit lists the second.
   test(`F53: two tags throw, and no error is lost, ${when}`, async () => {
     const program = step =>
       recovers(
@@ -84,6 +86,7 @@ for (const cancels of [false, true]) {
   });
 }
 
+// Rule 5: errors are listed in the order in which the library catches them.
 test("F54: the error of a tag gets a new place if it was caught before", () => {
   const catches = body =>
     gen(function* () {
@@ -109,6 +112,9 @@ for (const [second, read, message] of [
   ["throws", throwing(outer), /^outer$/],
   ["matches", () => "Selected", /tag of a stop changed/],
 ])
+  // Rule 9: the error is thrown after cleanup, so no catch in the program sees
+  // it. No rule covers a tag that matches at the second read. An older test in
+  // closing.mjs has the same exit for it.
   test(`F55: no catch sees that a tag ${second} when it is read again`, () => {
     const changes = answering(() => "Other", read);
     const caught = [];

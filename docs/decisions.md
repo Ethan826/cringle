@@ -400,3 +400,7 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      suggestion to run a new check over real past examples. "Yes."
 105. 2026-12-29. The coordinator may commit the fixes of F53 to F55 locally, with the change of `AGENTS.md`
      and the pages. It then pushes that commit to a throwaway `check/...` branch. "Approved."
+106. 2026-12-29. (1) The coordinator may commit the larger search locally and push it to a throwaway
+     `check/...` branch. (2) It may push a second one, `check/tags-old`, with the new search on the code
+     from before the fixes of F53 to F55. That needs one commit that never goes to `main`. (3) `AGENTS.md`
+     says that the expected result of a test comes from a rule in the design. "Yes"

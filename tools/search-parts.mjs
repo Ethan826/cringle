@@ -26,12 +26,19 @@ export const parts = [
   part("closing-1", "bun", "closing", "6", shown, "1/4"),
   part("closing-2", "bun", "closing", "6", shown, "2/4"),
   part("closing-3", "bun", "closing", "6", shown, "3/4"),
+  part("tags", "bun", "tags", "6", shown),
+  part("random-tags", "bun", "randomtags", "90000", shown),
   part("random-bun", "bun", "random", "90000", shown),
   part("random-node", "node", "random", "20000", shown),
 ];
 
 /** The programs of each exhaustive search. A change of a grammar moves them. */
-export const programCounts = { wide: 395_510, deep: 33_390, closing: 788_200 };
+export const programCounts = {
+  wide: 395_510,
+  deep: 33_390,
+  closing: 788_200,
+  tags: 100_464,
+};
 
 /** The search, limit and share that a report names, and its programs. */
 const reportLine = new RegExp(

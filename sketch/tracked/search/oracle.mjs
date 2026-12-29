@@ -161,6 +161,9 @@ export const expected = (program, abortAt, isRejecting = false) => {
       return ok;
     },
     stop: (_, env) => stop(env),
+    // Only a recovery reads the tag. Without one, this is a stop like any other.
+    unread: (_, env) => ({ ...stop(env), isUnread: true }),
+    changes: (_, env) => ({ ...stop(env), isUnread: true }),
     ask: (_, env) => ask(env),
     acquire: ({ id, how }, env) => {
       const own = () => {
@@ -188,6 +191,8 @@ export const expected = (program, abortAt, isRejecting = false) => {
       const frames = [frame, ...env.frames];
       const outcome = inBlock(body, { ...env, frames });
       if (outcome.kind !== "stop" || outcome.target !== frame) return outcome;
+      // The program has closed. Now the error of the tag is thrown (rule 9).
+      if (outcome.isUnread) return finish(thrown("tag"), [], env);
       if (env.closing) {
         list("ended early");
         return cut;

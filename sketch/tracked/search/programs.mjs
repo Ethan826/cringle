@@ -32,13 +32,18 @@ const join = {
 // A plain finally that runs a whole program.
 const failing = { type: "last", body: leaf("io"), last: leaf("raise") };
 const last = (body, after) => ({ type: "last", body, last: after });
+// A recovery and a catch that go on with nothing count as one, so that small
+// programs can have several.
+const recovered = body => join.recover(body, leaf("ret"));
+const caught = body => join.catch(body, leaf("ret"));
 const finalizer = how => ({ type: "finalizer", how });
 const { failsLast, ...plainClauses } = clauses;
 
 /**
- * Wide has every kind of node but three. Deep has few, so it reaches larger
+ * Wide has every kind of node but five. Deep has few, so it reaches larger
  * programs. Closing has those three: a program inside a plain finally, a
- * release without an open, and a throw of the abort reason.
+ * release without an open, and a throw of the abort reason. Tags has the other
+ * two: a stop whose tag throws, and one whose tag throws at the second read.
  */
 export const grammars = {
   wide: {
@@ -72,6 +77,11 @@ export const grammars = {
       ...[failsLast, clauses.answers, clauses.raises].map(wrap.handle),
     ],
     binary: [last, ...Object.values(join)],
+  },
+  tags: {
+    leaves: ["ret", "io", "raise", "stop", "unread", "changes"].map(leaf),
+    unary: [wrap.scoped, recovered, caught],
+    binary: [last, join.seq, join.ensuring],
   },
 };
 

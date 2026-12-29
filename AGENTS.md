@@ -26,6 +26,9 @@ study has its own install and runs by hand. Its README has the commands.
 When a commit changes a rule or a finding, search every page for its number, such
 as "rule 1" or F39, and read each match before you run `verify`.
 
+Take the expected result of a test for a defect from a rule in the design, and give the rule's number in
+the test, before you choose a fix. If no rule covers the case, ask Ethan.
+
 When you fix a defect, run the new test and read why it fails. Apply the fix in
 a later command.
 

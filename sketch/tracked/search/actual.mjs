@@ -19,6 +19,21 @@ const makeAsk = operation();
 const ask = makeAsk("ask");
 const stop = fail({ _tag: "Stop" });
 
+// Every tag that cannot be read throws this one error, so one program can throw
+// it twice.
+const tagError = Error("tag");
+/** A stop whose tag can be read this many times before it throws. */
+const stopWithTag = reads => {
+  let left = reads;
+  return fail({
+    get _tag() {
+      left -= 1;
+      if (left < 0) throw tagError;
+      return "Other";
+    },
+  });
+};
+
 const reason = "abort";
 const nameOf = error => {
   if (error === reason) return reason;
@@ -47,7 +62,10 @@ const abortErrorFor = reason =>
  */
 export const modes = ["sync", "promise", "late", "rejecting"];
 
-const unseen = new Set(["start", "end", "enter", "leave", "stop", "raise"]);
+const unseen = new Set([
+  ...["start", "end", "enter", "leave"],
+  ...["stop", "unread", "raise"],
+]);
 /** The events that the oracle also predicts, as text. */
 export const logOf = events =>
   events
@@ -136,6 +154,18 @@ export const actual = async (program, abortAt, mode) => {
       gen(function* () {
         events.push({ kind: "stop", id, ...place });
         return yield* stop;
+      }),
+    // Not a "stop" for the invariants, since a catch around the recovery may
+    // take the error of the tag.
+    unread: ({ id }, place) =>
+      gen(function* () {
+        events.push({ kind: "unread", id, ...place });
+        return yield* stopWithTag(0);
+      }),
+    changes: ({ id }, place) =>
+      gen(function* () {
+        events.push({ kind: "unread", id, ...place });
+        return yield* stopWithTag(1);
       }),
     ask: (_, place) => ask(place),
     acquire: ({ id, how }, place) => {

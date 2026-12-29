@@ -27,6 +27,8 @@ jobs:
           - closing-1
           - closing-2
           - closing-3
+          - tags
+          - random-tags
           - random-bun
           - random-node
     runs-on: ubuntu-24.04
