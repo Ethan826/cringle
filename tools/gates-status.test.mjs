@@ -22,6 +22,7 @@ const proved = readdirSync(join(root, tracked))
   ])
   .map(([, claim]) => claim)
   .sort();
+const listed = `${proved.slice(0, -1).join(", ")} and ${proved.at(-1)}`;
 
 test("status: the pages name the claims that Lean proves", () => {
   assert.ok(proved.length > 0);
@@ -29,7 +30,7 @@ test("status: the pages name the claims that Lean proves", () => {
     /\| (C\d[a-z]?)\. [^|]*\|[^|]*\|[^|]*\|[^|]*\| \[Proved\]/g,
   );
   assert.deepEqual([...rows].map(([, claim]) => claim).sort(), proved);
-  states(join(tracked, "README.md"), `**${proved.join(" and ")} are proved`);
+  states(join(tracked, "README.md"), `**${listed} are proved`);
   states("README.md", `${names[proved.length]} claims about the current`);
   states("README.md", `${names[proved.length]} of them have a proof`);
 });

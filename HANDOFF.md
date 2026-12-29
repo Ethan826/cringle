@@ -8,7 +8,7 @@ they are right.
 
 **Start with [Resume here](#resume-here).** `Option` and `Result` are done, and no tarlatan
 session is open. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
-approved. The Lean model of the design has ten claims, C0 to C5. Two of them are proved.
+approved. The Lean model of the design has ten claims, C0 to C5. Three of them are proved.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
   the design.
@@ -21,36 +21,28 @@ approved. The Lean model of the design has ten claims, C0 to C5. Two of them are
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
   support the design. [Evidence](docs/evidence.md) says why, claim by claim.
-- C2a and C2b have a proof for the current design, in
+- C1b, C2a and C2b have a proof for the current design, in
+  [ClosesQuietly.lean](research/laws/tracked/ClosesQuietly.lean),
   [OwnsAtOnce.lean](research/laws/tracked/OwnsAtOnce.lean) and
   [Balance.lean](research/laws/tracked/Balance.lean). C1 to C5 are the core.
 
 ## Resume here
 
-**State on 2026-12-28, at the fourth reset.** `main` is at `e3526a6`, 11 commits ahead of GitHub. The
-drafts in `docs/tasks` that Git does not know stay out. `R` stands for
-`~/Desktop/projects/cringle-runs`, and `S` for `/private/tmp/claude-501/s/311265365810/scratchpad`.
+**State on 2026-12-28, after the push of `f7030f1`.** The drafts in `docs/tasks` that Git does not
+know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 Do these in order.
 
-1. **The push is approved** ([decision 91](docs/decisions.md)). Both reviews are done, for about
-   400,000 tokens, and their fixes are in the commit of this page.
-   - The second reader's verdict is FAILURE STANDS, for two failures. Status sentences on the pages
-     were stale while the coordinator told Ethan that they were current. Four commits had no full
-     `verify`. Its report found F49, which is fixed, and F50, which is open.
-   - The prose review had one round, with 102 findings. No new auditor has read the rewrites.
-   - After the push, fix F50 with a checkpoint where a clause throws. The trial is in `R/f50`. The
-     model, the oracle, rule 8 and C3 change too, and Ethan reads the new C3 before its proof.
-   - The push runs the comparison and the larger search on GitHub for the first time. Look at them.
-2. **After the push, measure the checkpoint of F46.** Start `timings.yml` against `7a62e31`, which is
-   the commit before it. That has to happen before the alpha. Still open from
+1. **Read the GitHub runs of `f7030f1`.** The push ran the comparison with the Lean model and the
+   larger search there for the first time. `timings.yml` ran against `7a62e31`, which measures the
+   checkpoint of F46 and needs an answer before the alpha. Still open from
    [decision 68](docs/decisions.md): a run with a planted slowdown, which needs a branch and an OK.
-3. **The proof of C1b is done.** Commit it after the push (decision 91). The files are in
-   `R/prove-c1b/files`, for `research/laws/tracked`. The coordinator rebuilt them against the
-   claims here and planted three more mistakes, and the proof failed for each. The commit also
-   updates the pages, and the gate in `tools/gates-status.test.mjs` says where. The proof of C3
-   waits until Ethan has read its new form. The agent's report has its lemmas, in
-   `R/prove-c1b/report.md`.
+2. **Fix F50** ([decision 91](docs/decisions.md)). A clause that throws becomes a checkpoint. The
+   trial is in `R/f50`, and it passed the tests and the smaller searches. First put such a clause in
+   `ending.mjs` and in every set of the search, and see both fail. Then change the prototype, the
+   oracle, rule 8, the model and `isCheckpoint` in C3. The commit needs an OK.
+3. **C3 for Ethan to read,** in its new form after F50, and then its proof. The proof of C1b left
+   lemmas for it, and `R/prove-c1b/report.md` lists them.
 4. **Claims for Ethan to read.** C4 is the next one, then C1a, C1c, C1d and C5. Bring one at a time, in
    plain words beside the Lean, with what it does not promise. The reports are
    `R/attack-lean-4` and `R/attack-lean-5`. C0 needs an attack in its present form first. When a group

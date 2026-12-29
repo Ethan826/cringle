@@ -60,6 +60,62 @@ theorem top_body {now : Now} {id : Id} {kind : Kind} {below : List Layer}
   obtain ⟨rfl, rfl⟩ := plainly
   exact ⟨rest, layers, below⟩
 
+/-- A block catches the error that leaves its body, and nothing else. -/
+def catchOut (s : State) : Out → State
+  | .thrown no _ => s.notice no
+  | _ => s
+
+theorem stack_catchOut (s : State) (o : Out) : (s.catchOut o).stack = s.stack := by
+  cases o <;> first | rfl | exact stack_notice _ _
+
+/-- The cleanup of `scoped` or `ensuring` is about to start. An error that leaves the body is
+caught first. -/
+theorem opens_guard {s : State} {id : Id} {kind : Kind} {owed : List Job} {o : Out} {k : Stack}
+    (h : InStep s) (mode : s.mode = .out o) (stack : s.stack = .guard id kind owed :: k) :
+    Opens (catchOut { s with stack := k } o) id kind o := by
+  cases o with
+  | thrown no e =>
+    have mid : Mid s (.throws no e) [no] := by simpa [InStep, mode] using h
+    obtain ⟨way, error, mid, _⟩ := mid_notice mid (.inl rfl)
+    have stack' : (s.notice no).stack = .guard id kind owed :: k :=
+      (stack_notice s no).trans stack
+    have moved : State.notice { s with stack := k } no = { s.notice no with stack := k } := by
+      unfold notice; split <;> rfl
+    obtain ⟨⟨way_, layers⟩, canceled, _, tracks⟩ := mid
+    rw [stack'] at layers tracks
+    obtain ⟨rest, layers', _⟩ := top_body layers
+    have lag : (read (s.notice no).trace).reachEnd = read (s.notice no).trace := by
+      refine reachEnd_of_open ?_ (.inr ?_) <;> simp [layers']
+    show Opens (State.notice { s with stack := k } no) id kind _
+    rw [moved]
+    refine ⟨?_, lag.symm ▸ layers, canceled, tracks⟩
+    show (read (s.notice no).trace).reachEnd.way.out _ = _
+    rw [lag, way_]
+    rcases error with rfl | rfl <;> rfl
+  | _ => exact opens_of_reaches (reaches_of_good h mode stack rfl) rfl rfl
+
+/-- The cleanup of a scope has started. -/
+theorem cleaned_scope {s : State} {id : Id} {owed : List Job} {o : Out}
+    (opens : Opens s id .scope o)
+    (sound : isSound (.cleaning id .scope owed o [] :: s.stack) = true) :
+    Cleaned (s.emit [.clean id .scope (why o)]) (.cleaning id .scope owed o []) := by
+  have numbers : numbersIn (.cleaning id .scope owed o [] :: s.stack) =
+      o.numbers ++ numbersIn s.stack := by cases o <;> rfl
+  have layers : layersOf (.cleaning id .scope owed o [] :: s.stack) =
+      .cleaning id .scope o [] :: layersOf s.stack := by cases o <;> rfl
+  obtain ⟨⟨way, layers_⟩, canceled, _, tracks⟩ :=
+    opens.mid layers sound numbers [] rfl s.mode
+  refine ⟨?_, canceled, sound, tracks⟩
+  have lag : (read (s.emit [.clean id .scope (why o)]).trace).reachEnd =
+      read (s.emit [.clean id .scope (why o)]).trace := by
+    refine reachEnd_of_open ?_ (.inl ?_)
+    · intro x rest same
+      rw [layers] at layers_
+      have := congrArg (List.map Layer.plainly) same
+      simp [layers_, Layer.plainly] at this
+    · exact (congrArg Way.error way).trans rfl
+  exact lag.symm ▸ ⟨way, layers_⟩
+
 /-- The cleanup of `scoped` or `ensuring` starts. An error that leaves the body is caught first. -/
 theorem inStep_guard {s : State} {id : Id} {kind : Kind} {owed : List Job} {o : Out} {k : Stack}
     (h : InStep s) (mode : s.mode = .out o) (stack : s.stack = .guard id kind owed :: k) :
@@ -67,33 +123,8 @@ theorem inStep_guard {s : State} {id : Id} {kind : Kind} {owed : List Job} {o : 
   have reaches := reaches_of_good h mode stack rfl
   have down : CanGo o k := fun x same => by simpa [goesDown] using reaches.down x same
   have sound := reaches.sound
-  have opens : Opens (match (generalizing := false) o with
-      | .thrown no _ => State.notice { s with stack := k } no
-      | _ => { s with stack := k }) id kind o := by
-    cases o with
-    | thrown no e =>
-      have mid : Mid s (.throws no e) [no] := by simpa [InStep, mode] using h
-      obtain ⟨way, error, mid, _⟩ := mid_notice mid (.inl rfl)
-      have stack' : (s.notice no).stack = .guard id kind owed :: k :=
-        (stack_notice s no).trans stack
-      have moved : State.notice { s with stack := k } no = { s.notice no with stack := k } := by
-        unfold notice; split <;> rfl
-      obtain ⟨⟨way_, layers⟩, canceled, _, tracks⟩ := mid
-      rw [stack'] at layers tracks
-      obtain ⟨rest, layers', _⟩ := top_body layers
-      have lag : (read (s.notice no).trace).reachEnd = read (s.notice no).trace := by
-        refine reachEnd_of_open ?_ (.inr ?_) <;> simp [layers']
-      dsimp only
-      rw [moved]
-      refine ⟨?_, lag.symm ▸ layers, canceled, tracks⟩
-      show (read (s.notice no).trace).reachEnd.way.out _ = _
-      rw [lag, way_]
-      rcases error with rfl | rfl <;> rfl
-    | _ => exact opens_of_reaches reaches rfl rfl
-  have stack_ : (match (generalizing := false) o with
-      | .thrown no _ => State.notice { s with stack := k } no
-      | _ => { s with stack := k }).stack = k := by
-    cases o <;> first | rfl | exact stack_notice _ _
+  have opens := opens_guard h mode stack
+  have stack_ := stack_catchOut { s with stack := k } o
   suffices ∀ s' : State, Opens s' id kind o → s'.stack = k →
       InStep ((s'.emit [.clean id kind (why o)]).tidy id kind owed o []) by
     cases o <;> exact this _ opens stack_
@@ -112,18 +143,7 @@ theorem inStep_guard {s : State} {id : Id} {kind : Kind} {owed : List Job} {o : 
     have sound' : isSound (.cleaning id .scope owed o [] :: s'.stack) = true := by
       simp only [isSound, Bool.and_eq_true] at sound ⊢
       exact ⟨⟨⟨⟨⟨rfl, sound.1.1⟩, rfl⟩, downs⟩, sound.1.2⟩, sound.2⟩
-    obtain ⟨⟨way, layers_⟩, canceled, _, tracks⟩ :=
-      opens.mid (layers owed) sound' (numbers owed) [] rfl s'.mode
-    refine inStep_tidy ⟨?_, canceled, sound', tracks⟩
-    have lag : (read (s'.emit [.clean id .scope (why o)]).trace).reachEnd =
-        read (s'.emit [.clean id .scope (why o)]).trace := by
-      refine reachEnd_of_open ?_ (.inl ?_)
-      · intro x rest same
-        rw [layers] at layers_
-        have := congrArg (List.map Layer.plainly) same
-        simp [layers_, Layer.plainly] at this
-      · exact (congrArg Way.error way).trans rfl
-    exact lag.symm ▸ ⟨way, layers_⟩
+    exact inStep_tidy (cleaned_scope opens sound')
   | «ensuring» =>
     match owed, sound with
     | [⟨none, cleanup⟩], sound =>
@@ -134,11 +154,20 @@ theorem inStep_guard {s : State} {id : Id} {kind : Kind} {owed : List Job} {o : 
       exact ⟨mid.of (List.append_nil _), rfl⟩
   | _ => simp [isSound] at sound
 
-/-- A piece of the library's cleanup is over. -/
-theorem inStep_cleaning {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
+/-- A piece of the library's cleanup is over, and the block tidies up. -/
+theorem cleaned_piece {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
     {errors : List (Nat × Err)} {k : Stack} (h : InStep s) (mode : s.mode = .out o)
     (stack : s.stack = .cleaning id kind owed out errors :: k) :
-    InStep ({ s with stack := k }.pass o (.cleaning id kind owed out errors)) := by
+    ∃ s' errors', Cleaned s' (.cleaning id kind owed out errors') ∧
+      { s with stack := k }.pass o (.cleaning id kind owed out errors) =
+        s'.tidy id kind owed out errors' ∧
+      ∃ caught, s'.trace = s.trace ++ caught ∧ ∀ e ∈ caught, ∃ no, e = .noticed no := by
+  have noticed (no : Nat) : ∃ caught, (s.notice no).trace = s.trace ++ caught ∧
+      ∀ e ∈ caught, ∃ no, e = Event.noticed no := by
+    unfold notice
+    split
+    · exact ⟨[], by simp⟩
+    · exact ⟨[.noticed no], rfl, by simp⟩
   unfold InStep at h
   rw [mode] at h
   cases o with
@@ -149,9 +178,9 @@ theorem inStep_cleaning {s : State} {id : Id} {kind : Kind} {owed : List Job} {o
       obtain ⟨failed, rfl, _⟩ := plainly_cleaning plainly
       have lag : (read s.trace).reachEnd = read s.trace :=
         reachEnd_of_open (by simp [layers]) (.inl (by rw [at_.1]; rfl))
-      have : InStep (State.tidy { s with stack := k } id kind owed out errors) :=
-        inStep_tidy ⟨lag.symm ▸ at_, canceled, sound, tracks⟩
-      cases out <;> exact this
+      refine ⟨{ s with stack := k }, errors, ⟨lag.symm ▸ at_, canceled, sound, tracks⟩, ?_,
+        [], by simp⟩
+      cases out <;> rfl
     · simp [stack] at stack'
   | leave x =>
     have down := h.down
@@ -188,15 +217,20 @@ theorem inStep_cleaning {s : State} {id : Id} {kind : Kind} {owed : List Job} {o
         | _ => exact tracks.mono (List.sublist_cons_self _ _)
     cases out with
     | value v =>
-      show InStep (State.tidy (State.notice { s with stack := k } no) id kind owed (.value v)
-        (errors ++ [(no, e)]))
-      rw [moved]
-      exact inStep_tidy (cleaned _ (by simp [failedOf]))
+      exact ⟨_, _, cleaned (errors ++ [(no, e)]) (by simp [failedOf]), by rw [← moved]; rfl,
+        noticed no⟩
     | _ =>
-      have := cleaned errors rfl
-      refine inStep_tidy (s := State.note { s with stack := k } [(no, e)]) ?_
-      obtain ⟨a, b, c, d⟩ := moved ▸ this
-      exact ⟨a, b, c, d⟩
+      obtain ⟨a, b, c, d⟩ := moved ▸ cleaned errors rfl
+      exact ⟨State.note { s with stack := k } [(no, e)], errors, ⟨a, b, c, d⟩, rfl,
+        by have := noticed no; rwa [show (s.notice no).trace =
+          (State.notice { s with stack := k } no).trace by rw [moved]] at this⟩
+
+theorem inStep_cleaning {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
+    {errors : List (Nat × Err)} {k : Stack} (h : InStep s) (mode : s.mode = .out o)
+    (stack : s.stack = .cleaning id kind owed out errors :: k) :
+    InStep ({ s with stack := k }.pass o (.cleaning id kind owed out errors)) := by
+  obtain ⟨_, _, cleaned, same, _⟩ := cleaned_piece h mode stack
+  exact same ▸ inStep_tidy cleaned
 
 /-- A generator ends. If its caller stays closed, the exit goes on. -/
 theorem inStep_callee {s : State} {id : Id} {o : Out} {k : Stack} (h : InStep s)

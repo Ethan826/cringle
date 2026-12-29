@@ -1,8 +1,8 @@
 import Announce
 import Ending
 /-! The claims of docs/evidence.md, C1a to C2b, as propositions. C3 to C5
-are in ClaimsOfExits.lean. C2a is proved in OwnsAtOnce.lean and C2b in
-Balance.lean, and the others are not. A claim is a check of a trace,
+are in ClaimsOfExits.lean. C1b is proved in ClosesQuietly.lean, C2a in
+OwnsAtOnce.lean and C2b in Balance.lean, and the others are not. A claim is a check of a trace,
 required of every run of every program, for every answer of the host and every
 moment of cancellation. C1d is in Ending.lean. -/
 namespace Cringle.Tracked

@@ -243,52 +243,78 @@ structure Cleaned (s : State) (frame : Frame) : Prop where
   sound : isSound (frame :: s.stack) = true
   tracks : Tracks (read s.trace).errors s.noticed s.fresh (numbersIn (frame :: s.stack))
 
+/-- Where a block stands when its cleanup is over. Its errors after a success still have to become
+one. -/
+def Tidied (s : State) (out : Out) (errors : List (Nat × Err)) : Prop :=
+  match out, errors with
+  | .value v, _ :: _ => isBare s.stack = true ∧
+      Mid s (.fails (.cleanup v (errors.map (·.1))) .library) (errors.map (·.1))
+  | _, _ => Passes s out
+
+theorem tidied {s : State} {id : Id} {kind : Kind} {out : Out} {errors : List (Nat × Err)}
+    (h : Cleaned s (.cleaning id kind [] out errors)) :
+    Tidied (s.emit [.left id kind .finished]) out errors := by
+  have sound := h.sound
+  simp only [isSound, Bool.and_eq_true] at sound
+  obtain ⟨⟨⟨⟨⟨librarys, _⟩, _⟩, down⟩, bare⟩, sound⟩ := sound
+  obtain ⟨top, rest, layers, plainly, below⟩ := layers_cons h.at_.2
+  have left : read (s.emit [.left id kind .finished]).trace =
+      (read s.trace).reachEnd.leave .finished := by rw [read_emit]; rfl
+  have errors_ := reachEnd_errors (read s.trace)
+  have canceled := (reachEnd_canceled (read s.trace)).trans h.canceled
+  have tracks := h.tracks
+  rw [← errors_] at tracks
+  obtain ⟨failed, rfl, failed_⟩ := plainly_cleaning plainly
+  rw [leave_cleaned layers librarys] at left
+  cases out with
+  | value v =>
+    have failed_ : failed = errors.map (·.1) := failed_ v rfl
+    subst failed_
+    cases errors with
+    | nil =>
+      refine ⟨⟨?_, ?_, sound, ?_⟩, bare⟩ <;> rw [left]
+      · exact ⟨rfl, below⟩
+      · exact canceled
+      · exact tracks
+    | cons first more =>
+      refine ⟨bare, ?_, ?_, sound, ?_⟩ <;> rw [left]
+      · exact ⟨rfl, below⟩
+      · exact canceled
+      · simpa [emit, numbersIn, failedOf, Out.numbers] using tracks
+  | thrown no e =>
+    refine Mid.mk ?_ ?_ sound ?_ <;> rw [left]
+    · exact ⟨rfl, below⟩
+    · exact canceled
+    · exact tracks
+  | leave x =>
+    refine leaving_of_mid ⟨?_, ?_, sound, ?_⟩ down <;> rw [left]
+    · exact ⟨rfl, below⟩
+    · exact canceled
+    · exact tracks
+
+theorem inStep_tidied {s : State} {out : Out} {errors : List (Nat × Err)}
+    (h : Tidied s out errors) : InStep (s.finish out errors) := by
+  cases out with
+  | value v =>
+    cases errors with
+    | nil => exact inStep_endBlock (out := .value v) h
+    | cons first more => exact inStep_finish (by simp) h.2 h.1
+  | thrown no e => exact inStep_endBlock (out := .thrown no e) h
+  | leave x => exact inStep_endBlock (out := .leave x) h
+
 theorem inStep_tidy {s : State} {id : Id} {kind : Kind} {owed : List Job} {out : Out}
     {errors : List (Nat × Err)} (h : Cleaned s (.cleaning id kind owed out errors)) :
     InStep (s.tidy id kind owed out errors) := by
-  have sound := h.sound
-  simp only [isSound, Bool.and_eq_true] at sound
-  obtain ⟨⟨⟨⟨⟨librarys, resources⟩, _⟩, down⟩, bare⟩, sound⟩ := sound
   unfold tidy
   cases owed with
-  | nil =>
-    obtain ⟨top, rest, layers, plainly, below⟩ := layers_cons h.at_.2
-    have left : read (s.emit [.left id kind .finished]).trace =
-        (read s.trace).reachEnd.leave .finished := by rw [read_emit]; rfl
-    have errors_ := reachEnd_errors (read s.trace)
-    have canceled := (reachEnd_canceled (read s.trace)).trans h.canceled
-    have tracks := h.tracks
-    rw [← errors_] at tracks
-    obtain ⟨failed, rfl, failed_⟩ := plainly_cleaning plainly
-    rw [leave_cleaned layers librarys] at left
-    cases out with
-    | value v =>
-      have failed_ : failed = errors.map (·.1) := failed_ v rfl
-      subst failed_
-      cases errors with
-      | nil =>
-        refine inStep_endBlock (out := .value v) ⟨⟨?_, ?_, sound, ?_⟩, bare⟩ <;> rw [left]
-        · exact ⟨rfl, below⟩
-        · exact canceled
-        · exact tracks
-      | cons first more =>
-        refine inStep_finish (by simp) ⟨?_, ?_, sound, ?_⟩ bare <;> rw [left]
-        · exact ⟨rfl, below⟩
-        · exact canceled
-        · simpa [emit, numbersIn, failedOf, Out.numbers] using tracks
-    | thrown no e =>
-      refine inStep_endBlock (out := .thrown no e) ⟨?_, ?_, sound, ?_⟩ <;> rw [left]
-      · exact ⟨rfl, below⟩
-      · exact canceled
-      · exact tracks
-    | leave x =>
-      refine inStep_endBlock (out := .leave x) (leaving_of_mid ⟨?_, ?_, sound, ?_⟩ down) <;>
-        rw [left]
-      · exact ⟨rfl, below⟩
-      · exact canceled
-      · exact tracks
+  | nil => exact inStep_tidied (tidied h)
   | cons job rest =>
-    obtain ⟨resource, has⟩ := Option.isSome_iff_exists.mp (by simp_all : job.resource.isSome)
+    have librarys : kind.isLibrarys = true := by
+      have := h.sound
+      simp only [isSound, Bool.and_eq_true] at this
+      exact this.1.1.1.1.1
+    obtain ⟨resource, has⟩ := Option.isSome_iff_exists.mp
+      (by have := h.sound; simp_all [isSound] : job.resource.isSome)
     have reads : read (s.emit (job.resource.toList.map (.release · id))).trace =
         { (read s.trace).reachEnd with way := .runs } := by rw [read_emit, has]; rfl
     refine ⟨Mid.mk ?_ ?_ ?_ ?_, rfl⟩
@@ -394,18 +420,24 @@ theorem passes_left {s : State} {frame : Frame} {o : Out} {id : Id} {kind : Kind
   exact leave_body (h.at_.2.trans layers) fun _ _ => layersOf_head
 
 /-- The program of a recovery has closed. -/
+theorem mid_closed {s : State} {id : Id} {selects : Stop → Pick} {next : Stop → Prog} {x : Exit}
+    (h : Reaches s (.recover id selects next) (.leave x)) :
+    Mid (s.emit [.closed id]) .runs [] := by
+  have sound := h.sound
+  simp only [isSound, Bool.and_eq_true] at sound
+  have reads : read (s.emit [.closed id]).trace = { (read s.trace).reachEnd with
+      way := .runs, layers := (read s.trace).reachEnd.layers.tail } := by rw [read_emit]; rfl
+  refine ⟨?_, ?_, sound.2, ?_⟩ <;> rw [reads]
+  · exact ⟨rfl, by rw [List.map_tail, h.at_.2]; rfl⟩
+  · exact (reachEnd_canceled _).trans h.canceled
+  · exact (reachEnd_errors (read s.trace)).symm ▸ h.tracks
+
 theorem inStep_recovered {s : State} {id : Id} {selects : Stop → Pick} {next : Stop → Prog}
     {reason : Stop} {x : Exit} (pick : Pick) (h : Reaches s (.recover id selects next) (.leave x)) :
     InStep (s.recovered id reason pick next) := by
   have sound := h.sound
   simp only [isSound, Bool.and_eq_true] at sound
-  have reads : read (s.emit [.closed id]).trace = { (read s.trace).reachEnd with
-      way := .runs, layers := (read s.trace).reachEnd.layers.tail } := by rw [read_emit]; rfl
-  have mid : Mid (s.emit [.closed id]) .runs [] := by
-    refine ⟨?_, ?_, sound.2, ?_⟩ <;> rw [reads]
-    · exact ⟨rfl, by rw [List.map_tail, h.at_.2]; rfl⟩
-    · exact (reachEnd_canceled _).trans h.canceled
-    · exact (reachEnd_errors (read s.trace)).symm ▸ h.tracks
+  have mid := mid_closed h
   unfold recovered
   dsimp only
   split
