@@ -450,3 +450,21 @@ test("F47: a run inside a closing finally still sees its own abort", async () =>
   assert.deepEqual(await inner, cancelled("why"));
   assert.equal(round, 3);
 });
+
+test("F49: a step that throws a settled error again gives it a new place", () => {
+  const settles = program =>
+    gen(function* () {
+      try {
+        yield* program;
+      } catch {
+        // The cleanup goes on.
+      }
+    });
+  const cleanup = gen(function* () {
+    yield* settles(ensuring(idle)(throws(first)));
+    yield* settles(ensuring(raises(second))(throws(Error("body"))));
+    yield* throws(first);
+  });
+  const exit = runSyncExit(ensuring(cleanup)(stop));
+  assert.deepEqual(exit.errors, [second, first]);
+});

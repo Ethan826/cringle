@@ -339,3 +339,10 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     claims, the wording of rule 8 and the records locally. "Yes"
 89. 2026-12-28. Ethan has read C1b and approved it for a proof, for an estimated 200,000 to 300,000
     tokens. The coordinator may commit the proof of C2b and the pages locally. "Yes."
+90. 2026-12-28. A second reader and a prose review with at most two rounds come before the next push,
+    for an estimated 250,000 to 350,000 tokens. The coordinator may push `main` when they are done.
+    "Yes. You may push when you're done."
+91. 2026-12-28. After both reviews. (1) The coordinator may commit their fixes and push `main`, with
+    F50 listed as open. (2) After the push, a clause that throws becomes a checkpoint. That changes
+    rule 8 and C3, and Ethan reads the new C3 before anyone proves it. (3) The coordinator may
+    commit the proof of C1b locally after the push. "Yes."

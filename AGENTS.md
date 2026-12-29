@@ -40,8 +40,9 @@ runs it silences, one example, and the reason.
 
 Before you ask Ethan to give up a guarantee or a feature, try to keep it. List what each option
 keeps, and try to combine them. The request says what you tried and why each attempt failed. It
-says "impossible" only with a reason that covers every attempt, and otherwise "I have not found a
-way". If the request is about public types or behavior, a fresh agent first tries to keep both sides.
+says "impossible" only with a reason that covers every attempt, and otherwise "I have not found
+a way". If the request is about public types or behavior, a fresh agent first looks for a way to
+keep what the request would give up.
 
 When you suggest a new feature of the types to Ethan, say in the same message whether anyone has
 searched for prior art.

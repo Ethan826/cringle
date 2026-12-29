@@ -98,51 +98,81 @@ missed it for three reasons. The oracle had the same mistake, the invariants lef
 events after a throw, and the smallest program that shows it had size 7. All three are corrected,
 and the search now finds the defect at size 5.
 
+### F50. A canceled loop goes on if a handler's clause throws. Open.
+
+A program asks in an endless loop and catches the error, and the clause that answers throws before
+it takes a step. The runner looks for an abort after a clause answers, and this clause never does.
+On Node and Bun the loop went on for 100,000 rounds after the abort, where the test stopped it. The
+second reader of the fix of F46 found this.
+
+F46 fixed the loop whose clause answers. The coordinator tested that case and did not ask how else a
+clause can end. The loops in [ending.mjs](../sketch/tracked/ending.mjs) have no clause that throws,
+so they missed it too. Rule 8 of the [design](design.md) now names the case. In a trial, one more
+checkpoint ended the loop and kept the error as the `Defect`. It changes rule 8 and claim C3, so
+Ethan decides.
+
+### F49. A step that threw an old error again got its old place. Fixed.
+
+A cleanup catches the error of a block and goes on. Another error is listed, and then a step throws
+the first error again. Rule 5 of the [design](design.md) lists it last, and the exit listed it first.
+This came from the fix of F44, which remembers the place of an error that a block throws again. The
+second reader found it, on Node and Bun.
+
+The runner itself throws the error of a step into the program, so it knows that this throw is new. It
+now forgets the old place. The search had missed this because each of its steps throws an error of
+its own. A test in [closing.mjs](../sketch/tracked/closing.mjs) covers it.
+
 ### F44. A block inside cleanup could list its errors out of order. Fixed.
 
-In `ensuring(ensuring(raise close)(raise body))(stop)`, the inner block catches `body` before its
-own cleanup throws `close`. Rule 5 of the [design](design.md) lists errors in the order in which the
-library catches them, so the exit should list `body` first. It listed `close` first, because the
-outer block caught `body` again and gave it a new, later number. The runner now keeps the first
-number. The agent that repaired the draft [Lean model](../research/laws/tracked/README.md) found
-this when it compared the prototype with the model.
+In `ensuring(ensuring(raise close)(raise body))(stop)`, the inner block catches `body` before
+its own cleanup throws `close`. By rule 5 of the [design](design.md), the exit lists errors in
+the order in which the library catches them, so `body` should come first. It listed `close`
+first, because the outer block caught `body` again and gave it a new, later number. The runner
+now keeps the first number. The agent that repaired the draft [Lean
+model](../research/laws/tracked/README.md) found this when it compared the prototype with the
+model.
 
 The [search](../sketch/tracked/search/README.md) ran this program and accepted the wrong order,
 because its oracle also gave the error a later number, and no invariant checked the order of errors.
 We corrected the oracle and added an invariant before the fix. Both then found the defect in programs
 of size 5. Three tests in [closing.mjs](../sketch/tracked/closing.mjs) cover it.
 
-The runner recognizes an error by its value, and each cleanup starts afresh. One case is left.
-Code in a cleanup catches an error that a block has thrown again, does more work, and then throws
-the same error. The library cannot tell that from an error that passes through a plain `finally`,
-so the error keeps its first place.
+The runner recognizes an error by its value, and remembers the errors of one cleanup only until
+that cleanup ends. One case is left. Code in a cleanup, or a clause that it asks, throws an
+error that a block has thrown again before and that the cleanup has caught since. The library
+cannot tell that from an error that passes through a plain `finally`, so the error keeps its
+first place. If a step throws the error, the place is right since F49.
 
-### F48. A canceled run may never end, although rule 8 said that it does. Fixed in the design.
+### F48. A canceled run may never end, although rule 8 said that every canceled run ends. Fixed in the design.
 
 JavaScript lets a plain `finally` with a `continue` override the closing of a program (F37). So
-`for (;;) { try { yield* step } finally { continue } }` goes on after a cancellation without end. The
-same happens if a `finally` throws and a `catch` inside a loop takes the error. Rule 8 of the
-[design](design.md) gave conditions for a canceled run to end, and these loops meet all of them. The
-third attack on the draft Lean statements found this, and it happens on Node and Bun.
+`for (;;) { try { yield* step } finally { continue } }` goes on forever after a cancellation.
+The same happens if a `finally` throws and a `catch` inside a loop takes the error. Rule 8 of
+the [design](design.md) gave conditions for a canceled run to end, and these loops meet all of
+them. The third attack on the draft Lean statements found this, and it happens on Node and Bun.
 
-The coordinator had written that sentence of rule 8 on the same day and had tried only its two
-exceptions, against [decision 78](decisions.md). Rule 8 now names this case too, and the planned
-lint rule forbids such a `finally`. [ending.mjs](../sketch/tracked/ending.mjs) runs 1,715 endless loops
-that meet the conditions, and all of them end. An agent found a way to end the others as well, with
-two limits. It adds about 100 lines and loses cleanup, so it waits in the [backlog](backlog.md).
+The coordinator had written that sentence of rule 8 on the same day and had tried only the two
+exceptions that the sentence names, against [decision 78](decisions.md). Rule 8 now names this
+case too, and the planned lint rule forbids such a `finally`.
+[ending.mjs](../sketch/tracked/ending.mjs) runs 1,715 endless loops that meet the conditions,
+and all of them end. An agent also found a way to end the loops that such a `finally` keeps
+going: the runner gives up after a fixed number of attempts to close the program. That adds
+about 100 lines, and the plain `finally` blocks around the program do not run. We put it off,
+and the [backlog](backlog.md) has a row for it.
 
 ### F47. A handler's answer could end a closing finally. Fixed.
 
 This came from the fix of F46. A program closes, and its plain `finally` runs a program with a
-handler of its own. When the handler answered, the new checkpoint told the closer that the
-`finally` was at a stop. The closer then called `return`, and the rest of the `finally` was skipped
-without a report. The agent that repaired the draft Lean statements found this when it compared the
-prototype with the model. It happened on Node and Bun.
+handler of its own. When the handler answered, the code that closes programs took the new
+checkpoint for a stop in the `finally`. It then called `return`, and the rest of the `finally`
+was skipped without a report. The agent that repaired the draft Lean statements found this when
+it compared the prototype with the model. It happened on Node and Bun.
 
-Nobody looks for an abort in a closing `finally`, so a handler there now skips the checkpoint. The
-library calls `return` itself and that call runs the `finally` before it comes back, so the library
-knows when it is closing. The search had missed this because its programs for a closing `finally`
-had no handler that only answers. They have one now, and the search finds the defect at size 4.
+Nobody looks for an abort in a closing `finally`, so a handler there now skips the checkpoint.
+The library itself calls `return`, and the `finally` runs before that call comes back, so the
+library knows when a program is closing. The search had missed this because its programs for a
+closing `finally` had no handler that only answers. They have one now, and the search finds the
+defect at size 4.
 
 ### F46. A loop that only asks a pure handler could not be canceled. Fixed.
 
@@ -151,10 +181,11 @@ the cleanup is finite. A program that asks for a price in an endless loop, with 
 answers from memory, takes no steps. So the runner never looked for the abort. On Node and Bun the
 loop went on for 100,000 rounds after the abort, where the test stopped it.
 
-Now each answer of a handler is a checkpoint ([decision 77](decisions.md)). The second attack on the
-draft [Lean statements](../research/laws/tracked/README.md) found this. The search had missed it
-because each of its handlers took a step or failed. It now has one that only answers, and it finds
-the defect in the older code at size 4. We have not measured what the new checkpoint costs.
+Now each answer of a handler is a checkpoint ([decision 77](decisions.md)). The second attack on
+the draft [Lean statements](../research/laws/tracked/README.md) found this. The search had
+missed the defect because each of its handlers took a step or failed. The search now has a
+handler that only answers, and it finds the defect in the older code at size 4. We have not
+measured what the new checkpoint costs.
 
 ### F45. The tag of a stop was read during cleanup. Fixed.
 
@@ -165,8 +196,8 @@ and the Lean model lists "Stop during cleanup". Ethan chose the model's answer
 reports such a stop without reading its tag. A test in
 [closing.mjs](../sketch/tracked/closing.mjs) counts the reads.
 
-The agent that repaired the draft model found this. The search has no program with such a
-tag, which its page lists as left out.
+The agent that repaired the draft model found this. The search has no program with such a tag,
+and the page of the search lists that gap.
 
 ### F43. Two copies of the library can list errors out of order. Limit.
 

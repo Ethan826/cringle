@@ -6,13 +6,9 @@ they are right.
 
 ## Where we are
 
-**Work resumed on 2026-12-28 after a reset between two waves of agents.** Start with
-[Resume here](#resume-here). `Option` and `Result` are done, and no tarlatan session is
-open.
-
-Stage 1 is over, and the [design](docs/design.md) and the
-[evidence standard](docs/evidence.md) are approved. A draft of the Lean model and of the
-statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read it.
+**Start with [Resume here](#resume-here).** `Option` and `Result` are done, and no tarlatan
+session is open. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
+approved. The Lean model of the design has ten claims, C0 to C5. Two of them are proved.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
   the design.
@@ -31,32 +27,38 @@ statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read
 
 ## Resume here
 
-**State on 2026-12-28, at the third reset.** Every part of `verify` passed on `15cb523`. `git status` says what is not
-committed. The
+**State on 2026-12-28, at the fourth reset.** `main` is at `e3526a6`, 11 commits ahead of GitHub. The
 drafts in `docs/tasks` that Git does not know stay out. `R` stands for
 `~/Desktop/projects/cringle-runs`, and `S` for `/private/tmp/claude-501/s/311265365810/scratchpad`.
 
 Do these in order.
 
-1. **Finish CI** ([decision 68](docs/decisions.md)). The three workflows are on GitHub, and Lean
-   and Search passed on `71a6e8a`. `search.yml` runs the slow searches on each push, in eight parts.
-   Somebody starts `timings.yml` and gives it an older commit, such as `48b9571`. GitHub offers
-   that only when the file is on `main`. The scripts are `tools/search-parts.mjs` and
-   `tools/timings`. The timings ran with the same code on both sides, which showed no
-   difference, and with `48b9571`. Still to do: a run with a planted slowdown. It needs a branch on
-   GitHub, so ask Ethan before you push that branch.
-2. **To run `verify` on the Mac,** run its parts side by side, and `closing 6` in four parts:
-   `search.mjs closing 6 5 0/4` up to `3/4`. The gates have a limit of 5 seconds for each test,
-   so look at `uptime` first.
-3. **Done: the push** of `71a6e8a`. What the reviews left is in `R/push-2026-12-28` and in the
-   [backlog](docs/backlog.md).
-4. **The Lean statements.** The claims are in [research/laws/tracked](research/laws/tracked/README.md),
-   in a simpler form since [decision 85](docs/decisions.md). C2a and C2b are proved. The report of
-   the second proof is `R/prove-c2b/report.md`, and it lists what a proof of C1b still needs.
-   C1b and C3 are approved too
-   (decisions [88 and 89](docs/decisions.md)), and an agent proves C1b in `S/prove-c1b`. C1a, C1c, C1d, C4 and C5 have passed their attacks, in
-   `R/attack-lean-4` and `R/attack-lean-5`, and Ethan has not read them. Bring Ethan each claim by itself once it has passed
-   ([decision 86](docs/decisions.md)). C1b is a good next proof, since C3 can use most of it.
+1. **The push is approved** ([decision 91](docs/decisions.md)). Both reviews are done, for about
+   400,000 tokens, and their fixes are in the commit of this page.
+   - The second reader's verdict is FAILURE STANDS, for two failures. Status sentences on the pages
+     were stale while the coordinator told Ethan that they were current. Four commits had no full
+     `verify`. Its report found F49, which is fixed, and F50, which is open.
+   - The prose review had one round, with 102 findings. No new auditor has read the rewrites.
+   - After the push, fix F50 with a checkpoint where a clause throws. The trial is in `R/f50`. The
+     model, the oracle, rule 8 and C3 change too, and Ethan reads the new C3 before its proof.
+   - The push runs the comparison and the larger search on GitHub for the first time. Look at them.
+2. **After the push, measure the checkpoint of F46.** Start `timings.yml` against `7a62e31`, which is
+   the commit before it. That has to happen before the alpha. Still open from
+   [decision 68](docs/decisions.md): a run with a planted slowdown, which needs a branch and an OK.
+3. **The proof of C1b is done.** Commit it after the push (decision 91). The files are in
+   `R/prove-c1b/files`, for `research/laws/tracked`. The coordinator rebuilt them against the
+   claims here and planted three more mistakes, and the proof failed for each. The commit also
+   updates the pages, and the gate in `tools/gates-status.test.mjs` says where. The proof of C3
+   waits until Ethan has read its new form. The agent's report has its lemmas, in
+   `R/prove-c1b/report.md`.
+4. **Claims for Ethan to read.** C4 is the next one, then C1a, C1c, C1d and C5. Bring one at a time, in
+   plain words beside the Lean, with what it does not promise. The reports are
+   `R/attack-lean-4` and `R/attack-lean-5`. C0 needs an attack in its present form first. When a group
+   of proofs is complete, write the dossier that the proof-dossier skill describes, for Ethan's
+   second approval.
+   To run `verify` on the Mac, run its parts side by side, and `closing 6` in four parts:
+   `search.mjs closing 6 5 0/4` up to `3/4`. Run the gates alone. In zsh, `$a` does not split into
+   words, so write `${=a}`.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
    the trial is in `R/task2`. A fresh agent attacked both, and its report is
    `R/task2-attack/report.md`. The worst finding was that the trial lost the tag of an error written
@@ -94,28 +96,12 @@ and are not in Git yet. Load the tl-coordinator skill before a session. The wrap
 Agents prepared this work outside tarlatan ([decision 45](docs/decisions.md)). Their reports
 are in `~/Desktop/projects/cringle-runs/wave1`.
 
-1. **Stage 2, the Lean statements for C1 to C5.** Write definitions and
-   statements only, and bring them to Ethan before proving any.
-   - Start from the [notes on finalizers](research/finalizers.md). They compare three papers
-     with C1a, C1b, C2b and C3, and end with a plan for the model.
-   - Use the proof-dossier skill. Label each statement and its status.
-   - Take the kinds of program from the
-     [search](sketch/tracked/search/README.md). `search/oracle.mjs` is a draft of
-     the meaning, but do not trust it: F19 was a mistake in it. Start from the
-     rules in the design.
-   - Treat an open as one step that also hands over ownership.
-   - Each statement has to rule out the cases listed in the design under
-     [stage 2](docs/design.md#stage-2-what-to-state-and-prove).
-   - [F35 to F38](docs/findings.md) are fixed, except F37, which is a limit of JavaScript.
-   - A second agent then tries to break the statements. Lean checks a proof against its
-     statement, and cannot tell whether the statement says what we mean.
-   - C6 and C7 come after. They need the premise that one key type means one
-     operation.
+1. **Stages 2 and 3, the claims and their proofs.** Steps 3 and 4 above have the state. C6 and C7 come
+   after C0 to C5. They need the premise that one key type means one operation.
 2. **`Option` and `Result` with one call style, and `pipe`.** The page is
    `docs/tasks/2026-12-28-one-call-style.md` and is not committed. It replaces
    `2026-12-28-option-unions.md`. The trial of all its changes and the 191 programs are in
-   `~/Desktop/projects/cringle-runs/task2`. A fresh agent attacks the page and the trial
-   first. After the task comes the alpha on npm ([decision 62](docs/decisions.md)).
+   `~/Desktop/projects/cringle-runs/task2`. A fresh agent has attacked both. After the task comes the alpha on npm ([decision 62](docs/decisions.md)).
 3. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,
    works with its spike. `lean.patch` in
    `cringle-runs/wave1` brings it up to date with `Result`. The coordinator ran it on a fresh
@@ -124,7 +110,8 @@ are in `~/Desktop/projects/cringle-runs/wave1`.
 
 ## Waiting for Ethan
 
-Ethan has no open question here.
+Ethan has no open question here. The commit of this checkpoint, with this page, decision 90 and the
+[plan](docs/plan.md), can go with the fixes of the two reviews.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

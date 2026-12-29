@@ -76,9 +76,9 @@ need a different model.
 
 ## Labels for outside work
 
-In Cringle, one entry, `IO`, covers all synchronous work outside the program. An agent looked for
-systems that say which work it is, such as the clock or the network. We checked the quotes below
-at their source.
+In Cringle, one entry, `IO`, covers all synchronous work outside the program. An agent looked
+for systems whose types say which outside work a program does, such as reading the clock or
+using the network. We checked the quotes below at their source.
 
 | System | What it does | What happened |
 | --- | --- | --- |
@@ -88,9 +88,10 @@ at their source.
 | [ZIO](https://zio.dev/guides/migrate/zio-2.x-migration-guide/) | The clock, the console and others were services in the type. | ZIO 2 took them out of the type. |
 | [Effect](https://effect.website/docs/requirements-management/default-services/) | Services such as `Clock` have a default, and the type does not list them. | Outside work in `sync` is not listed either. |
 
-Three systems took labels away from the lowest level. Flix keeps the distinction one level up, in
-operations that a handler answers. Not all of the reasons apply here. In `Eff` no handler could
-remove a label, and in Cringle one can. The need for one shared `Clock` does apply.
+Three systems took labels away from the lowest level. Flix keeps the distinction one level up,
+in operations that a handler answers. Not all of the reasons apply here. In `Eff` no handler
+could remove a label, and in Cringle one can. The first quote about `Eff` does apply: all code
+that uses a `Clock` has to import the same one.
 
 **What can be proved.** [ETAS](https://arxiv.org/abs/2607.17780), a preprint, has a theorem close to
 the one we want: the work that a run does lies within the effects in its type (Theorem 3, with a proof
@@ -114,7 +115,7 @@ The agent did not read a source for F*, Idris, Roc, Kyo, System C or Effekt's pa
 | tinyeffect | Adopted: a handler removes its request from the type. Rejected as a base, since it loses cleanup. |
 | Koka | Adopted: a type that lists effects, and handlers that answer once. Rejected: answering more than once, since JavaScript cannot copy a generator. |
 | CAF, abort-controller-x, Yieldless, Effection, Effect's fibers | Rejected: each fails one of the cases below or needs a fiber runtime. |
-| Labels for outside work, as in Koka or in Waxwing's memo | Rejected for `IO` and `Async` ([decision 81](../docs/decisions.md)). Three systems removed them. As in Flix, operations keep the distinction. |
+| Labels for outside work, as in Koka or in Waxwing's memo | Rejected for `IO` and `Async` ([decision 81](../docs/decisions.md)). Three systems removed such labels. As in Flix, operations keep the distinction. |
 | A constant environment, from Koka and Staton | Open, in the [backlog](../docs/backlog.md#purity-and-labels) |
 
 ## Cancellation and cleanup without fibers

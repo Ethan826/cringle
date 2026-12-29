@@ -39,11 +39,11 @@ write programs. It covers the body of a `gen`, a handler's clause and every call
 
 - Anything that reads or changes something outside the run goes in `sync` or `promise`. That
   includes the clock, random numbers, logging and a shared variable.
-- A program may change state that it creates during the run, if nothing outside the run can see it
-  change. A handler keeps such state in `handleWith`. It may return the finished state, as a
+- A program may change state that it creates during the run, if nothing outside the run can see
+  the change. A handler keeps such state in `handleWith`. It may return the finished state, as a
   handler that collects a log does.
-- An environment holds plain data and is constant. Anything that acts or changes, such as a clock,
-  is an operation that a handler answers.
+- An environment is constant and contains only plain data. Anything that acts or changes, such
+  as a clock, is an operation that a handler answers.
 
 The compiler cannot check this rule, and the types are true only for code that follows it. A
 handler with the clause `() => sync(() => ++count)` adds `IO`. With `() => succeed(++count)`, the
@@ -149,12 +149,12 @@ and the cleanup errors in the order in which the library caught them.
    that finishes at once and does not throw. Put the rest in `ensuring` or `scoped`. A lint
    rule will forbid `yield*`, `throw` and jumps in a `finally` of a program. Without the
    rule, the result depends on how the `finally` was entered.
-   - The block returned, or an exception is passing through it. JavaScript runs
-     the `finally` as ordinary code, before anyone knows whether a `catch` will
-     handle the exception. It may make requests. If one of them throws, that
-     error replaces the exception. The exception is also lost if the `finally` leaves by
-     `break`, `continue` or `return`, if it stops, as with `yield* fail(...)`, or if the run
-     is canceled there. JavaScript drops the exception before the library can see it.
+   - The block returned, or an exception is passing through it. JavaScript runs the `finally` as
+     ordinary code, before anyone knows whether a `catch` will handle the exception. The
+     `finally` may make requests. If one of them throws, that error replaces the exception. The
+     exception is also lost if the `finally` leaves by `break`, `continue` or `return`, if it
+     stops, as with `yield* fail(...)`, or if the run is canceled there. JavaScript drops the
+     exception before the library can see it.
    - The program is being closed, after a stop or a cancellation. Requests are
      refused and reported. An `ensuring`, a `scoped` or a recovery may run there, but the
      `finally` ends after the first one, and the exit lists an error that says so. Only a
@@ -177,11 +177,13 @@ and the cleanup errors in the order in which the library caught them.
      with the block's value and the errors. The caller must not go on as if a
      failed commit had worked. A `catch` that handles it settles it, and the
      run can still end as `Done`.
-   - Another exit was on its way. The library adds the error to the run's
-     cleanup errors, in the order in which it catches them. While an exception passes a plain
-     `finally`, the library has not caught it yet, so an error that arises there may be
-     listed before it. Recovering from the other exit does not remove the error, so the
-     run ends as `CleanupFailed`.
+   - Another exit was on its way. The library adds the error to the run's cleanup errors, in the
+     order in which it catches them. While an exception passes a plain `finally`, the library
+     has not caught it yet, so an error that arises there may be listed before it. If the code
+     of a cleanup catches an error that came out of a block, and later throws the same value
+     again, the library cannot see that the throw is new. The error then keeps its first place
+     ([F44](findings.md)). Recovering from the other exit does not remove the error, so the run
+     ends as `CleanupFailed`.
 6. **Recovery comes last.** The matching stop selects the recovery. The stopped
    program closes and its cleanup finishes. Only then does the recovery's own
    code run.
@@ -211,9 +213,9 @@ and the cleanup errors in the order in which the library caught them.
    })
    ```
 
-   The library guarantees one attempt for each resource, and a report of how it went. A
-   broken release can leave its resource open. Returning a resource from its own
-   scope hands over a closed one, and the compiler does not catch that.
+   The library guarantees one attempt for each resource, and a report of how the attempt went. A
+   broken release can leave its resource open. Returning a resource from its own scope hands
+   over a closed one, and the compiler does not catch that.
 8. **Once the runner sees a cancellation, the program never resumes.** Only its
    cleanup runs. Rule 1 has the one exception. If the caller cancels before the run starts, no
    code of the program runs, and the exit is `Cancelled`. The runner looks before each step, after each step, after a handler answers, and when
@@ -227,12 +229,13 @@ and the cleanup errors in the order in which the library caught them.
    A step that has started is never abandoned. If it was opening a resource, the
    scope owns the result, and the program does not receive it.
 
-   There is no deadline. A step or a release that never ends keeps the caller
-   waiting forever. A canceled run ends if every started step,
-   release and cleanup ends, the program reaches a checkpoint, and no plain `finally` lets the
-   program go on after it was closed (rule 1). An endless loop of plain code reaches no
-   checkpoint, and neither does one that only calls `addFinalizer`. The lint rule finds a
-   `finally` that lets a program go on.
+   There is no deadline. A step or a release that never ends keeps the caller waiting forever. A
+   canceled run ends if every started step, release and cleanup ends, the program reaches a
+   checkpoint, and no plain `finally` lets the program go on after it was closed (rule 1). An
+   endless loop of plain code reaches no checkpoint, and neither does one that only calls
+   `addFinalizer`. The same is true of a loop that catches the error of a handler whose clause
+   throws before it takes a step ([F50](findings.md)). The lint rule finds a `finally` that lets
+   a program go on.
 9. **An abort counts as cancellation** if the rejection is the abort reason, or
    an `AbortError` whose `cause` is that reason. After an abort, any other error
    ends the run as the defect. No `catch` in the program sees the abort or

@@ -104,6 +104,8 @@ function* interpret<A, S>(
           // After an abort the program stops here. An unrelated error stays
           // visible as the defect.
           if (isAborted()) return exitFor(error);
+          // A step throws anew, also if it throws a value that was thrown before.
+          places?.delete(error);
           move = () => source.throw(error);
         }
       } else move = () => source.throw(Error("No handler for a request"));

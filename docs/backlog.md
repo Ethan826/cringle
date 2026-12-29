@@ -53,21 +53,23 @@ from each source.
 
 ## Purity and labels
 
-These come from [decision 79](decisions.md), and all of them wait until after the alpha.
+These come from [decision 79](decisions.md), and we do none of them before the alpha.
 
-- An environment that is declared as one, which only `provide(config, value)` can answer. Asking
-  twice then gives the same value. It needs a short design with that law. In a trial, a type for
-  plain data refused a value with a function in it and accepted an ordinary config. Try whether
-  `provide` can also hand out a read-only type.
-- Operations for the clock, random numbers and logging, so that honest code is also short. Each one
-  is a value to import, and its string key stays inside ([decision 81](decisions.md)).
+- A way to declare that an operation is an environment, so that only `provide(config, value)`
+  can answer it. Asking twice then gives the same value. It needs a short design with that law.
+  In a trial, a type for plain data refused a value with a function in it and accepted an
+  ordinary config. Try whether `provide` can also hand out a read-only type.
+- Operations for the clock, random numbers and logging, so that code which declares its outside
+  work is also short. Each one is a value to import, and its string key stays inside ([decision
+  81](decisions.md)).
 - If a generic `traverse` comes ([decision 61](decisions.md)), build it from the type class, and never
   from `gen`. A generator continues at most once, so a `traverse` built on `gen` is wrong when the
   effect is itself a list.
 - A test helper that runs a program twice with the same answers, while `Date.now`, `Math.random`
-  and `fetch` throw, and compares the two runs. It finds mistakes and proves nothing.
-- A lint rule that allows `sync` and `promise` only in handlers and in files that a project names
-  as its edge. Other code then lists operations such as `Clock`, and not `IO`.
+  and `fetch` throw, and compares the two runs. It can find mistakes, but it cannot show that
+  there are none.
+- A lint rule that allows `sync` and `promise` only in handlers and in files that a project
+  names as its edge. The types of other code then list operations such as `Clock`, and not `IO`.
 
 ## If code comes from Hodos
 
@@ -113,10 +115,11 @@ call style, covers the first two below.
 | `tools/gates.test.mjs` cannot see that a test file of a gate has lost some tests or is empty. | Pin the number of tests, or their names. |
 | The slow search in GitHub Actions compares numbers of programs. If one program replaces another, the count stays the same. | Compare a hash of the programs, if that ever matters. |
 | Nobody knows how small a slowdown the timings can show on a runner. The one trial was on a busy Mac with six rounds. It showed a planted slowdown of 1.9 times, and did not show most of those near 1.3 times. | Run the workflow once with the same code twice, and once with a planted slowdown. |
-| The search hardly tests errors that are compared by identity, and has no tag that throws or changes. The first fixes of F44 and F45 each had such a mistake. One leaf caught the first by luck, and reading the diff caught the second. | Add a leaf that throws one shared error object, and a stop whose tag throws or changes. The search gets larger, so measure it first. |
+| The search hardly tests errors that are compared by identity, and has no tag that throws or changes. Our first fix of F44 was wrong when a program threw the same error twice, and one leaf of the search found that by luck. Our first fix of F45 was wrong when the tag changed between two reads, and no check found that. The coordinator saw it in the diff. | Add a leaf that throws one shared error object, and a stop whose tag throws or changes. The search gets larger, so measure it first. |
 | Nobody has measured what the checkpoint after each answer costs ([F46](findings.md)). | Start the timings in GitHub Actions against `7a62e31` after the next push, and before the alpha. |
 | A loop that a plain `finally` lets go on never ends after a cancellation ([F48](findings.md)). | The lint rule comes first. If somebody meets this in practice, look at the trial in `cringle-runs/rule8` on Ethan's Mac. It leaves such a program after 501 attempts to close it. |
-| C2b counts the start of a release. That its code runs once, and that `addFinalizer` always hands over its cleanup, rests on C0 alone. | Look for a small claim once C0 is settled. |
+| A canceled loop goes on if it catches the error of a clause that throws before it takes a step ([F50](findings.md)). | Ethan decides whether that moment becomes a checkpoint. If so, the model, C3 and the oracle change too. Add such a clause to `ending.mjs` and to every set of the search. |
+| C2b counts the start of a release. Only C0 covers two more facts: the code of a release runs once, and `addFinalizer` always hands over its cleanup. | Look for a small claim once C0 is settled. |
 | There is no skill that teaches agents to use Cringle. | Write one after the alpha on npm, when Ethan has settled the names. Start with one `run` around a loop, and with cleanup in `ensuring`. |
 | No linter reads the workflows. `actionlint` is not installed. A test compares the parts of `search.yml` with the list, and nothing else checks the files before a push. | Look at the first run on GitHub, and then decide whether to add `actionlint` ([decision 70](decisions.md)). |
 | The second reader of the CI work ran `git commit` in a temporary repository, and the hook for retrospectives refused it. The hook should leave other repositories alone. | Reproduce it, and then fix `tools/retro-hook.py`. |

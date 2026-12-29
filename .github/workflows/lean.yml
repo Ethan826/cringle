@@ -2,7 +2,8 @@
 # theorems and compares the order model with TypeScript. The job `model` checks
 # the draft statements in research/laws/tracked: it looks for a run that breaks
 # one, plants mistakes that the statements must reject, and compares the model
-# with the prototype. That does not prove any of the claims C0 to C5.
+# with the prototype. It also compiles the proofs of C2a and C2b, and checks
+# their axioms. The other claims of C0 to C5 have no proof.
 name: Lean
 
 on:

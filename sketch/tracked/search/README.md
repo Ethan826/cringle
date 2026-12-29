@@ -23,11 +23,11 @@ closes, JavaScript may let a `catch` go on ([rule 1](../../../docs/design.md#rul
 invariants leave out later events inside the innermost block of the library around the throw.
 Only the oracle checks those.
 
-The events say where each step ran and which scope owns what it opened. The
-invariants do not see the program, the library or the oracle. They exist because
-the library and the oracle once shared a mistake
-([F19](../../../docs/findings.md)). [invariants.test.mjs](invariants.test.mjs)
-breaks real runs in sixteen ways and requires a complaint about each.
+The events record where each step ran, and which scope owns the resource that a step opened. The
+code of the invariants uses neither the program, the library nor the oracle. They exist because
+the library and the oracle once shared a mistake ([F19](../../../docs/findings.md)).
+[invariants.test.mjs](invariants.test.mjs) breaks real runs in sixteen ways and requires a
+complaint about each.
 
 Every program runs without an abort, and with an abort at each step in four ways:
 during a `sync` step, during a `promise` step, after a promise ends and before
@@ -77,18 +77,19 @@ without an abort and with one at each step, with `sync` and with `promise`. They
 same work in the same order and end with the same exit. That is 202,776 comparisons, and none
 fails. `laws.mjs twice` plants a `flatMap` that runs its callback twice, and the search rejects it.
 
-It leaves out larger programs, handlers as wrappers and `map`.
+`laws.mjs` leaves out larger programs, handlers as wrappers and `map`.
 
-A new kind of program goes into every set, or this page says why not. F46 and F47 are the same gap
-in two sets. The deep set has few kinds, so that it reaches larger programs, and leaves out a
-handler that only answers.
+A new kind of program goes into every set, or this page says why not. The search missed F46 and
+F47 for the same reason, in two sets: neither had a handler that only answers. The deep set has
+few kinds, so that it reaches larger programs, and leaves out a handler that only answers.
 
 ## What it leaves out
 
 - An abort before the run.
 - A jump out of a plain `finally` ([F37](../../../docs/findings.md)).
 - Errors that throw when they are read.
-- An error that the program catches and throws again.
+- An error value that is thrown twice, except the abort reason ([F44, F49](../../../docs/findings.md)).
+- An endless loop. [ending.mjs](../ending.mjs) has those.
 - The values that steps return and handlers answer.
 - More than one operation or tag, `None`, `handleWith` and loops.
 

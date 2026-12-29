@@ -10,6 +10,7 @@ import "./gates-folders.test.mjs";
 import "./gates-lean-parts.test.mjs";
 import "./gates-lines.test.mjs";
 import "./gates-search-parts.test.mjs";
+import "./gates-status.test.mjs";
 import "./gates-tag-cases.test.mjs";
 import "./gates-tags.test.mjs";
 import "./gates-timings.test.mjs";

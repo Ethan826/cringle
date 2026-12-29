@@ -47,9 +47,9 @@ the program then lists the error, and the program stops there if the `Result` is
 | Part | State |
 | --- | --- |
 | [`Option`](src/option.ts) and [`Result`](src/result.ts) | In `src`, with tests. These final versions do not work with `yield*` yet. |
-| Programs, handlers, recovery and cleanup | A [prototype](sketch/tracked/README.md) that follows the [design](docs/design.md), with two [open defects](docs/findings.md) |
+| Programs, handlers, recovery and cleanup | A [prototype](sketch/tracked/README.md) that follows the [design](docs/design.md), with one [open defect](docs/findings.md) |
 | Evidence | A [search](sketch/tracked/search/README.md) looks for mistakes in the prototype. It runs hundreds of thousands of small programs and compares each run with the rules in the design. |
-| Proofs | None for the current design. The [statements to prove](research/laws/tracked/README.md) are a draft. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |
+| Proofs | Two claims about the current design are proved, for a [model](research/laws/tracked/README.md) of it in Lean. The other statements there have no proof yet. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |
 
 ## How it differs from other libraries
 
@@ -106,10 +106,11 @@ replaces a lower one:
    now finds that mistake too.
 3. **Proofs** in Lean cover programs of any size, on a model of the library.
 
-The claims about cleanup and cancellation have tests and searches. Two of them have a proof. An
-opened resource has an owner at once, so a cancellation cannot come between
-([proof](research/laws/tracked/OwnsAtOnce.lean)). Its owner starts the release once and never
-twice, and the newest resource goes first ([proof](research/laws/tracked/Balance.lean)). The
+The claims about cleanup and cancellation have tests and searches. Two of them have a proof, for
+a model of the design in Lean. An opened resource has an owner at once, so no cancellation can
+come between the open and the moment its owner has it
+([proof](research/laws/tracked/OwnsAtOnce.lean)). When the owner ends, it has started each
+release once, the newest resource first ([proof](research/laws/tracked/Balance.lean)). The
 [evidence page](docs/evidence.md) lists each claim with its gaps, and the
 [findings](docs/findings.md) list the defects that we found, including the open ones.
 
