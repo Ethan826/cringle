@@ -42,7 +42,7 @@ def place (open_ : List Layer) : Event → Option (List Layer)
     | .body b' .recovery :: rest => if b = b' then some rest else none
     | _ => none
   | .asked h => some (.clause h :: open_)
-  | .answered h =>
+  | .answered h _ =>
     match open_ with
     | .clause h' :: rest => if h = h' then some rest else none
     | _ => none
@@ -165,10 +165,11 @@ def throws (c : Closing) (no : Nat) : Closing := { c with thrown := no :: c.thro
 end Closing
 
 /-- After an exit, up to the point where the closed part ends:
-* a step of the host starts only in the library's cleanup, and a handler from before the
-  exit answers only there;
-* the program's code runs, enters a block or throws only in cleanup that started after
-  the exit, or in the one generator that goes on because JavaScript replaced the close;
+* a step of the host starts only in the library's cleanup, and a handler or a scope from
+  before the exit takes a request only there;
+* code of the program runs, enters a block, throws, or makes a request that the library
+  refuses, only in cleanup that started after the exit, or in the one generator that goes
+  on because JavaScript replaced the close;
 * neither an error nor a restart gets out of a block of the library, or out of the clause
   of a handler, that was open at the exit (F39, F42);
 * the recovery that a stop selected does not end in another way.
@@ -183,11 +184,12 @@ def onlyCleanup (may : Restart) (to : Option Id) (layers : List Layer) (t : Trac
     let go (c : Closing) := onlyCleanup may to now future { c with
       old := min c.old now.length
       goesOn := c.goesOn.filter fun depth => may = .byPlainFinally && depth ≤ now.length }
+    let isInside (layer : Layer) := (layers.dropWhile (· ≠ layer)).length > c.old
     let leavesLibrary (c : Closing) :=
       if layers.length = c.old then { c with thrown := [], goesOn := none } else c
     match e with
     | .closed b => to = some b || go (leavesLibrary { c with inner := c.inner.erase b })
-    | .answered _ => go (leavesLibrary c)
+    | .answered .. => go (leavesLibrary c)
     | .clean b kind why =>
       -- A `finally` that a running generator reaches is ordinary code (rule 2).
       if kind = .plain && why ≠ .closing && c.goesOn.isSome then go c
@@ -197,15 +199,17 @@ def onlyCleanup (may : Restart) (to : Option Id) (layers : List Layer) (t : Trac
       to ≠ some b &&
         match how, kind, layers.head? with
         | .jumped, _, some (.cleaning _ _ why) =>
-          go (if c.cleanups.isEmpty && (why ≠ .returned || c.goesOn.isSome) then c.restart now else c)
+          let wasLeaving := !(why matches .returned _)
+          go (if c.cleanups.isEmpty && (wasLeaving || c.goesOn.isSome) then c.restart now else c)
         -- The error from before the exit goes on, since a jump ended the close (F41).
         | .finished, .plain, some (.cleaning _ _ (.threw no)) =>
           go (if c.goesOn.isSome then c.throws no else c)
         | _, .plain, _ | _, .generator, _ => go c
         | _, _, _ => go (leavesLibrary c)
     | .raised no err by_ =>
-      by_ ≠ .runner && (c.mayRun || by_ = .library) &&
-        if c.cleanups.isEmpty && c.inner.isEmpty && isRefusal err by_ then go { c with goesOn := none }
+      by_ ≠ .runner && c.mayRun &&
+        if c.cleanups.isEmpty && c.inner.isEmpty && isRefusal err by_ then
+          go { c with goesOn := none }
         else if (c.cleanups.head?.map (·.2)).getD .plain = .plain then go (c.throws no)
         else go c
     | .caught no =>
@@ -213,9 +217,8 @@ def onlyCleanup (may : Restart) (to : Option Id) (layers : List Layer) (t : Trac
     | .code _ | .enter .. => c.mayRun && go c
     | .stopped _ (some b) => c.mayRun && go { c with inner := b :: c.inner }
     | .began .. => c.mayAsk && go c
-    | .asked h =>
-      let isInside := (layers.dropWhile (· ≠ .body h .handler)).length > c.old
-      (c.mayAsk || (c.mayRun && isInside)) && go c
+    | .asked h => (c.mayAsk || (c.mayRun && isInside (.body h .handler))) && go c
+    | .owned _ scope => (c.mayAsk || (c.mayRun && isInside (.body scope .scope))) && go c
     | .stopped _ none | .seen => false
     | _ => go c
 

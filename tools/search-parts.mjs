@@ -31,7 +31,7 @@ export const parts = [
 ];
 
 /** The programs of each exhaustive search. A change of a grammar moves them. */
-export const programCounts = { wide: 242_410, deep: 33_390, closing: 317_624 };
+export const programCounts = { wide: 242_410, deep: 33_390, closing: 519_392 };
 
 /** The search, limit and share that a report names, and its programs. */
 const reportLine = new RegExp(

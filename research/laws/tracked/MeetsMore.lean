@@ -10,7 +10,8 @@ def ends (p : Prog) (moment : Moment) (exit : Event) (lines : List Nat) : Bool :
     && (s.trace.filterMap fun | .code n => some n | _ => none) = lines
 
 def seq (a b : Prog) : Prog := .bind a fun _ => b
-def failed (errors : List (Nat × Err) := []) : Event := .settled (.stopped (.failure (.user 0))) errors
+def failed (errors : List (Nat × Err) := []) : Event := .settled
+    (.stopped (.failure (.user 0))) errors
 def canceled (errors : List (Nat × Err) := []) : Event := .settled (.cancelled reason) errors
 
 /-- `first` closes the program, a jump replaces that, and `rest` goes on. -/
@@ -32,7 +33,8 @@ def early (closes : Prog) : Prog :=
 #guard ends (early .host) (.host 1 none) canceled [1, 5, 6]
 
 -- A3. A refusal in a program that a recovery closes does not end an ordinary `finally`.
-#guard ends (.tryFinally (.ret 0) (.recover (fun _ => .takes) (goesOn stop (.ask 0 0)) fun _ => .code 2) .falls)
+#guard ends (.tryFinally (.ret 0)
+    (.recover (fun _ => .takes) (goesOn stop (.ask 0 0)) fun _ => .code 2) .falls)
   .never (.settled (.done 0) [(3, .refused)]) [1, 2]
 
 -- A4. A program throws a value that looks like a report of the library, and catches it.
@@ -46,7 +48,8 @@ def forges (e : Err) : Prog := .tryFinally (.ret 0) (.tryCatch (.raise e) fun _ 
 -- F39. A cancellation or a stop closes the clause, which throws. The asker stays closed.
 def asker (clause : Prog) : Prog :=
   .handle 0 (fun _ => clause) (seq (.tryCatch (.ask 0 0) fun _ => .code 1) (.code 2))
-#guard ends (asker (.tryFinally .host (.raise boom) .falls)) (.host 1 none) (canceled [(3, boom)]) []
+#guard ends (asker (.tryFinally .host (.raise boom) .falls)) (.host 1 none) (canceled [(3, boom)])
+    []
 #guard ends (asker (.tryFinally stop (.raise boom) .falls)) .never (failed [(2, boom)]) []
 #guard ends (asker (.tryFinally stop (.code 3) .jumps)) .never failed [3]
 -- In an ordinary run, the asker may catch it.
@@ -55,7 +58,8 @@ def asker (clause : Prog) : Prog :=
 -- F42. The same for the replacement of a recovery, and an ordinary run beside it.
 def recovers (replacement : Prog) : Prog :=
   seq (.tryCatch (.recover (fun _ => .takes) stop fun _ => replacement) fun _ => .code 1) (.code 2)
-#guard ends (recovers (.tryFinally .host (.raise boom) .falls)) (.host 1 none) (canceled [(4, boom)]) []
+#guard ends (recovers (.tryFinally .host (.raise boom) .falls)) (.host 1 none)
+    (canceled [(4, boom)]) []
 #guard ends (recovers (.tryFinally .host (.code 3) .jumps)) (.host 1 none) canceled [3]
 #guard ends (recovers (.raise boom)) .never (.settled (.done 0) []) [1, 2]
 
@@ -81,17 +85,20 @@ def unread : Prog := .recover (fun _ => .throws boom) (.ensuring stop (.code 1))
 #guard shows (files (.code 1)) (.breaks 2)
   [.owned 1 0, .raised 2 (.unreadable 0) .runner, .clean 0 .scope .closing, .release 1 0,
     .settled (.defect 2 (.unreadable 0)) []]
-#guard ends (.tryCatch .host fun _ => .code 1) (.breaks 1) (.settled (.defect 0 (.unreadable 0)) []) []
+#guard ends (.tryCatch .host fun _ => .code 1) (.breaks 1) (.settled (.defect 0 (.unreadable 0)) [])
+    []
 
 -- C2b. `addFinalizer` runs in the same order as the releases.
-#guard shows (.scoped (seq (.finalizer (.code 1)) (seq (.acquire fun _ => .code 2) (.finalizer (.code 3))))) .never
-  [.owned 1 0, .owned 2 0, .owned 3 0, .release 3 0, .code 3, .release 2 0, .code 2, .release 1 0, .code 1]
+#guard shows (.scoped (seq (.finalizer (.code 1)) (seq (.acquire fun _ =>
+    .code 2) (.finalizer (.code 3))))) .never
+  [.owned 1 0, .owned 2 0, .owned 3 0, .release 3 0, .code 3, .release 2 0, .code 2, .release 1 0,
+    .code 1]
 
 -- C1a. A server loops until the caller cancels. Then its file is closed.
 def serve : Prog := .scoped (seq (.acquire fun _ => .code 1) (.forever .host))
 #guard ends serve (.host 3 none) canceled [1]
 #guard !(play serve .never).mode matches .settled
-example : Stoppable false serve :=
+example : Stoppable false false serve :=
   .scoped (.bind (.acquire fun _ => .code 1) fun _ => .forever .host .host)
 
 end Cringle.Tracked.Meets

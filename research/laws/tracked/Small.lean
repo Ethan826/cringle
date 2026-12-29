@@ -42,10 +42,26 @@ def reason : Err := .user 7777
 
 def lineThen (label : Nat) (p : Prog) : Prog := .bind (.code label) fun _ => p
 
+/-- The line of node `n` that says which value it got. It is above every other label. -/
+def receivedLabel := 4000
+def got (value n : Nat) : Nat := receivedLabel * (value + 1) + n
+
+/-- A number for each error, so that a line can say which one a `catch` got. -/
+def errorNo : Err → Nat
+  | .user n => if n = 7777 then 901 else n
+  | .abortError _ => 902 | .unreadable _ => 903 | .stopInCleanup => 904 | .refused => 905
+  | .endedEarly => 906 | .unhandled => 907
+  | .cleanup v parts => 1000 + 10 * v + parts.length
+
+def stopNo : Stop → Nat
+  | .none => 900
+  | .failure e => errorNo e
+
 /-- Gives each node its own number, in the order in which JavaScript reads them.
-Each node is a generator, so each use of one in another is a call. -/
+Each node is a generator, so each use of one in another is a call. Code that gets a value,
+an error or a stop has a line that says which. -/
 def Small.prog (n : Nat) : Small → Prog
-  | .ret => .ret 0
+  | .ret => .ret n
   | .io => lineThen (stepLabel + n) .host
   | .works => lineThen (stepLabel + n) (.bind .host fun _ => .code n)
   | .fails => lineThen (failLabel + n) .host
@@ -53,32 +69,37 @@ def Small.prog (n : Nat) : Small → Prog
   | .throwsReason => .raise reason
   | .forges => .raise .refused
   | .halt => .code (haltLabel + n)
-  | .stop => .stop (.failure (.user 0))
-  | .ask => .ask 0 0
+  | .stop => .stop (.failure (.user n))
+  | .ask => .ask 0 n
   | .acquire isBroken =>
     let label := if isBroken then failLabel else stepLabel
-    lineThen (stepLabel + n) (.acquire fun _ => lineThen (label + n) .host)
+    lineThen (stepLabel + n) 
+      (.acquire fun v => lineThen (got v n) (lineThen (label + n) .host))
   | .finalizer a => .finalizer (a.prog (n + 1))
   | .loop a => .forever (a.prog (n + 1))
   | .unread a b => .recover (fun _ => .throws (.user 9)) (a.prog (n + 1)) fun _ => second a b
   | .goesOn waits a b =>
-    let closes := if waits then lineThen (stepLabel + n) .host else .stop (.failure (.user 0))
+    let closes := if waits then lineThen (stepLabel + n) .host else .stop (.failure (.user n))
     .bind (.tryFinally closes (.code n) .jumps) fun _ =>
-      .bind (.call (a.prog (n + 1))) fun _ => lineThen n (second a b)
+      .bind (.call (a.prog (n + 1))) fun v => lineThen (got v n) (second a b)
   | .early a =>
-    let stops := .tryFinally (.stop (.failure (.user 0))) (.call (a.prog (n + 1))) .jumps
+    let stops := .tryFinally (.stop (.failure (.user n))) (.call (a.prog (n + 1))) .jumps
     .tryFinally (.raise (.user n)) stops .falls
-  | .seq a b => .bind (.call (a.prog (n + 1))) fun _ => lineThen n (second a b)
-  | .recover a b => .recover (fun _ => .takes) (a.prog (n + 1)) fun _ => lineThen n (second a b)
-  | .tryCatch a b => .tryCatch (.call (a.prog (n + 1))) fun _ => lineThen n (second a b)
+  | .seq a b => .bind (.call (a.prog (n + 1))) fun v => lineThen (got v n) (second a b)
+  | .recover a b => .recover (fun _ => .takes) (a.prog (n + 1)) fun s =>
+      lineThen (got (stopNo s) n) (second a b)
+  | .tryCatch a b => .tryCatch (.call (a.prog (n + 1))) fun e =>
+      lineThen (got (errorNo e) n) (second a b)
   | .tryFinally tail a b => .tryFinally (.call (a.prog (n + 1))) (lineThen n (second a b)) tail
   | .ensuring a b => .ensuring (a.prog (n + 1)) (second a b)
   | .scoped a => .scoped (a.prog (n + 1))
-  | .handle clause a => .handle 0 (fun _ => clause.prog (n + 500)) (a.prog (n + 1))
+  | .handle clause a =>
+    .handle 0 (fun v => lineThen (got v n) (clause.prog (n + 500))) (a.prog (n + 1))
 where second (a b : Small) := .call (b.prog (n + 1 + a.size))
 
-/-- A handler and a scope around the program, as in the search. -/
-def Small.closed (p : Small) : Prog := .scoped (.handle 0 (fun _ => .code 999) (p.prog 1))
+/-- A handler and a scope around the program, as in the search. The handler takes no step. -/
+def Small.closed (p : Small) : Prog :=
+  .scoped (.handle 0 (fun v => lineThen (got v 999) (.ret (v + 1))) (p.prog 1))
 
 structure Grammar where
   leaves : List Small
@@ -87,8 +108,9 @@ structure Grammar where
 
 /-- Every kind of node. -/
 def wide : Grammar where
-  leaves := [.ret, .io, .fails, .raise, .throwsReason, .halt, .stop, .ask, .acquire false, .acquire true]
-  unary := [.scoped, .handle .fails, .handle .stop, .handle (.acquire false)]
+  leaves := [.ret, .io, .fails, .raise, .throwsReason, .halt, .stop, .ask, .acquire false,
+      .acquire true]
+  unary := [.scoped, .handle .ret, .handle .fails, .handle .stop, .handle (.acquire false)]
   binary := [.seq, .recover, .tryCatch, .tryFinally .falls, .tryFinally .jumps, .ensuring]
 
 /-- Few kinds, for larger programs in which JavaScript replaces a close. -/
@@ -106,7 +128,8 @@ def blocks : Grammar where
 /-- Handlers whose clause replaces a close, and recoveries whose replacement does. -/
 def clauses : Grammar where
   leaves := [.ask, .ret, .io, .tryFinally .falls .io .raise]
-  unary := [.tryFinally .jumps .io .ret, .tryFinally .falls .io .raise, .tryFinally .falls .stop .raise,
+  unary := [.tryFinally .jumps .io .ret, .tryFinally .falls .io .raise, .tryFinally .falls .stop
+      .raise,
     .tryFinally .falls .stop .ret].map .handle ++ [.recover .stop]
   binary := [.seq, .tryCatch, .tryFinally .falls]
 
@@ -126,11 +149,20 @@ def errors : Grammar where
   unary := [.finalizer, .scoped]
   binary := [.unread, .tryCatch, .tryFinally .falls, .ensuring]
 
-/-- Loops that a cancellation can end. Each round has a step of the host. -/
+/-- Loops that a cancellation can end. Each round has a step of the host, a block, or a
+request to a handler. A plain `finally` may be in the loop or around it. -/
 def loops : Grammar where
-  leaves := [.ret, .io, .stop, .acquire false]
-  unary := [fun a => .loop (.seq a .io), fun a => .loop (.ensuring a .ret), .scoped]
-  binary := [.seq, .recover, .tryCatch, .tryFinally .jumps, .ensuring]
+  leaves := [.ret, .io, .stop, .ask, .acquire false]
+  unary := [fun a => .loop (.seq a .io), fun a => .loop (.ensuring a .ret),
+    fun a => .loop (.seq a .ask), fun a => .loop (.tryFinally .falls .io a), .scoped]
+  binary := [.seq, .recover, .tryCatch, .tryFinally .falls, .tryFinally .jumps, .ensuring]
+
+/-- A handler that only answers, also in cleanup and in a `finally` of a closing program.
+The code after the request says whether it went on. -/
+def answers : Grammar where
+  leaves := [.stop, .ask, .io]
+  unary := [.handle .ret]
+  binary := [.seq, .tryFinally .falls, .ensuring]
 
 def Small.hasLoop : Small → Bool
   | .loop _ => true
@@ -140,17 +172,41 @@ def Small.hasLoop : Small → Bool
   | .scoped a | .finalizer a | .early a => a.hasLoop
   | _ => false
 
-/-- `Stoppable`, for the programs of this file. -/
-def Small.isStoppable (inLoop : Bool) : Small → Bool
-  | .loop a => a.isStoppable true
-  | .early a => !inLoop && !a.hasLoop
-  | .goesOn _ a b => !inLoop && a.isStoppable inLoop && b.isStoppable inLoop
-  | .tryFinally _ a b => !inLoop && a.isStoppable inLoop && !b.hasLoop
-  | .ensuring a b => a.isStoppable inLoop && !b.hasLoop
-  | .handle c a => !c.hasLoop && a.isStoppable inLoop
+/-- `Calm`, for the programs of this file. -/
+def Small.isCalm (mayThrow : Bool) : Small → Bool
+  | .raise | .throwsReason | .forges => mayThrow
+  | .loop _ | .early _ | .goesOn .. | .tryFinally .jumps .. => false
   | .finalizer a => !a.hasLoop
-  | .scoped a => a.isStoppable inLoop
-  | .unread a b | .seq a b | .recover a b | .tryCatch a b => a.isStoppable inLoop && b.isStoppable inLoop
+  | .tryCatch a b => a.isCalm true && b.isCalm mayThrow
+  | .ensuring a b => a.isCalm mayThrow && !b.hasLoop
+  | .unread a b | .seq a b | .recover a b | .handle a b | .tryFinally .falls a b =>
+    a.isCalm mayThrow && b.isCalm mayThrow
+  | .scoped a => a.isCalm mayThrow
+  | _ => true
+
+/-- `Looks`, for the programs of this file. -/
+def Small.looks (asks : Bool) : Small → Bool
+  | .ask => asks
+  | .seq a b => a.looks asks || b.looks asks
+  | .tryCatch a b => a.looks asks && b.looks asks
+  | .recover a _ | .unread a _ | .handle _ a | .tryFinally .falls a _ => a.looks asks
+  | .ret | .halt | .finalizer _ | .goesOn .. | .early _ | .tryFinally .jumps .. => false
+  | _ => true
+
+/-- `Stoppable`, for the programs of this file. -/
+def Small.isStoppable (asks inLoop : Bool) : Small → Bool
+  | .loop a => a.isStoppable asks true && a.looks asks
+  | .early a => !asks && !inLoop && !a.hasLoop
+  | .goesOn _ a b =>
+    !asks && !inLoop && a.isStoppable asks inLoop && b.isStoppable asks inLoop
+  | .tryFinally tail a b => a.isStoppable asks inLoop &&
+    ((!asks && !inLoop && !b.hasLoop) || (tail = .falls && b.isCalm false))
+  | .ensuring a b => a.isStoppable asks inLoop && !b.hasLoop
+  | .handle c a => !c.hasLoop && a.isStoppable asks inLoop
+  | .finalizer a => !a.hasLoop
+  | .scoped a => a.isStoppable asks inLoop
+  | .unread a b | .seq a b | .recover a b | .tryCatch a b =>
+    a.isStoppable asks inLoop && b.isStoppable asks inLoop
   | _ => true
 
 /-- Every program of each size up to the limit. -/
@@ -161,7 +217,7 @@ def smallUpTo (g : Grammar) (limit : Nat) : List Small := Id.run do
     let two := (List.range (size - 2)).flatMap fun i =>
       bySize[i + 1]!.flatMap fun a => bySize[size - 2 - i]!.flatMap fun b => g.binary.map (· a b)
     bySize := bySize.push (one ++ two)
-  return bySize.toList.flatten.filter (·.isStoppable false)
+  return bySize.toList.flatten.filter fun p => p.isStoppable true false || p.isStoppable false false
 
 def grammarNamed : Option String → Grammar
   | some "closing" => closing
@@ -170,6 +226,7 @@ def grammarNamed : Option String → Grammar
   | some "restarts" => restarts
   | some "errors" => errors
   | some "loops" => loops
+  | some "answers" => answers
   | _ => wide
 
 end Cringle.Tracked

@@ -113,7 +113,8 @@ def remember (x : Exit) : Stack → Stack
     match f with
     | .callee _ => f :: .closedCallee x :: remember x k
     | .closer _ => f :: k
-    | .handle .. | .recover .. | .guard .. | .cleaning .. | .replacement _ | .clause _ => .closer x :: f :: k
+    | .handle .. | .recover .. | .guard .. | .cleaning .. | .replacement _
+    | .clause _ => .closer x :: f :: k
     | _ => f :: remember x k
 
 namespace State

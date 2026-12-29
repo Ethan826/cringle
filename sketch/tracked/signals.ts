@@ -172,3 +172,25 @@ export const nextThrown = (marker: Marker): readonly Caught[] => {
   const { leaving } = marker;
   return [leaving._tag === "Thrown" ? leaving.thrown : caught(leaving.failure)];
 };
+
+// Whether the code that runs now is a plain finally of a closing program. The
+// library closes a program by a call to return, which runs that code before it
+// comes back. So this is true only during the call, and nothing else can run
+// in between. Nobody looks for an abort there, and a marker would end the
+// finally early, since the closer answers it with return (F47).
+let isClosingNow = false;
+const during = <A>(closing: boolean, work: () => A): A => {
+  const before = isClosingNow;
+  isClosingNow = closing;
+  try {
+    return work();
+  } finally {
+    isClosingNow = before;
+  }
+};
+/** Closes a generator, or takes its next step in closing. */
+export const whileClosing = <A>(work: () => A): A => during(true, work);
+/** Takes a step of a run. A run inside a closing finally is not closing. */
+export const whileRunning = <A>(work: () => A): A => during(false, work);
+/** Whether a handler may stop at a checkpoint now. */
+export const mayLook = (): boolean => !isClosingNow;

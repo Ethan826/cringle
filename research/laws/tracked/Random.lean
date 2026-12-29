@@ -33,33 +33,40 @@ def closes : Gen Prog := return if (← below 2) = 0 then .stop (.failure (.user
 
 def tail : Gen Tail := return if (← below 2) = 0 then .falls else .jumps
 
+/-- A line that says which value the code got. -/
+def saw (value : Nat) (p : Prog) : Prog := lineThen (got value 0) p
+
 /-- One kind of node, with smaller programs from `sub`. -/
 def node (sub : Gen Prog) : Gen Prog := do
   let a ← sub
   let b ← sub
   let c ← sub
   match ← below 25 with
-  | 0 | 1 | 2 | 3 => return .bind a fun _ => b
+  | 0 | 1 | 2 | 3 => return .bind a fun v => saw v b
   | 4 | 5 => return .call a
-  | 6 | 7 => return .handle (← below 2) (fun _ => a) b
+  | 6 | 7 => return .handle (← below 2) (fun v => saw v a) b
   | 8 | 9 =>
     let kind ← below 4
     return .recover (fun
       | .none => if kind = 0 then .passes else .takes
-      | .failure e => if kind = 1 then .throws (.user 9) else if kind = 2 || e = .user 0 then .takes else .passes)
-      a fun _ => b
-  | 10 | 11 => return .tryCatch a fun _ => b
+      | .failure e =>
+        if kind = 1 then .throws (.user 9) else if kind = 2 || e = .user 0 then .takes else .passes)
+      a fun s => saw (stopNo s) b
+  | 10 | 11 => return .tryCatch a fun e => saw (errorNo e) b
   | 12 | 13 | 14 => return .tryFinally a b (← tail)
   | 15 => return .ensuring a b
   | 16 => return .scoped a
-  | 17 => return .acquire fun _ => a
+  | 17 => return .acquire fun v => saw v a
   | 18 => return .finalizer a
   -- A jump, or a throw that is caught, replaces a close.
   | 19 | 20 => return .bind (.tryFinally (← closes) a .jumps) fun _ => .bind b fun _ => c
   | 21 | 22 =>
-    return .bind (.tryCatch (.tryFinally (← closes) (.raise (.user 8)) .falls) fun _ => a) fun _ => b
+    return .bind (.tryCatch (.tryFinally (← closes) (.raise (.user 8)) .falls) fun _ => a)
+      fun _ => b
   -- An error is on its way when the program stops (F41).
-  | 23 => return .tryCatch (.call (.tryFinally (.raise (.user 7)) (.tryFinally (← closes) a .jumps) .falls)) fun _ => b
+  | 23 =>
+    return .tryCatch
+      (.call (.tryFinally (.raise (.user 7)) (.tryFinally (← closes) a .jumps) .falls)) fun _ => b
   | _ => return .handle 0 (fun _ => a) (.bind (.tryCatch (.ask 0 0) fun _ => b) fun _ => c)
 
 def program : Nat → Gen Prog
@@ -78,7 +85,7 @@ def world (length : Nat) : Gen (Array Input) := do
   for n in [0:length] do
     let reply : Reply := match ← below 10 with
       | 0 => .fail (.user 50) | 1 => .fail reason | 2 => .fail (.abortError reason)
-      | 3 => .fail (.unreadable 1) | _ => .ok 0
+      | 3 => .fail (.unreadable 1) | value => .ok value
     inputs := inputs.push {
       cancel := if n = cancelAt then some reason else none
       breaks := if n ≥ breaksAt then some (.unreadable 0) else none, reply }

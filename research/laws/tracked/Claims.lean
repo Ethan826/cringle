@@ -1,14 +1,11 @@
+import Announce
 import Ending
-import Reading
+import Flight
 /-! The claims of docs/evidence.md, C1a to C2b, as propositions. C3 to C5
 are in ClaimsOfExits.lean. Nothing here is proved. A claim is a check of a trace,
 required of every run of every program, for every answer of the host and every
 moment of cancellation. -/
 namespace Cringle.Tracked
-
-/-- The check holds after any number of steps of any run. -/
-def Always (check : Trace → Bool) : Prop :=
-  ∀ (p : Prog) (world : List Input), check (run p world).trace
 
 /-! ## C1a. An exit closes the program from the inside out -/
 
@@ -61,7 +58,8 @@ def endsAfterBlock : Trace → Bool :=
   atEach fun past e future =>
     -- A failed cleanup of the block, or a tag that threw, is recorded first.
     let isReported := match (future.take 4).filter (!· matches .noticed _) with
-      | .raised _ .endedEarly .library :: _ | .raised .. :: .raised _ .endedEarly .library :: _ => true
+      | .raised _ .endedEarly .library :: _
+      | .raised .. :: .raised _ .endedEarly .library :: _ => true
       | _ => false
     match e with
     | .left b .scope _ | .left b .ensuring _ =>
@@ -71,11 +69,25 @@ def endsAfterBlock : Trace → Bool :=
 where wasClosing (b : Id) (past : Trace) : Bool :=
   past.contains (.clean b .scope .closing) || past.contains (.clean b .ensuring .closing)
 
+/-- When the program of a recovery has closed, one of these follows at once: its replacement,
+the error of a tag that could not be read, the report that the `finally` of a closing program
+ends here, or a cancellation. So the code after the recovery does not simply go on. -/
+def replacesAfterClose : Trace → Bool :=
+  atEach fun _ e future =>
+    match e with
+    | .closed _ =>
+      match future with
+      | .enter _ .replacement :: _ | .raised _ _ .code :: _ | .raised _ .endedEarly .library :: _
+      | .seen :: _ => true
+      | _ => false
+    | _ => true
+
 /-- Limits: the runner fails only where it takes a step outside cleanup (F21). A failure
 while the program already closes is outside the model, so nothing is claimed about it.
 So are the stack limit of rule 11 and the state of `handleWith`. -/
 def C1a : Prop :=
-  Always cleansInsideOut ∧ Always cutsForAReason ∧ Always endsAfterBlock ∧ Ends
+  Always cleansInsideOut ∧ Always cutsForAReason ∧ Always endsAfterBlock ∧
+    Always replacesAfterClose ∧ AlwaysAnnounced runsCleanup ∧ Ends
 
 /-! ## C1b. While a program closes, no code outside its cleanup resumes -/
 
@@ -110,7 +122,13 @@ def closesQuietly (may : Restart) : Trace → Bool :=
       | none => true
     | _ => true
 
-def C1b : Prop := Always (closesQuietly .byPlainFinally)
+/-- An error is an exit too, until something takes it. On its way out it only ends blocks and
+starts their cleanup. It ends at a `catch`, at the library, at a plain `finally` that drops
+it, or at the end of the run (`flight`). So its caller goes on only through a `catch`, and
+that holds for `CleanupError` too (rule 5). -/
+def errorsLeave (t : Trace) : Bool := (landings t).all fun (_, _, landing) => landing ≠ .astray
+
+def C1b : Prop := Always (closesQuietly .byPlainFinally) ∧ Always errorsLeave
 
 /-! ## C2a. A cancellation cannot come between an open and its release -/
 

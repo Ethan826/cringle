@@ -25,8 +25,8 @@ import { resultOf } from "./gate.mjs";
 const model = join(import.meta.dirname, "../research/laws/tracked");
 const shares = 4;
 /** One of these mutants is the control. */
-const expectedMutants = 57;
-const expectedSearches = 10;
+const expectedMutants = 73;
+const expectedSearches = 14;
 const searchPart = "searches";
 const mutantPart = index => `mutants-${index}`;
 export const partIds = [

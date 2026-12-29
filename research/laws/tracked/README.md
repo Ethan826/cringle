@@ -8,15 +8,29 @@ current [design](../../../docs/design.md). The proofs in the folder above are ab
 | File | What it has |
 | --- | --- |
 | [Program.lean](Program.lean) | The programs that the model can describe |
-| [Machine.lean](Machine.lean), [Step.lean](Step.lean) | The state of a run, and what each step does to it |
-| [Meaning.lean](Meaning.lean), [ClaimOfMeaning.lean](ClaimOfMeaning.lean) | C0: a run does what its program says |
-| [Claims.lean](Claims.lean), [Ending.lean](Ending.lean) | C1a, C1b, C2a and C2b |
+| [Machine.lean](Machine.lean) | The state of a run |
+| [Step.lean](Step.lean) | What each step does to that state |
+| [Meaning.lean](Meaning.lean) | What a program means, for C0 |
+| [ClaimOfMeaning.lean](ClaimOfMeaning.lean) | C0: a run does what its program says |
+| [Flight.lean](Flight.lean) | Where each error goes after its throw, for C1b, C4 and C5 |
+| [Announce.lean](Announce.lean) | Programs with extra lines that say what comes next |
+| [Ending.lean](Ending.lean) | When a run ends, for C1a |
+| [Claims.lean](Claims.lean) | C1a, C1b, C2a and C2b |
 | [ClaimsOfExits.lean](ClaimsOfExits.lean) | C3, C4 and C5 |
-| [Meets.lean](Meets.lean), [MeetsMore.lean](MeetsMore.lean) | Runs that the claims must accept |
-| [Rejects.lean](Rejects.lean), [RejectsMore.lean](RejectsMore.lean) | Runs that the claims must reject |
+| [Meets.lean](Meets.lean) | Runs that the claims must accept |
+| [MeetsMore.lean](MeetsMore.lean) | The same, after the first attack |
+| [MeetsErrors.lean](MeetsErrors.lean) | The same, after the second attack |
+| [Rejects.lean](Rejects.lean) | Runs that the claims must reject |
+| [RejectsMore.lean](RejectsMore.lean) | The same, after the first attack |
+| [RejectsErrors.lean](RejectsErrors.lean) | The same, after the second attack |
 
-C0 is new. The other claims are about the events of a run and do not mention the program. C0 says
-that the events are the ones the program asks for.
+C0 says that the events of a run are the ones its program asks for. Most of the other claims look
+only at the events. There are three exceptions:
+
+- `Ends` in C1a is about finite programs and about loops that a cancellation can end.
+- C2b also counts the releases that are still on the machine's stack.
+- Parts of C1a, C4 and C5 run a program with extra lines in it. The events alone cannot show that a
+  cleanup did nothing, since that is the right run of a program with an empty cleanup.
 
 ```sh
 sh research/laws/tracked/build.sh          # compiles everything
@@ -28,17 +42,21 @@ bun tools/lean-parts.mjs run mutants-0     # a quarter of the planted mistakes, 
 runs every search and all four quarters on each push. [searches.txt](searches.txt) lists the
 searches. Each line of [mutants.txt](mutants.txt) changes the model or a claim, and names the
 claims that must then be false for some run. The check fails if other claims are false, or fewer.
-There are 56 such mistakes, and one line that adds only a space, as a control.
+There are 72 such mistakes, and one line that adds only a space, as a control. Ten of the lines
+plant the same mistake in the machine and in the reader of C0. C0 cannot see those, and another
+claim has to.
 
 ## Limits
 
-- The searches are bounded. They cover programs with up to five parts,
+- The searches are bounded. They cover programs with up to six parts,
   and random ones that are larger. They prove nothing.
-- One agent wrote the model and C0. The searches cannot find a mistake that is in both.
-- The search of `Ends`, the part of C1a about loops, tries only loop bodies that end in a step or
-  an `ensuring`.
+- C0 cannot see a mistake that is in both the model and its reader. The other claims notice the ten
+  that we planted, and may miss others. If a value were wrong in both, only a few cases would show.
+- `Ends` leaves out a loop with a plain `finally` that jumps or throws, since it can run on after
+  the close. It also leaves out a clause with a loop, since a cleanup may ask for it.
 - The model does not cover the stack limit of rule 11 or the state of `handleWith`.
-- In five bounded comparisons, the prototype and the model agreed on every run. They left out loops
-  and failures of the runner.
+- On 2026-12-28 we compared the prototype with the model on eight bounded sets of programs, 93,763
+  runs on Node, with values, errors and loops. They agreed on every run. The comparison leaves out
+  failures of the runner, and no gate repeats it yet.
 
-A second agent attacks the statements next. Then Ethan reads them.
+A fresh agent attacks the statements a third time. Then Ethan reads them.

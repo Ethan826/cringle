@@ -51,8 +51,8 @@ Every program also has an outer scope and an outer handler.
 | --- | ---: | ---: |
 | wide: every kind of node, up to size 5 | 242,410 | 1,738,840 |
 | deep: fewer kinds of node, up to size 6 | 33,390 | 268,308 |
-| closing: programs inside a plain `finally`, up to size 6 | 317,624 | 1,894,176 |
-| closing on Node, up to size 5 | 35,768 | 207,408 |
+| closing: programs inside a plain `finally`, up to size 6 | 519,392 | 2,947,500 |
+| closing on Node, up to size 5 | 47,048 | 259,416 |
 | random: every kind of node in wide, sizes 6 to 15, a fixed seed | 90,000 | 853,280 |
 | random on Node | 20,000 | 190,368 |
 
@@ -65,8 +65,8 @@ request, plain code that cancels the run, `acquireRelease` with a release that w
 stops or opens a resource. The deep search uses return, a working step, a stop, a request, a
 working resource, `scoped`, a handler that stops, `seq`, `catchTag` and
 `ensuring`. The closing search has a plain `finally` that runs a whole program, a release
-without an open, a throw of the abort reason, and a handler whose clause throws in its own
-`finally`. It leaves out `acquireRelease` and code that cancels its own run.
+without an open, a throw of the abort reason, a handler that answers without a
+step, and one whose clause throws in its own `finally`. It leaves out `acquireRelease` and code that cancels its own run.
 
 ## The monad laws
 
@@ -78,6 +78,10 @@ same work in the same order and end with the same exit. That is 202,776 comparis
 fails. `laws.mjs twice` plants a `flatMap` that runs its callback twice, and the search rejects it.
 
 It leaves out larger programs, handlers as wrappers and `map`.
+
+A new kind of program goes into every set, or this page says why not. F46 and F47 are the same gap
+in two sets. The deep set has few kinds, so that it reaches larger programs, and leaves out a
+handler that only answers.
 
 ## What it leaves out
 

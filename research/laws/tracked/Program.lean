@@ -122,9 +122,10 @@ def Kind.cleans : Kind → Bool
   | .scope | .ensuring | .plain => true
   | _ => false
 
-/-- What was on its way out when a cleanup started. -/
+/-- What was on its way out when a cleanup started, or when a clause ended. -/
 inductive Why
-  | returned
+  /-- The code returned this value. -/
+  | returned (v : Val := 0)
   | threw (no : Nat)
   | closing
 deriving DecidableEq, Repr
@@ -161,9 +162,10 @@ inductive Event
   | enter (block : Id) (kind : Kind)
   | clean (block : Id) (kind : Kind) (why : Why)
   | left (block : Id) (kind : Kind) (how : Ending)
-  /-- The clause of this handler starts, and later is over. -/
+  /-- The clause of this handler starts, and later is over. It gave an answer only if it
+  returned. -/
   | asked (handler : Id)
-  | answered (handler : Id)
+  | answered (handler : Id) (why : Why := .returned)
   /-- A stop starts to close the program, up to a recovery or the whole run. -/
   | stopped (s : Stop) (to : Option Id)
   /-- The program of that recovery has closed. -/

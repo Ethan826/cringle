@@ -18,6 +18,7 @@ import {
   isTrue,
   matchLeaving,
   thrownAgain,
+  whileRunning,
   type Caught,
   type Stop,
 } from "./signals.ts";
@@ -76,7 +77,7 @@ function* interpret<A, S>(
     const isAborted = () => isFree() && signal?.aborted === true;
     // The places of each cleanup that is open, from the outside in.
     const open: Places[] = [];
-    let step = source.next();
+    let step = whileRunning(source.next);
     while (!step.done) {
       const request = step.value;
       let move = source.next;
@@ -115,7 +116,7 @@ function* interpret<A, S>(
             return cancelled(reason());
           },
         );
-      step = move();
+      step = whileRunning(move);
     }
     return done(step.value);
   }

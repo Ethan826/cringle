@@ -1,6 +1,6 @@
 import { drive, forward } from "./exits.ts";
 import { gen, type Program, type Steps } from "./program.ts";
-import { asksFor, mark, request, type Request } from "./signals.ts";
+import { asksFor, mark, mayLook, request, type Request } from "./signals.ts";
 import type { IfSingle, Single } from "./single.ts";
 
 declare const variance: unique symbol;
@@ -78,7 +78,7 @@ export const handleWith =
           );
           // The runner looks for an abort at every marker. Without this one, a
           // loop could ask a clause that takes no step forever (F46).
-          yield mark("closed");
+          if (mayLook()) yield mark("closed");
           signal.resume(given);
         }
       }

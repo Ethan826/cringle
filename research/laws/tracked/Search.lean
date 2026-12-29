@@ -1,3 +1,4 @@
+import Announce
 import ClaimsOfExits
 import ClaimOfMeaning
 import Small
@@ -14,8 +15,9 @@ deriving Repr
 def lastLine (t : Trace) : Nat :=
   t.reverse.findSome? (fun | .code n => some n | _ => none) |>.getD 0
 
-/-- Runs a program until it settles, and answers its steps. -/
-def play (p : Prog) (moment : Moment) (fuel := 400) : State := Id.run do
+/-- Runs a program until it settles, and answers its steps. With `values`, each step answers
+with its own number. -/
+def play (p : Prog) (moment : Moment) (fuel := 400) (values := false) : State := Id.run do
   let mut s := start p
   let mut steps := 0
   for n in [0:fuel] do
@@ -26,9 +28,10 @@ def play (p : Prog) (moment : Moment) (fuel := 400) : State := Id.run do
       if m = steps + 1 then some (.unreadable 0) else none else none else none
     if let .machine m := moment then if m = n then cancel := some reason
     if let .run (.code label) := s.mode then
-      if label ≥ haltLabel then cancel := some reason
+      if haltLabel ≤ label && label < receivedLabel then cancel := some reason
     if s.mode matches .wait .. then
       steps := steps + 1
+      if values then reply := .ok steps
       let line := lastLine s.trace
       if failLabel ≤ line && line < haltLabel then reply := .fail (.user (line - failLabel))
       if let .host m rejects := moment then
@@ -46,19 +49,28 @@ def faultsIn (p : Prog) (s : State) (loops := false) : List String :=
   let balanced := (opened t).all fun r => attempts r t + (held s.stack).count r = 1
   let ends := s.mode matches .settled || (loops && (canceledBy t).isNone)
   [("C0", isRunOf (t.length + 200) p t),
-    ("C1a", cleansInsideOut t && cutsForAReason t && endsAfterBlock t && ends), ("C1b", closesQuietly .byPlainFinally t),
+    ("C1a", cleansInsideOut t && cutsForAReason t && endsAfterBlock t && replacesAfterClose t
+      && ends),
+    ("C1b", closesQuietly .byPlainFinally t && errorsLeave t),
     ("C2a", ownsAtOnce t), ("C2b", releasesInOrder t && balanced),
-    ("C3", stopsWhenCanceled .byPlainFinally t && awaitsSteps t), ("C4", keepsErrors t),
-    ("C5", endsOrThrows t && exitIsRight t)].filterMap fun (name, holds) => if holds then none else some name
+    ("C3", stopsWhenCanceled .byPlainFinally t && awaitsSteps t),
+    ("C4", keepsErrors t && failsAfterSuccess t && stopsStayInCleanup t),
+    ("C5", endsOrThrows t && exitIsRight t)].filterMap
+      fun (name, holds) => if holds then none else some name
+
+/-- The parts of the claims about programs that announce. The trace is one of `announced p`. -/
+def announcedFaultsIn (t : Trace) : List String :=
+  [("C1a", runsCleanup t), ("C4", reportsStops t), ("C5", endsWithValue t)].filterMap
+    fun (name, holds) => if holds then none else some name
 
 /-- How many steps the machine takes without a cancellation. One that comes later
 changes nothing. -/
 def stepsOf (p : Prog) (most : Nat) : Nat :=
-  (List.range most).find? (fun n => (play p .never n).mode matches .settled) |>.getD most
+  (List.range most).find? (fun n => (play p .never n true).mode matches .settled) |>.getD most
 
 /-- The search tries these. For a loop, it tries the first `most` steps. -/
 def moments (p : Prog) (most : Nat) : List Moment :=
-  let t := (play p .never most).trace
+  let t := (play p .never most true).trace
   let steps := t.countP (· matches .began ..)
   .never :: (List.range (min most (stepsOf p most))).map .machine ++
     (List.range steps).flatMap fun n =>
@@ -74,7 +86,7 @@ def search (g : Grammar) (limit : Nat) : IO Unit := do
     let loops := small.hasLoop
     for moment in moments p (if loops then 40 else 400) do
       runs := runs + 1
-      let s := play p moment (if loops then 160 else 400)
+      let s := play p moment (if loops then 160 else 400) true
       let faults := faultsIn p s loops
       if !faults.isEmpty then
         bad := bad + 1

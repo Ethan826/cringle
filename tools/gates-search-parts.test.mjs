@@ -53,7 +53,7 @@ const refused = [
   [
     "a lost program in one quarter",
     withOutput("closing-3", outputOf(partOf("closing-3"), quarter - 1)),
-    ["closing: 317623 programs, expected 317624"],
+    ["closing: 519391 programs, expected 519392"],
   ],
   [
     "a disagreement",

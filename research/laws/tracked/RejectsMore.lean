@@ -20,18 +20,22 @@ def callerOf (rest : Prog) : Prog := seq (.tryFinally Meets.stop (.code 1) .fall
 /-- The next code of the caller is in a block, whose cleanup the first C1b trusted. -/
 def resumesInFinally : Trace :=
   resumes [.enter 1 .plain, .clean 1 .plain .returned, .code 3, .left 1 .plain .finished]
-#guard rejectedFor (callerOf (.tryFinally (.ret 0) (.code 3) .falls)) resumesInFinally = ["C0", "C1b"]
+#guard rejectedFor (callerOf (.tryFinally (.ret 0) (.code 3) .falls)) resumesInFinally =
+    ["C0", "C1b"]
 def resumesInEnsuring : Trace :=
   resumes [.enter 1 .ensuring, .clean 1 .ensuring .returned, .code 3, .began 2 false true,
     .ended 2 (.ok 0), .left 1 .ensuring .finished]
-#guard rejectedFor (callerOf (.ensuring (.ret 0) (seq (.code 3) .host))) resumesInEnsuring = ["C0", "C1a", "C1b"]
+#guard rejectedFor (callerOf (.ensuring (.ret 0) (seq (.code 3) .host))) resumesInEnsuring =
+    ["C0", "C1a", "C1b"]
 /-- The caller only throws, or only catches a stop. -/
-def resumesWithThrow : Trace := resumes [.raised 1 boom .code, .noticed 1] (.settled (.stopped failure) [(1, boom)])
+def resumesWithThrow : Trace := resumes [.raised 1 boom .code, .noticed 1]
+    (.settled (.stopped failure) [(1, boom)])
 #guard rejectedFor (callerOf (.raise boom)) resumesWithThrow = ["C0", "C1b"]
 
 /-- After a cancellation the program asks a handler. -/
 def asksAfter (rest : List Event) : Trace :=
-  [.start, .enter 0 .handler, .began 1 false false, .cancel reason, .ended 1 (.ok 0), .seen] ++ rest ++
+  [.start, .enter 0 .handler, .began 1 false false, .cancel reason, .ended 1 (.ok 0), .seen] ++
+    rest ++
     [.left 0 .handler .finished, canceled]
 def asksTwice : Prog := .handle 0 (fun _ => .ret 0) (seq .host (.ask 0 0))
 #guard rejectedFor asksTwice (asksAfter [.asked 0, .answered 0]) = ["C0", "C1b", "C3"]
@@ -39,8 +43,10 @@ def asksTwice : Prog := .handle 0 (fun _ => .ret 0) (seq .host (.ask 0 0))
 
 /-- F39. The clause throws while it closes, and the asker catches that. -/
 def askerGoesOn (noticed rest : List Event) (errors : List (Nat × Err)) : Trace :=
-  [.start, .enter 0 .handler, .asked 0, .enter 1 .plain, .stopped failure none, .clean 1 .plain .closing,
-    .raised 2 boom .code, .left 1 .plain .cut] ++ noticed ++ [.answered 0] ++ rest ++
+  [.start, .enter 0 .handler, .asked 0, .enter 1 .plain, .stopped failure none, .clean 1 .plain
+    .closing,
+    .raised 2 boom .code, .left 1 .plain .cut] ++ noticed ++
+    [.answered 0 (if noticed = [] then .threw 2 else .closing)] ++ rest ++
     [.left 0 .handler .finished, .settled (.stopped failure) errors]
 def closingClause : Prog := asker (.tryFinally Meets.stop (.raise boom) .falls)
 #guard rejectedFor closingClause (askerGoesOn [] [.caught 2, .code 1, .code 2] []) = ["C0", "C1b"]
@@ -49,18 +55,22 @@ def closingClause : Prog := asker (.tryFinally Meets.stop (.raise boom) .falls)
 /-- F42. The replacement throws while it closes, and the caller of the recovery catches it. -/
 def callerWakes (kept rest : List Event) (errors : List (Nat × Err)) : Trace :=
   [.start, .enter 0 .recovery, .stopped failure (some 0), .closed 0, .enter 1 .replacement,
-    .enter 2 .plain, .began 3 false false, .cancel reason, .ended 3 (.ok 0), .seen, .clean 2 .plain .closing,
-    .raised 4 boom .code, .left 2 .plain .cut] ++ kept ++ [.left 1 .replacement .finished] ++ rest ++
+    .enter 2 .plain, .began 3 false false, .cancel reason, .ended 3 (.ok 0), .seen, .clean 2 .plain
+        .closing,
+    .raised 4 boom .code, .left 2 .plain .cut] ++ kept ++ [.left 1 .replacement .finished] ++
+        rest ++
     [.settled (.cancelled reason) errors]
 def closingReplacement : Prog := recovers (.tryFinally .host (.raise boom) .falls)
-#guard rejectedFor closingReplacement (callerWakes [] [.caught 4, .code 1, .code 2] []) = ["C0", "C1b", "C3"]
+#guard rejectedFor closingReplacement (callerWakes [] [.caught 4, .code 1, .code 2] []) =
+    ["C0", "C1b", "C3"]
 #guard rejectedFor closingReplacement (callerWakes [.noticed 4] [] [(4, boom)]) = []
 
 /-! ## C3: no look after a block, and the wrong signal -/
 
 /-- The cancellation came in the cleanup of `ensuring`, and the program goes on. -/
 def noLook (shielded : Bool) (rest : List Event) : Trace :=
-  [.start, .enter 0 .ensuring, .clean 0 .ensuring .returned, .began 1 false shielded, .cancel reason,
+  [.start, .enter 0 .ensuring, .clean 0 .ensuring .returned, .began 1 false shielded,
+    .cancel reason,
     .ended 1 (.ok 0), .left 0 .ensuring .finished] ++ rest
 def thenCode : Prog := seq (.ensuring (.ret 0) .host) (.code 5)
 #guard rejectedFor thenCode (noLook true [.code 5, .settled (.done 0) []]) = ["C0", "C3"]
@@ -91,8 +101,10 @@ def inOrder (errors : List (Nat × Err)) : Trace :=
 #guard rejectedFor twoErrors (inOrder [(2, boom), (5, .user 2)]) = ["C0", "C4"]
 /-- A forged `CleanupError` names an error, and the exit leaves that error out. -/
 def hidesByForgery : Trace :=
-  [.start, .enter 0 .ensuring, .raised 1 (.cleanup 0 [2]) .code, .noticed 1, .clean 0 .ensuring (.threw 1),
-    .raised 2 boom .code, .noticed 2, .left 0 .ensuring .finished, .settled (.defect 1 (.cleanup 0 [2])) []]
+  [.start, .enter 0 .ensuring, .raised 1 (.cleanup 0 [2]) .code, .noticed 1, .clean 0 .ensuring
+    (.threw 1),
+    .raised 2 boom .code, .noticed 2, .left 0 .ensuring .finished, .settled
+        (.defect 1 (.cleanup 0 [2])) []]
 #guard rejectedFor (.ensuring (.raise (.cleanup 0 [2])) (.raise boom)) hidesByForgery = ["C0", "C4"]
 /-- Decision 59. Plain code throws the abort reason, and the exit is a defect. -/
 def reasonInPlainCode (primary : Primary) : Trace :=

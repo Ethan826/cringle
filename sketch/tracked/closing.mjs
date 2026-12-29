@@ -398,3 +398,55 @@ test("Rule 8: a loop that reaches no checkpoint goes on after an abort", async (
     assert.deepEqual(exit, cancelled("why"));
   }
 });
+
+test("F47: a closing finally goes on after its own handler answers", () => {
+  const events = [];
+  const cleaning = handle(
+    ask,
+    () => idle,
+  )(
+    gen(function* () {
+      yield* ask(0);
+      events.push("answered");
+      yield* ask(0);
+    }),
+  );
+  const closing = gen(function* () {
+    try {
+      yield* stop;
+    } finally {
+      yield* cleaning;
+      events.push("rest");
+    }
+  });
+  const caller = gen(function* () {
+    yield* closing;
+    events.push("caller went on");
+  });
+  assert.deepEqual(runSyncExit(caller), stop);
+  assert.deepEqual(events, ["answered", "rest"]);
+});
+
+test("F47: a run inside a closing finally still sees its own abort", async () => {
+  const controller = new AbortController();
+  let round = 0;
+  let inner;
+  const loop = gen(function* () {
+    while (round < 1000) {
+      round += 1;
+      if (round === 3) controller.abort("why");
+      yield* ask(0);
+    }
+  });
+  const closing = gen(function* () {
+    try {
+      yield* stop;
+    } finally {
+      // It runs up to its first wait inside this finally.
+      inner = runPromiseExit(handle(ask, () => idle)(loop), controller.signal);
+    }
+  });
+  assert.deepEqual(runSyncExit(closing), stop);
+  assert.deepEqual(await inner, cancelled("why"));
+  assert.equal(round, 3);
+});

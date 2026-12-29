@@ -32,7 +32,7 @@ statements for C1a to C5 exists. Nothing in it is proved, and Ethan has not read
 **State on 2026-12-28, at the third reset.** Every part of `verify` passed on `15cb523`. `git status` says what is not
 committed. The
 drafts in `docs/tasks` that Git does not know stay out. `R` stands for
-`~/Desktop/projects/cringle-runs`, and `S` for `/private/tmp/claude-501/s/107998356638/scratchpad`.
+`~/Desktop/projects/cringle-runs`, and `S` for `/private/tmp/claude-501/s/311265365810/scratchpad`.
 
 Do these in order.
 
@@ -48,14 +48,12 @@ Do these in order.
    so look at `uptime` first.
 3. **Done: the push** of `71a6e8a`. What the reviews left is in `R/push-2026-12-28` and in the
    [backlog](docs/backlog.md).
-4. **The Lean statements.** The draft is in
+4. **The Lean statements.** The repaired draft is in
    [research/laws/tracked](research/laws/tracked/README.md). `lean.yml` runs its searches and planted
-   mistakes on each push. A second agent attacked it ([decision 59](docs/decisions.md)). Its report is
-   `R/attack-lean-2/report.md`, and its experiments are beside it. It found no run that breaks a
-   claim, but C1b, C4 and C5 accept bad runs and the searches check no values. Repair those, and then
-   Ethan reads the statements. Prove nothing until Ethan has approved them.
-   [Decision 77](docs/decisions.md) approved the repair and a third attack. The model also needs the
-   new checkpoint of rule 8 ([F46](docs/findings.md)).
+   mistakes on each push. Two agents have attacked it, and the last repair is in
+   `R/repair-lean-2/report.md`. A third attack is running or done
+   ([decision 77](docs/decisions.md)), in `S/attack3`. After it, Ethan reads the statements. Prove
+   nothing until Ethan has approved them. The repair found [F47](docs/findings.md), which is fixed.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
    the trial is in `R/task2`. A fresh agent attacked both, and its report is
    `R/task2-attack/report.md`. The worst finding was that the trial lost the tag of an error written

@@ -12,25 +12,34 @@ def shows (p : Prog) (moment : Moment) (wanted : List Event) : Bool :=
 
 /-- Two files, the second opened while the first is open. -/
 def files (body : Prog) : Prog :=
-  .scoped (.bind (.acquire fun _ => .host) fun _ => .bind (.acquire fun _ => .raise boom) fun _ => body)
+  .scoped (.bind (.acquire fun _ => .host) fun _ => .bind (.acquire fun _ => .raise boom) fun _ =>
+      body)
 
 -- C1a: a stop closes three kinds of block from the inside out.
 #guard shows (.ensuring (.tryFinally (.scoped stop) (.code 1) .falls) (.code 2)) .never
-  [.clean 2 .scope .closing, .clean 1 .plain .closing, .code 1, .clean 0 .ensuring .closing, .code 2,
+  [.clean 2 .scope .closing, .clean 1 .plain .closing, .code 1, .clean 0 .ensuring .closing,
+    .code 2,
     .left 0 .ensuring .finished]
 
 -- C1b: the helper of F1. Its `finally` asks, is refused, and the caller stays closed.
-def helper : Prog := .tryFinally stop (.bind (.code 1) fun _ => .bind (.ask 0 0) fun _ => .code 2) .falls
+def helper : Prog := .tryFinally stop (.bind (.code 1) fun _ => .bind (.ask 0 0) fun _ => .code 2)
+    .falls
 def caller : Prog := .handle 0 (fun _ => .ret 0) (.bind helper fun _ => .code 3)
-#guard shows caller .never [.stopped (.failure (.user 0)) none, .code 1, .raised 2 .refused .library]
-#guard !(play caller .never).trace.contains (.code 2) && !(play caller .never).trace.contains (.code 3)
+#guard shows caller .never [.stopped (.failure (.user 0)) none, .code 1, .raised 2 .refused
+    .library]
+#guard !(play caller .never).trace.contains (.code 2) && !(play caller .never).trace.contains
+    (.code 3)
 
 -- C1b, the exceptions: a throw that is caught (F8), and a jump.
-def f8 : Prog := .bind (.tryCatch (.tryFinally stop (.raise boom) .falls) fun _ => .code 1) fun _ => .code 2
+def f8 : Prog := .bind (.tryCatch (.tryFinally stop (.raise boom) .falls) fun _ => .code 1) fun _ =>
+    .code 2
 def jump : Prog := .bind (.tryFinally stop (.code 1) .jumps) fun _ => .code 2
-#guard shows f8 .never [.raised 1 boom .code, .caught 1, .code 2, .settled (.stopped (.failure (.user 0))) []]
-#guard shows jump .never [.left 0 .plain .jumped, .code 2, .settled (.stopped (.failure (.user 0))) []]
-#guard !closesQuietly .never (play f8 .never).trace && !closesQuietly .never (play jump .never).trace
+#guard shows f8 .never [.raised 1 boom .code, .caught 1, .code 2, .settled
+    (.stopped (.failure (.user 0))) []]
+#guard shows jump .never [.left 0 .plain .jumped, .code 2, .settled (.stopped (.failure (.user 0)))
+    []]
+#guard !closesQuietly .never (play f8 .never).trace && !closesQuietly .never
+    (play jump .never).trace
 
 -- C2a, C3: the cancellation comes while a file opens. The scope owns the file,
 -- the program does not go on, and the file is released.
@@ -44,7 +53,8 @@ def jump : Prog := .bind (.tryFinally stop (.code 1) .jumps) fun _ => .code 2
     .raised 5 (.cleanup 0 [3]) .library, .settled (.defect 5 (.cleanup 0 [3])) []]
 -- C2b: a handler's file belongs to the scope around the handler.
 #guard shows (.scoped (.handle 0 (fun _ => .acquire fun _ => .ret 0) (.scoped (.ask 0 0)))) .never
-  [.asked 1, .owned 3 0, .answered 1, .clean 2 .scope .returned, .clean 0 .scope .returned, .release 3 0]
+  [.asked 1, .owned 3 0, .answered 1, .clean 2 .scope .returned, .clean 0 .scope .returned,
+    .release 3 0]
 -- C2b: a program that never ends is covered at every step.
 def endless : Prog := .forever (.scoped (.acquire fun _ => .host))
 #guard faultsIn endless (play endless .never (fuel := 300)) = ["C1a"]
@@ -56,7 +66,8 @@ def endless : Prog := .forever (.scoped (.acquire fun _ => .host))
 
 -- C4: F18. The block threw, its cleanup failed, and the abort came meanwhile.
 #guard shows (.ensuring (.raise boom) (.bind .host fun _ => .raise (.user 2))) (.host 1 none)
-  [.raised 1 boom .code, .cancel reason, .raised 3 (.user 2) .code, .settled (.defect 1 boom) [(3, .user 2)]]
+  [.raised 1 boom .code, .cancel reason, .raised 3 (.user 2) .code, .settled (.defect 1 boom)
+    [(3, .user 2)]]
 -- C4: an error of `ensuring` in the `finally` of a closing program is reported.
 #guard shows (.tryFinally stop (.ensuring (.ret 1) (.raise boom)) .falls) .never
   [.raised 2 boom .code, .raised 3 (.cleanup 1 [2]) .library,
@@ -85,7 +96,8 @@ def restartsOnly (p : Prog) : Bool :=
 #guard restartsOnly f8 && restartsOnly jump
 
 -- C3: a cancellation before the run. No code runs.
-#guard (play (.code 1) (.machine 0)).trace = [.cancel reason, .seen, .settled (.cancelled reason) []]
+#guard (play (.code 1) (.machine 0)).trace =
+    [.cancel reason, .seen, .settled (.cancelled reason) []]
 
 -- C5: both kinds of abort, and three errors that are none.
 def rejects (e : Err) : Primary × List (Nat × Err) :=

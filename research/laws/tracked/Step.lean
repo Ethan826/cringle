@@ -101,7 +101,7 @@ def answer (s : State) (step : Id) (opens : Option (Id × (Val → Prog))) : Rep
     | _, _ => s.throw e .host
 
 def why : Out → Why
-  | .value _ => .returned
+  | .value v => .returned v
   | .thrown no _ => .threw no
   | .leave _ => .closing
 
@@ -168,7 +168,9 @@ def pass (s : State) (o : Out) (f : Frame) : State :=
   | .handle id .., _ => on.emit [.left id .handler .finished]
   | .replacement id, _ => on.emit [.left id .replacement .finished]
   | .callee id, _ => on.emit [.left id .generator .finished]
-  | .clause id, _ => on.emit [.answered id]
+  -- An answer is a checkpoint (rule 8). A clause that threw or was closed gave none.
+  | .clause id, .value v => (s.emit [.answered id (why o)]).look (.value v)
+  | .clause id, _ => on.emit [.answered id (why o)]
   | .tryFinally id cleanup tail, _ =>
     (s.emit [.clean id .plain (why o)]).push (.inFinally id o tail) cleanup
   | .inFinally id out tail, _ => s.endFinally id out tail o
@@ -180,7 +182,8 @@ def pass (s : State) (o : Out) (f : Frame) : State :=
     (s.emit [.clean id kind (why o)]).tidy id kind owed o []
   | .cleaning id kind owed (.value v) errors, .thrown no e =>
     (s.notice no).tidy id kind owed (.value v) (errors ++ [(no, e)])
-  | .cleaning id kind owed out errors, .thrown no e => (s.note [(no, e)]).tidy id kind owed out errors
+  | .cleaning id kind owed out errors, .thrown no e =>
+    (s.note [(no, e)]).tidy id kind owed out errors
   | .cleaning id kind owed out errors, _ => s.tidy id kind owed out errors
   | _, _ => on
 

@@ -62,7 +62,8 @@ export const grammars = {
       // As one leaf, so that small programs have it inside every wrapper.
       failing,
     ],
-    unary: [wrap.scoped, wrap.handle(failsLast)],
+    // A handler that only answers also runs inside a closing finally (F47).
+    unary: [wrap.scoped, wrap.handle(failsLast), wrap.handle(clauses.answers)],
     binary: [last, ...Object.values(join)],
   },
 };

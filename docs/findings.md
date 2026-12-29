@@ -117,6 +117,19 @@ Code in a cleanup catches an error that a block has thrown again, does more work
 the same error. The library cannot tell that from an error that passes through a plain `finally`,
 so the error keeps its first place.
 
+### F47. A handler's answer could end a closing finally. Fixed.
+
+This came from the fix of F46. A program closes, and its plain `finally` runs a program with a
+handler of its own. When the handler answered, the new checkpoint told the closer that the
+`finally` was at a stop. The closer then called `return`, and the rest of the `finally` was skipped
+without a report. The agent that repaired the draft Lean statements found this when it compared the
+prototype with the model. It happened on Node and Bun.
+
+Nobody looks for an abort in a closing `finally`, so a handler there now skips the checkpoint. The
+library calls `return` itself and that call runs the `finally` before it comes back, so the library
+knows when it is closing. The search had missed this because its programs for a closing `finally`
+had no handler that only answers. They have one now, and the search finds the defect at size 4.
+
 ### F46. A loop that only asks a pure handler could not be canceled. Fixed.
 
 Rule 8 of the [design](design.md) said that a canceled run ends if every step and release ends and

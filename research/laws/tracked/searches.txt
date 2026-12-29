@@ -1,10 +1,14 @@
-810|3 wide
-8650|4 wide
+910|3 wide
+11160|4 wide
 1398|5 closing
 5588|5 blocks
 12244|5 clauses
 4452|5 restarts
 7255|5 errors
-864|4 loops
+2550|4 loops
+3474|6 answers
 150000|150000 random 5 31
 60000|60000 random 7 32
+150000|150000 values 5 41 0
+100000|100000 values 6 42 1
+100000|100000 values 6 43 2

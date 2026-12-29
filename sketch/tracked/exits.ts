@@ -10,6 +10,7 @@ import {
   report,
   spoiled,
   thrown,
+  whileClosing,
   withMore,
   withoutLeaving,
   type Caught,
@@ -93,7 +94,7 @@ export function* close<S, S2>(
   leaving?: Leaving,
   last: Marker = mark("closed", leaving),
 ): Steps<S2, void> {
-  const shut = () => iterator.return(undefined);
+  const shut = () => whileClosing(() => iterator.return(undefined));
   let move = shut;
   let depth = 0;
   let closed = false;

@@ -318,3 +318,7 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 83. 2026-12-28. The coordinator may commit the search for the monad laws locally, as a part of
     `bun run check`. `AGENTS.md` gets a line: a suggestion of a new feature of the types says whether
     anyone has searched for prior art. "Yes."
+84. 2026-12-28. The coordinator may commit locally the fix of F47, the larger search, the repaired
+    draft of the Lean statements and the pages. The comparison of the prototype with the Lean model
+    becomes a part of the Lean workflow, which Ethan sees before a push. A new kind of program in
+    the search goes into every set of programs, or the search page says why not. "Yes."

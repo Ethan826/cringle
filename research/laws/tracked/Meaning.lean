@@ -151,7 +151,7 @@ def enter (kind : Kind) : Read Id := do
   return id
 
 def why : Out → Why
-  | .value _ => .returned
+  | .value v => .returned v
   | .thrown no _ => .threw no
   | .leave _ => .closing
 

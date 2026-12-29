@@ -54,8 +54,11 @@ def reads : Nat → List Around → Prog → Read Out
       | .found (id, clause, outside) =>
         event (.asked id)
         let out ← part (reads n outside (clause v))
-        event (.answered id)
-        return out
+        event (.answered id (why out))
+        -- The runner looks before the program that asked goes on (rule 8).
+        match out with
+        | .value _ => look around out
+        | _ => return out
     | .acquire release =>
       match scopeOf false now with
       | .forbidden x => refuse x .refused
@@ -137,7 +140,8 @@ def reads : Nat → List Around → Prog → Read Out
       noticeOut out
       event (.clean id .scope (why out))
       let owed := (← get).owed.filter (·.1 = id)
-      let errors ← cleansUp id out (reads n (.cleanup :: now)) (owed.map fun (_, r, c) => (some r, c))
+      let errors ← cleansUp id out (reads n (.cleanup :: now))
+        (owed.map fun (_, r, c) => (some r, c))
       event (.left id .scope .finished)
       ends around out errors
     | .forever p =>
@@ -155,7 +159,8 @@ def readsRun (fuel : Nat) (p : Prog) : Read Unit := do
   let page ← get
   let primary : Primary := match out with
     | .value v => .done v
-    | .thrown no e => if page.canceled.any (isAbort e) then .cancelled (page.canceled.getD e) else .defect no e
+    | .thrown no e =>
+      if page.canceled.any (isAbort e) then .cancelled (page.canceled.getD e) else .defect no e
     | .leave (.stop s _) => .stopped s
     | .leave (.cancelled reason) => .cancelled reason
     | .leave (.defect no e) => .defect no e
