@@ -42,7 +42,8 @@ write programs. It covers the body of a `gen`, a handler's clause and every call
 - A program may change state that it creates during the run, if nothing outside the run can see it
   change. A handler keeps such state in `handleWith`. It may return the finished state, as a
   handler that collects a log does.
-- An environment is constant. If something in it acts or changes, that part is itself a program.
+- An environment holds plain data and is constant. Anything that acts or changes, such as a clock,
+  is an operation that a handler answers.
 
 The compiler cannot check this rule, and the types are true only for code that follows it. A
 handler with the clause `() => sync(() => ++count)` adds `IO`. With `() => succeed(++count)`, the

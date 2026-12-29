@@ -74,6 +74,49 @@ need a different model.
   make a network call. Removing Price from the outstanding operations
   cannot establish that the call never happened.
 
+## Labels for outside work
+
+In Cringle, one entry, `IO`, covers all synchronous work outside the program. An agent looked for
+systems that say which work it is, such as the clock or the network. We checked the quotes below
+at their source.
+
+| System | What it does | What happened |
+| --- | --- | --- |
+| [Koka](https://github.com/koka-lang/koka/blob/master/lib/std/core.kk) | `io` is an alias for labels such as `console`, `net` and `fsys`. | Still there. Reading and writing a file have the same label. |
+| [Flix](https://github.com/flix/flix/pull/11739) | It had `FsRead`, `FsWrite`, `Net`, `Env`, `Exec` and `Sys`. | Removed in September 2025: "We type everything in Java world with the `IO` effect. Going forward everything else should be typed with effect handlers." |
+| PureScript `Eff` | A row of labels for each kind of work | Replaced by `Effect` in 0.12. One developer called rows ["anti-modular in that you need a canonical location for an effect like DOM"](https://github.com/purescript/purescript/issues/3080#issuecomment-364639605). [Another wrote](https://github.com/purescript-deprecated/purescript-eff/issues/25#issuecomment-312741596) that the labels are strings, "and are not semantic". |
+| [ZIO](https://zio.dev/guides/migrate/zio-2.x-migration-guide/) | The clock, the console and others were services in the type. | ZIO 2 took them out of the type. |
+| [Effect](https://effect.website/docs/requirements-management/default-services/) | Services such as `Clock` have a default, and the type does not list them. | Outside work in `sync` is not listed either. |
+
+Three systems took labels away from the lowest level. Flix keeps the distinction one level up, in
+operations that a handler answers. Not all of the reasons apply here. In `Eff` no handler could
+remove a label, and in Cringle one can. The need for one shared `Clock` does apply.
+
+**What can be proved.** [ETAS](https://arxiv.org/abs/2607.17780), a preprint, has a theorem close to
+the one we want: the work that a run does lies within the effects in its type (Theorem 3, with a proof
+sketch). [Capturing Types](https://arxiv.org/abs/2207.03402) has a similar lemma for
+capabilities. Both need a language in which a program can reach the outside only through a declared
+operation. TypeScript is not one. So our statement needs a premise: each outside action goes through a
+declared step, and each step does only what its label says.
+
+**A constant environment.** [Staton](https://www.cs.ox.ac.uk/people/samuel.staton/papers/lics2013.pdf)
+gives the law that reading twice gives the same answer. Koka has `effect val` for a value that a
+handler supplies once.
+
+The agent did not read a source for F*, Idris, Roc, Kyo, System C or Effekt's papers.
+
+## What Cringle does about each
+
+| Work | Answer |
+| --- | --- |
+| fp-ts, and Effect's type classes | Adopted: type classes and Effect's encoding of higher-kinded types. Rejected: one type for each combination of effects, since a list of effects avoids the conversions. |
+| neverthrow, better-result, True Myth | Adopted: a generator delegates to a result, and a failure stops the block. |
+| tinyeffect | Adopted: a handler removes its request from the type. Rejected as a base, since it loses cleanup. |
+| Koka | Adopted: a type that lists effects, and handlers that answer once. Rejected: answering more than once, since JavaScript cannot copy a generator. |
+| CAF, abort-controller-x, Yieldless, Effection, Effect's fibers | Rejected: each fails one of the cases below or needs a fiber runtime. |
+| Labels for outside work, as in Koka or in Waxwing's memo | Rejected for `IO` and `Async` ([decision 81](../docs/decisions.md)). Three systems removed them. As in Flix, operations keep the distinction. |
+| A constant environment, from Koka and Staton | Open, in the [backlog](../docs/backlog.md#purity-and-labels) |
+
 ## Cancellation and cleanup without fibers
 
 CAF has canceled generators over promises since 2018, without fibers. On 2026-12-28 we
@@ -157,8 +200,8 @@ the libraries are not dependencies.
 Compare a constant price handler with one that performs a tracked HTTP
 request. A caller should see no remaining requests in the first case and
 HTTP in the second. Give two independently defined prices the same display
-name and verify that handling one leaves the other open. Try unique symbol
-keys for identity, plus structural payloads. Separately ask whether
+name and verify that handling one leaves the other open. The keys are string
+literals, since unique symbols failed ([F33](../docs/findings.md)). Separately ask whether
 observations should survive handling. Record no stronger guarantee for
 arbitrary JavaScript, which can call fetch, mutate state or throw without
 declaring anything. Greater precision has to be demonstrated per example.

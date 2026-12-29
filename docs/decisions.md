@@ -304,3 +304,14 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     effects in its list, if the code follows the rule of point 1. "This requires research methinks,
     or at least competent design and proofs. I agree with what your saying. Prior art on IO lables
     would be nice. And not global strings, right?"
+80. 2026-12-28. Each entry of the [prior-art page](../research/prior-art.md) says what Cringle does
+    about it: adopted, rejected with the reason, or open with a row in the backlog. The page gets
+    this together with the research on labels. "Yes."
+81. 2026-12-28. Four points, after the research on labels. (1) `IO` and `Async` get no labels, and
+    operations such as `Clock` give the precision. (2) Operations that ship are values to import,
+    and their string keys stay inside. (3) The backlog gets a lint rule that allows `sync` and
+    `promise` only in handlers and in files named as the edge. (4) The purity rule says that an
+    environment holds plain data, and that anything that acts or changes is an operation. "Okay."
+82. 2026-12-28. The backlog gets the type for plain data in `provide`, and the rule that a generic
+    `traverse` is built from the type class. The coordinator may commit these and the pages of
+    decisions 80 and 81 locally. "Okay, I'm satisfied, let's continue, I approve your requests."

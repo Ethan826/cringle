@@ -56,14 +56,18 @@ from each source.
 These come from [decision 79](decisions.md), and all of them wait until after the alpha.
 
 - An environment that is declared as one, which only `provide(config, value)` can answer. Asking
-  twice then gives the same value. It needs a short design with that law.
-- Operations for the clock, random numbers and logging, so that honest code is also short.
+  twice then gives the same value. It needs a short design with that law. In a trial, a type for
+  plain data refused a value with a function in it and accepted an ordinary config. Try whether
+  `provide` can also hand out a read-only type.
+- Operations for the clock, random numbers and logging, so that honest code is also short. Each one
+  is a value to import, and its string key stays inside ([decision 81](decisions.md)).
+- If a generic `traverse` comes ([decision 61](decisions.md)), build it from the type class, and never
+  from `gen`. A generator continues at most once, so a `traverse` built on `gen` is wrong when the
+  effect is itself a list.
 - A test helper that runs a program twice with the same answers, while `Date.now`, `Math.random`
   and `fetch` throw, and compares the two runs. It finds mistakes and proves nothing.
-- Labels for the sources of `IO` and `Async`, so that a type can say that a program reads the clock
-  and does not write to the console. An agent looks for prior art first. Open questions are what
-  identifies a label, since [F33](findings.md) rules out unique symbols, and whether the types stay
-  short enough to read.
+- A lint rule that allows `sync` and `promise` only in handlers and in files that a project names
+  as its edge. Other code then lists operations such as `Clock`, and not `IO`.
 
 ## If code comes from Hodos
 
