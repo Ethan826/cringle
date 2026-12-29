@@ -57,7 +57,7 @@ def jump : Prog := .bind (.tryFinally stop (.code 1) .jumps) fun _ => .code 2
     .release 3 0]
 -- C2b: a program that never ends is covered at every step.
 def endless : Prog := .forever (.scoped (.acquire fun _ => .host))
-#guard faultsIn endless (play endless .never (fuel := 300)) = ["C1a"]
+#guard faultsIn endless (play endless .never (fuel := 300)) = ["C1e"]
   && cleansInsideOut (play endless .never (fuel := 300)).trace
   && attempts 1 (play endless .never (fuel := 300)).trace = 1
 

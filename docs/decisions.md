@@ -362,3 +362,7 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     finite program ends if its steps do, becomes a claim of its own, C1e, with the same words and the
     same Lean. (3) Ethan has read the other five parts of C1a and approved them for a proof, which
     starts when the proof of C5 is back, for an estimated 200,000 to 300,000 tokens. "Yes."
+97. 2026-12-29. (1) The coordinator may commit the proof of C1c and the split of C1a locally. (2) Ethan
+    has read C1e and approved it for a proof, for an estimated 250,000 to 350,000 tokens. It was to
+    start after the proof of C1a. "Yes. Any parallel work to do here?" The coordinator then started
+    the proofs of C1a and C1e beside the one of C5, at the cost that Ethan had approved for each.

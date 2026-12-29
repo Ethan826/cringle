@@ -1,10 +1,10 @@
 import Announce
 import Ending
 /-! The claims of docs/evidence.md, C1a to C2b, as propositions. C3 to C5
-are in ClaimsOfExits.lean. C1b is proved in ClosesQuietly.lean, C2a in
-OwnsAtOnce.lean and C2b in Balance.lean, and the others are not. A claim is a check of a trace,
+are in ClaimsOfExits.lean. C1b is proved in ClosesQuietly.lean, C1c in
+MakesSense.lean, C2a in OwnsAtOnce.lean and C2b in Balance.lean. C1a is not proved. A claim is a check of a trace,
 required of every run of every program, for every answer of the host and every
-moment of cancellation. C1d is in Ending.lean. -/
+moment of cancellation. C1d and C1e are in Ending.lean. -/
 namespace Cringle.Tracked
 
 /-! ## C1a. An exit closes the program from the inside out -/
@@ -59,7 +59,7 @@ while the program already closes is outside the model, so nothing is claimed abo
 So are the stack limit of rule 11 and the state of `handleWith`. -/
 def C1a : Prop :=
   Always cleansInsideOut ∧ Always endsAfterBlock ∧ Always replacesAfterClose ∧
-    AlwaysAnnounced startsCleanup ∧ AlwaysAnnounced finishesCleanup ∧ FiniteEnds
+    AlwaysAnnounced startsCleanup ∧ AlwaysAnnounced finishesCleanup
 
 /-! ## C1b. While a program closes, no code outside its cleanup resumes -/
 

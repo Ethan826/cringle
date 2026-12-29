@@ -1,7 +1,6 @@
 import Step
-/-! When a run ends. A finite program ends if its steps do, for C1a. A program that loops ends
-once the caller cancels, if each round of the loop meets a checkpoint, for C1d. Nothing here
-is proved. -/
+/-! When a run ends. C1e: a finite program ends if its steps do. C1d: a program that loops ends
+once the caller cancels, if each round of the loop meets a checkpoint. Nothing here is proved. -/
 namespace Cringle.Tracked
 
 /-- A program without `forever`, so every block and clause in it can end. -/
@@ -27,6 +26,9 @@ inductive Finite : Prog → Prop
 def FiniteEnds : Prop :=
   ∀ p, Finite p → ∀ world : Nat → Input, (∀ n, (world n).reply ≠ .pending) →
     ∃ n, (run p ((List.range n).map world)).mode matches .settled
+
+/-- C1e. It was the last part of C1a until 2026-12-29. -/
+def C1e : Prop := FiniteEnds
 
 /-- Whenever the program returns, the runner has looked for a cancellation (rule 8). -/
 inductive Looks : Prog → Prop

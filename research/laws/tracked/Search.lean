@@ -56,12 +56,12 @@ def faultsOf (verdicts : List (String × Bool)) : List String :=
   (verdicts.filterMap fun (name, holds) => if holds then none else some name).eraseDups
 
 /-- Every claim that a run of this program can decide, with the balance of C2b. A finite
-program has to end (C1a), and one that loops has to end after a cancellation (C1d). -/
+program has to end (C1e), and one that loops has to end after a cancellation (C1d). -/
 def faultsIn (p : Prog) (s : State) (loops := false) : List String :=
   let t := s.trace
   let balanced := (opened t).all fun r => attempts r t + (held s.stack).count r = 1
   let ends := s.mode matches .settled
-  faultsOf ([("C0", isRunOf (t.length + 200) p t), ("C1a", loops || ends)] ++ verdicts t ++
+  faultsOf ([("C0", isRunOf (t.length + 200) p t), ("C1e", loops || ends)] ++ verdicts t ++
     [("C1d", !loops || ends || (canceledBy t).isNone), ("C2b", balanced)])
 
 /-- The parts of the claims about programs that announce. The trace is one of `announced p`. -/

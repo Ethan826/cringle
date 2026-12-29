@@ -181,10 +181,10 @@ def isRunOf (fuel : Nat) (p : Prog) (t : Trace) : Bool :=
 /-- C0. Each run does what its program says, and nothing else: every line, step, cleanup,
 release, error and result in the trace is the program's own, in the order of the design.
 
-Limits: a trace that stops early is accepted as the start of a run. `FiniteEnds` in C1a and C1d
-say when a run has to end. No claim says that a loop goes on if nobody cancels. What the host does inside a step is not in the trace. A mistake
-that `reads` and the machine share does not show here, so C1a to C5 judge the trace without
-`reads`. -/
+Limits: a trace that stops early is accepted as the start of a run. C1d and C1e
+say when a run has to end. No claim says that a loop goes on if nobody cancels. What the host
+does inside a step is not in the trace. A mistake that `reads` and the machine share does not
+show here, so C1a to C5 judge the trace without `reads`. -/
 def C0 : Prop :=
   ∀ (p : Prog) (world : List Input), ∃ fuel, isRunOf fuel p (run p world).trace
 

@@ -1,7 +1,7 @@
 # Draft statements about closing, cleanup and cancellation
 
-**C1b, C2a, C2b, C3 and C4 are proved here.** Another theorem shows that an older wording of C3
-is false. The Lean statements are drafts of the claims C1a to C5 on the [evidence
+**C1b, C1c, C2a, C2b, C3 and C4 are proved here.** Another theorem shows that an older wording
+of C3 is false. The Lean statements are drafts of the claims C1a to C5 on the [evidence
 page](../../../docs/evidence.md), about the current [design](../../../docs/design.md). The
 proofs in the folder above are about an older model.
 
@@ -14,7 +14,7 @@ proofs in the folder above are about an older model.
 | [ClaimOfMeaning.lean](ClaimOfMeaning.lean) | C0: a run does what its program says |
 | [Reading.lean](Reading.lean) | The reader of a trace. Before each event it knows what is under way and which blocks are open. |
 | [Announce.lean](Announce.lean) | Programs with extra lines that say what comes next |
-| [Ending.lean](Ending.lean) | When a run ends: a part of C1a, and C1d |
+| [Ending.lean](Ending.lean) | C1d and C1e, about when a run ends |
 | [Claims.lean](Claims.lean) | C1a, C1b, C1c, C2a and C2b |
 | [ClaimsOfExits.lean](ClaimsOfExits.lean) | C3, C4 and C5 |
 | [OwnsAtOnce.lean](OwnsAtOnce.lean) | The proof of C2a |
@@ -23,6 +23,7 @@ proofs in the folder above are about an older model.
 | [ClosesQuietly.lean](ClosesQuietly.lean) | The proof of C1b, with [OpenCode.lean](OpenCode.lean) and [BlockNumbers.lean](BlockNumbers.lean) |
 | [LooksInTime.lean](LooksInTime.lean) | The proof of C3, with [ChecksAhead.lean](ChecksAhead.lean) and [CaughtErrors.lean](CaughtErrors.lean) |
 | [NoErrorIsLost.lean](NoErrorIsLost.lean) | The proof of C4, with three files that start with `Error` and two that start with `Stops` |
+| [MakesSense.lean](MakesSense.lean) | The proof of C1c, with [NumbersUsed.lean](NumbersUsed.lean) |
 | [Meets.lean](Meets.lean) | Runs that the claims must accept |
 | [MeetsMore.lean](MeetsMore.lean) | The same, after the first attack |
 | [MeetsErrors.lean](MeetsErrors.lean) | The same, after the second attack |
@@ -35,8 +36,8 @@ about the events alone. One reader (`follow` in [Reading.lean](Reading.lean)) go
 once, and a claim is a question about one event and the state before it. So read `Way`, `Layer`
 and `Now` there first. Three groups of claims need more than the events:
 
-- `FiniteEnds` in C1a and all of C1d say when a run ends. C1d is about a program that loops and has
-  no plain `finally` around or in the loop.
+- C1d and C1e say when a run ends. C1d is about a program that loops and has no plain `finally`
+  around or in the loop.
 - C2b also counts the releases that are still on the machine's stack.
 - Parts of C1a, C4 and C5 are about a program with extra lines in it. The events alone cannot
   show that a cleanup did nothing, since that is the right run of a program with an empty
@@ -53,7 +54,7 @@ bun tools/lean-parts.mjs run mutants-0     # a quarter of the planted mistakes, 
 comparison and all four quarters on each push. [searches.txt](searches.txt) lists the searches,
 and [comparisons.txt](compare/comparisons.txt) the comparisons. Each line of
 [mutants.txt](mutants.txt) changes the model or a claim, and names the claims that must then be
-false for some run. The check fails if other claims are false, or fewer. The list has 79 planted
+false for some run. The check fails if other claims are false, or fewer. The list has 80 planted
 mistakes, and one line that adds only a space, as a control. 15 of the lines plant the same
 mistake in the machine and in the reader of C0, or in the programs that both read. For 14 of
 these, C0 stays true, so another claim has to be false. For one line, a loop that stalls, no
@@ -66,8 +67,8 @@ claim is false (see Limits).
 - C0 stays true if the model and its reader have the same mistake. For each of the 14 such
   mistakes that we planted, another claim is false, but there may be mistakes for which none is.
 - A run may stop moving and break no claim, if its program loops and nobody cancels. C0 accepts
-  the start of a run, `FiniteEnds` is about programs without a loop, and C1d needs a
-  cancellation. So a server that hangs after eight events satisfies every claim.
+  the start of a run, C1e is about programs without a loop, and C1d needs a cancellation. So a
+  server that hangs after eight events satisfies every claim.
 - C1d leaves out four kinds of program that loop. Some of them end after a cancellation, and C1d
   does not say which.
   - One with a plain `finally` anywhere outside cleanup and clauses, even if that `finally` neither
