@@ -125,7 +125,7 @@ test("lean parts: the workflow starts exactly the listed parts", () => {
   const { jobs } = YAML.parse(readFileSync(file, "utf8"));
   assert.deepEqual(jobs.model.strategy.matrix.part, partIds);
 });
-test("lean parts: one push starts at most six jobs at once", () => {
+test("lean parts: one push starts at most ten jobs at once", () => {
   const jobsOf = name => {
     const file = join(root, ".github/workflows", name);
     return YAML.parse(readFileSync(file, "utf8")).jobs;
@@ -134,7 +134,9 @@ test("lean parts: one push starts at most six jobs at once", () => {
   const { proofs, model, together } = jobsOf("lean.yml");
   assert.deepEqual([whole.needs, together.needs], ["part", "model"]);
   assert.equal(proofs.strategy, undefined);
+  const { check, ...others } = jobsOf("check.yml");
+  assert.deepEqual([check.strategy, others], [undefined, {}]);
   const most =
-    part.strategy["max-parallel"] + model.strategy["max-parallel"] + 1;
-  assert.ok(most <= 6, `${most} jobs`);
+    part.strategy["max-parallel"] + model.strategy["max-parallel"] + 2;
+  assert.ok(most <= 10, `${most} jobs`);
 });

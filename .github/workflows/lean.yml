@@ -47,7 +47,7 @@ jobs:
   model:
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
         # tools/lean-parts.mjs says what each part runs.
         part: [searches, comparison, mutants-0, mutants-1, mutants-2, mutants-3]
