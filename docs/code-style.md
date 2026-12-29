@@ -50,7 +50,7 @@ that nobody expects the wrong thing.
 
 | Rule in effect-v4 | Here |
 | --- | --- |
-| No throwing in core code | Return `Option`, `Result` or a program. |
+| No throwing in core code | Return `Option`, `Result` or a program. A `TypeError` for a subject, a callback or a step that the types would refuse is the exception ([decisions 52 and 57](decisions.md)). |
 | No type assertions or non-null assertions | The same. A type predicate must test what it claims. |
 | Use the combinator in place of a statement | The same, with the exceptions below. |
 | `async` only where a promise API is called | Only in `runPromiseExit` and in functions given to `promise`. |
@@ -58,7 +58,7 @@ that nobody expects the wrong thing.
 | A test substitutes a Layer, never a global | It substitutes a handler. |
 | IO and code that throws stay at the boundary | They go through `sync`, `try`, `promise` or `tryPromise`, so the type lists them. |
 | Read time through `Clock` | Time and randomness are operations. |
-| Combinators are dual | Each one takes its data first in a direct call and last in `pipe`. |
+| Combinators are curried | Each one takes its callback and returns a function that takes the data. There is no direct call ([decision 54](decisions.md)). |
 | Numbers other than 0 and 1 have names | The same. |
 | Each rule a machine can check has a gate | The same, with cases that must fail. |
 

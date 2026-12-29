@@ -366,3 +366,10 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     has read C1e and approved it for a proof, for an estimated 250,000 to 350,000 tokens. It was to
     start after the proof of C1a. "Yes. Any parallel work to do here?" The coordinator then started
     the proofs of C1a and C1e beside the one of C5, at the cost that Ethan had approved for each.
+98. 2026-12-29. Work beside the three proofs. (1) The coordinator may commit two rows of the code style
+    locally: combinators are curried (54), and a `TypeError` for a call that the types would refuse is
+    the exception to the rule about throwing (52, 57). (2) An agent attacks C0 once a proof is done,
+    for an estimated 150,000 to 250,000 tokens. (3) An agent checks the sources for C2b and C3, for
+    60,000 to 100,000. (4) A fresh agent reads the fix of F50, for 80,000 to 120,000. (5) The
+    coordinator may push a throwaway branch, `timing-slowdown`, for one timing run on GitHub, and
+    delete it afterwards. "Yes."

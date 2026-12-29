@@ -43,6 +43,10 @@ Do these in order.
    time.
 2. **When one comes back,** rebuild it here, plant a mistake in the machine, update the pages and run
    `verify`. Each commit needs Ethan's OK.
+   Beside the proofs, [decision 98](docs/decisions.md) approved an attack on C0 once a proof is done,
+   an agent that checks the sources for C2b and C3 (`R/check-sources`), a fresh reader of the fix of
+   F50 (`R/read-f50`), and a timing run on the throwaway branch `timing-slowdown`, which has to be
+   deleted afterwards.
 3. **The next push** has the proofs of C1b, C1c, C3 and C4 and the fix of F50, and needs an OK and a second reader.
    Still open from [decision 68](docs/decisions.md): a timing run with a planted slowdown, which
    needs a branch and an OK. The one for F46 is done, and showed no difference.
