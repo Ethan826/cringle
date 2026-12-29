@@ -209,8 +209,8 @@ theorem ends_pass (s : State) (o : Out) (f : Frame) (down : ∀ x, o = .leave x 
   | callee id => exact ⟨left _ (by simp), goesOn _ rfl rfl⟩
   | clause id =>
     cases o with
-    | value v => exact ⟨(s.keeps_emit _ (by simp)).then (ends_look _ _), by simp [heldExit]⟩
-    | _ => exact ⟨left _ (by simp), goesOn _ rfl rfl⟩
+    | leave x => exact ⟨left _ (by simp), goesOn _ rfl rfl⟩
+    | _ => exact ⟨(s.keeps_emit _ (by simp)).then (ends_look _ _), by simp [heldExit]⟩
   | recover id selects next =>
     cases o with
     | leave x =>

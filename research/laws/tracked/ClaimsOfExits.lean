@@ -4,11 +4,11 @@ namespace Cringle.Tracked
 
 /-! ## C3. Once the runner sees a cancellation, only cleanup runs -/
 
-/-- The start and the end of a step, the answer of a handler, and the end of a block's cleanup
-or of a recovery's program are checkpoints (rule 8). An answer or an end that goes on closing
-is none. -/
+/-- The start and the end of a step, the end of a handler's clause, and the end of a block's
+cleanup or of a recovery's program are checkpoints (rule 8). A clause may end with an answer or
+with an error. A clause or an end that goes on closing is none. -/
 def isCheckpoint : Event → Bool
-  | .ended .. | .closed _ | .answered _ (.returned _) => true
+  | .ended .. | .closed _ | .answered _ (.returned _) | .answered _ (.threw _) => true
   | .left _ .scope _ | .left _ .ensuring _ => true
   | _ => false
 

@@ -8,6 +8,10 @@ const clauses = {
   // Answers without a step, so only the answer itself is a checkpoint (F46).
   answers: leaf("ret"),
   throws: leaf("throw"),
+  // Throws without a step, so only the end of the clause is a checkpoint (F50).
+  raises: leaf("raise"),
+  // The same, and the run is canceled just before.
+  cancels: { type: "seq", first: leaf("halt"), second: leaf("raise") },
   stops: leaf("stop"),
   opens: acquire("works"),
   // Fails in its own plain finally, also while it is being closed (F39).
@@ -62,8 +66,11 @@ export const grammars = {
       // As one leaf, so that small programs have it inside every wrapper.
       failing,
     ],
-    // A handler that only answers also runs inside a closing finally (F47).
-    unary: [wrap.scoped, wrap.handle(failsLast), wrap.handle(clauses.answers)],
+    // A handler without a step also runs inside a closing finally (F47).
+    unary: [
+      wrap.scoped,
+      ...[failsLast, clauses.answers, clauses.raises].map(wrap.handle),
+    ],
     binary: [last, ...Object.values(join)],
   },
 };

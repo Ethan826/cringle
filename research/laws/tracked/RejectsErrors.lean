@@ -259,11 +259,14 @@ def finallyThrows : Prog := .tryFinally (.ret 0) (.raise boom) .falls
 def looksEarly : Trace :=
   [.start, .cancel reason, .raised 0 boom .code, .seen, .settled (.defect 0 boom) []]
 #guard rejectedBy looksEarly = ["C3"]
-/-- The same after a clause that threw, which gave no answer (rule 8). -/
-def looksAtNoAnswer : Trace :=
-  [.start, .enter 0 .handler, .asked 0, .cancel reason, .raised 1 boom .code, .answered 0 (.threw 1),
-    .seen, .left 0 .handler .finished, .settled (.defect 1 boom) []]
-#guard rejectedBy looksAtNoAnswer = ["C3"]
+/-- F50: a clause threw, and the runner has to look right after it (rule 8). -/
+def clauseThrows (afterwards : List Event) : Trace :=
+  [.start, .enter 0 .handler, .asked 0, .cancel reason, .raised 1 boom .code,
+    .answered 0 (.threw 1)] ++ afterwards
+#guard rejectedBy (clauseThrows
+  [.seen, .left 0 .handler .finished, .settled (.defect 1 boom) []]) = []
+#guard rejectedBy (clauseThrows
+  [.caught 1, .code 5, .left 0 .handler .finished, .settled (.done 0) []]) = ["C3"]
 
 /-- A second error takes the number of a cleanup error. A `catch` then settles both. -/
 def reusesNumber (second : Id) : Trace :=

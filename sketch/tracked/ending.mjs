@@ -36,6 +36,10 @@ const last = program =>
       yield* handle(ask, () => idle)(ask(0));
     }
   });
+const refusal = Error("refused");
+const refusing = gen(function* () {
+  throw refusal;
+});
 const recovered = catchTag("Stop", () => idle);
 
 /** What one round of a loop does. Each of these reaches a checkpoint. */
@@ -57,6 +61,8 @@ const rounds = {
         yield* fail({ _tag: "Stop" });
       }),
     ),
+  // The clause throws before it takes a step, and the loop goes on (F50).
+  refuses: () => caught(handle(ask, () => refusing)(ask(0))),
   opens: step => scoped(acquireRelease(step(), () => step())),
   nested: step =>
     gen(function* () {
@@ -110,7 +116,11 @@ test("rule 8: an endless loop that meets the conditions ends", async () => {
           const name = `${round} in ${inside} in ${around}, ${abortAt}`;
           const run = await roundsOf(makeRound, wrap, wrapAll, abortAt);
           assert.ok(run.count <= abortAt + 2, `${name}: ${run.count} rounds`);
-          assert.equal(run.exit._tag, "Cancelled", name);
+          // An error that is on its way out at the checkpoint is kept (rule 9).
+          if (run.exit._tag === "Defect") {
+            assert.equal(round, "refuses", name);
+            assert.equal(run.exit.error, refusal, name);
+          } else assert.equal(run.exit._tag, "Cancelled", name);
         }
 });
 

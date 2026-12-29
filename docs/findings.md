@@ -98,18 +98,24 @@ missed it for three reasons. The oracle had the same mistake, the invariants lef
 events after a throw, and the smallest program that shows it had size 7. All three are corrected,
 and the search now finds the defect at size 5.
 
-### F50. A canceled loop goes on if a handler's clause throws. Open.
+### F50. A canceled loop went on if a handler's clause threw. Fixed.
 
-A program asks in an endless loop and catches the error, and the clause that answers throws before
-it takes a step. The runner looks for an abort after a clause answers, and this clause never does.
+A program asked in an endless loop and caught the error, and the clause that answered threw before
+it took a step. The runner looked for an abort after a clause answered, and this clause never did.
 On Node and Bun the loop went on for 100,000 rounds after the abort, where the test stopped it. The
 second reader of the fix of F46 found this.
 
 F46 fixed the loop whose clause answers. The coordinator tested that case and did not ask how else a
-clause can end. The loops in [ending.mjs](../sketch/tracked/ending.mjs) have no clause that throws,
-so they missed it too. Rule 8 of the [design](design.md) now names the case. In a trial, one more
-checkpoint ended the loop and kept the error as the `Defect`. It changes rule 8 and claim C3, so
-Ethan decides.
+clause can end. Now a clause that throws is a checkpoint too ([decision 91](decisions.md)). If the
+run is canceled there, no `catch` gets the error, and the run ends with it as the `Defect`, as
+rule 9 of the [design](design.md) says. The first version of the fix, which Ethan had seen as a
+trial, listed such an error too early inside a cleanup. A test in
+[closing.mjs](../sketch/tracked/closing.mjs) now covers that.
+
+[ending.mjs](../sketch/tracked/ending.mjs) and the wide and closing sets of the search have such a
+clause now. The test and the wide set both fail with the older code. The model has the same
+checkpoint, and so does claim C3. The comparison with the model had missed the defect as well, and
+a new set of programs there finds it.
 
 ### F49. A step that threw an old error again got its old place. Fixed.
 
@@ -154,7 +160,7 @@ them. The third attack on the draft Lean statements found this, and it happens o
 The coordinator had written that sentence of rule 8 on the same day and had tried only the two
 exceptions that the sentence names, against [decision 78](decisions.md). Rule 8 now names this
 case too, and the planned lint rule forbids such a `finally`.
-[ending.mjs](../sketch/tracked/ending.mjs) runs 1,715 endless loops that meet the conditions,
+[ending.mjs](../sketch/tracked/ending.mjs) runs 1,960 endless loops that meet the conditions,
 and all of them end. An agent also found a way to end the loops that such a `finally` keeps
 going: the runner gives up after a fixed number of attempts to close the program. That adds
 about 100 lines, and the plain `finally` blocks around the program do not run. We put it off,
@@ -184,8 +190,9 @@ loop went on for 100,000 rounds after the abort, where the test stopped it.
 Now each answer of a handler is a checkpoint ([decision 77](decisions.md)). The second attack on
 the draft [Lean statements](../research/laws/tracked/README.md) found this. The search had
 missed the defect because each of its handlers took a step or failed. The search now has a
-handler that only answers, and it finds the defect in the older code at size 4. We have not
-measured what the new checkpoint costs.
+handler that only answers, and it finds the defect in the older code at size 4. In one run on
+GitHub on 2026-12-28, a request to a handler took 1.02 times as long as before on Node and 1.05
+times on Bun. The comparison calls neither a difference.
 
 ### F45. The tag of a stop was read during cleanup. Fixed.
 

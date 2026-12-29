@@ -28,21 +28,20 @@ approved. The Lean model of the design has ten claims, C0 to C5. Three of them a
 
 ## Resume here
 
-**State on 2026-12-28, after the push of `f7030f1`.** The drafts in `docs/tasks` that Git does not
+**State on 2026-12-29.** GitHub has `f7030f1`, and every run there passed. The proof of C1b and the
+fix of F50 are local commits after it. The drafts in `docs/tasks` that Git does not
 know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 Do these in order.
 
-1. **Read the GitHub runs of `f7030f1`.** The push ran the comparison with the Lean model and the
-   larger search there for the first time. `timings.yml` ran against `7a62e31`, which measures the
-   checkpoint of F46 and needs an answer before the alpha. Still open from
-   [decision 68](docs/decisions.md): a run with a planted slowdown, which needs a branch and an OK.
-2. **Fix F50** ([decision 91](docs/decisions.md)). A clause that throws becomes a checkpoint. The
-   trial is in `R/f50`, and it passed the tests and the smaller searches. First put such a clause in
-   `ending.mjs` and in every set of the search, and see both fail. Then change the prototype, the
-   oracle, rule 8, the model and `isCheckpoint` in C3. The commit needs an OK.
-3. **C3 for Ethan to read,** in its new form after F50, and then its proof. The proof of C1b left
-   lemmas for it, and `R/prove-c1b/report.md` lists them.
+1. **The proof of C3.** Ethan approved it in its new form ([decision 92](docs/decisions.md)). An agent
+   works on it, and the brief and its folder are in `R/prove-c3`. The proof of C1b left lemmas for
+   it, and `R/prove-c1b/report.md` lists them.
+2. **When it comes back,** rebuild it here, plant a mistake that only the new file can catch, and
+   update the pages. The commit needs an OK.
+3. **The next push** has the proof of C1b and the fix of F50, and needs an OK and a second reader.
+   Still open from [decision 68](docs/decisions.md): a timing run with a planted slowdown, which
+   needs a branch and an OK. The one for F46 is done, and showed no difference.
 4. **Claims for Ethan to read.** C4 is the next one, then C1a, C1c, C1d and C5. Bring one at a time, in
    plain words beside the Lean, with what it does not promise. The reports are
    `R/attack-lean-4` and `R/attack-lean-5`. C0 needs an attack in its present form first. When a group

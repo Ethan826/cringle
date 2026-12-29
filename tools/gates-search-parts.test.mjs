@@ -47,13 +47,13 @@ const refused = [
   ],
   [
     "a lost program",
-    withOutput("wide", outputOf(partOf("wide"), 242_409)),
-    ["wide: 242409 programs, expected 242410"],
+    withOutput("wide", outputOf(partOf("wide"), 395_509)),
+    ["wide: 395509 programs, expected 395510"],
   ],
   [
     "a lost program in one quarter",
     withOutput("closing-3", outputOf(partOf("closing-3"), quarter - 1)),
-    ["closing: 519391 programs, expected 519392"],
+    ["closing: 788199 programs, expected 788200"],
   ],
   [
     "a disagreement",

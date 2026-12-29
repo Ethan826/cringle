@@ -55,10 +55,11 @@ def reads : Nat → List Around → Prog → Read Out
         event (.asked id)
         let out ← part (reads n outside (clause v))
         event (.answered id (why out))
-        -- The runner looks before the program that asked goes on (rule 8).
+        -- The runner looks before the program that asked goes on (rule 8). An error of the
+        -- clause that is on its way out then is the defect.
         match out with
-        | .value _ => look around out
-        | _ => return out
+        | .leave _ => return out
+        | _ => look around out
     | .acquire release =>
       match scopeOf false now with
       | .forbidden x => refuse x .refused

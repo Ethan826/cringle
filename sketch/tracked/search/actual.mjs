@@ -155,10 +155,12 @@ export const actual = async (program, abortAt, mode) => {
         yield* compile(second, place);
       }),
     // A clause runs in the region that asked and owns things where it stands.
+    // Its errors go to the code that asked, so they may leave that finally.
     handle: ({ id, clause, body }, place) => {
-      const answer = handle(ask, ({ region }) =>
-        compile(clause, inBlock({ ...place, region }, `clause ${fresh()}`)),
-      );
+      const answer = handle(ask, ({ region, leaves }) => {
+        const inside = { ...place, region, leaves };
+        return compile(clause, inBlock(inside, `clause ${fresh()}`));
+      });
       return answer(compile(body, inBlock(place, `handle ${id}`)));
     },
     recover: ({ id, body, next }, place) => {

@@ -216,12 +216,13 @@ and the cleanup errors in the order in which the library caught them.
    The library guarantees one attempt for each resource, and a report of how the attempt went. A
    broken release can leave its resource open. Returning a resource from its own scope hands
    over a closed one, and the compiler does not catch that.
-8. **Once the runner sees a cancellation, the program never resumes.** Only its
-   cleanup runs. Rule 1 has the one exception. If the caller cancels before the run starts, no
-   code of the program runs, and the exit is `Cancelled`. The runner looks before each step, after each step, after a handler answers, and when
-   `ensuring`, `scoped` or a recovery ends its cleanup. These are the
-   checkpoints. JavaScript cannot interrupt plain code between them, so code that
-   is already running goes on until it returns or reaches the next one.
+8. **Once the runner sees a cancellation, the program never resumes.** Only its cleanup runs.
+   Rule 1 has the one exception. If the caller cancels before the run starts, no code of the
+   program runs, and the exit is `Cancelled`. The runner looks before each step, after each
+   step, after the clause of a handler answers or throws, and when `ensuring`, `scoped` or a
+   recovery ends its cleanup. These are the checkpoints. JavaScript cannot interrupt plain code
+   between them, so code that is already running goes on until it returns or reaches the next
+   one.
 
    Returning is not a checkpoint. A program that cancels its own run and then
    returns has finished its work, and the exit is `Done`.
@@ -233,9 +234,7 @@ and the cleanup errors in the order in which the library caught them.
    canceled run ends if every started step, release and cleanup ends, the program reaches a
    checkpoint, and no plain `finally` lets the program go on after it was closed (rule 1). An
    endless loop of plain code reaches no checkpoint, and neither does one that only calls
-   `addFinalizer`. The same is true of a loop that catches the error of a handler whose clause
-   throws before it takes a step ([F50](findings.md)). The lint rule finds a `finally` that lets
-   a program go on.
+   `addFinalizer`. The lint rule finds a `finally` that lets a program go on.
 9. **An abort counts as cancellation** if the rejection is the abort reason, or
    an `AbortError` whose `cause` is that reason. After an abort, any other error
    ends the run as the defect. No `catch` in the program sees the abort or

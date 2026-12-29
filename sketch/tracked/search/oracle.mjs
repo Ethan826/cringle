@@ -144,8 +144,9 @@ export const expected = (program, abortAt, isRejecting = false) => {
     const frames = framesFor(env, outer);
     const closing = env.closing && outer.closing;
     const answer = inBlock(clause, { ...outer, shielded, closing, frames });
-    // Each answer is a checkpoint, even if the clause took no step (rule 8).
-    return answer.kind === "ok" ? settle(ok, env) : answer;
+    // The end of each clause is a checkpoint, also if it took no step or threw
+    // (rule 8). An error on its way is kept.
+    return settle(answer, env);
   };
   const evaluators = {
     ret: () => ok,

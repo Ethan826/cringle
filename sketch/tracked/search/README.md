@@ -49,24 +49,25 @@ Every program also has an outer scope and an outer handler.
 
 | Search | Programs | Runs |
 | --- | ---: | ---: |
-| wide: every kind of node, up to size 5 | 242,410 | 1,738,840 |
+| wide: every kind of node, up to size 5 | 395,510 | 2,670,180 |
 | deep: fewer kinds of node, up to size 6 | 33,390 | 268,308 |
-| closing: programs inside a plain `finally`, up to size 6 | 519,392 | 2,947,500 |
-| closing on Node, up to size 5 | 47,048 | 259,416 |
-| random: every kind of node in wide, sizes 6 to 15, a fixed seed | 90,000 | 853,280 |
-| random on Node | 20,000 | 190,368 |
+| closing: programs inside a plain `finally`, up to size 6 | 788,200 | 4,299,728 |
+| closing on Node, up to size 5 | 63,208 | 332,408 |
+| random: every kind of node in wide, sizes 6 to 15, a fixed seed | 90,000 | 821,720 |
+| random on Node | 20,000 | 183,336 |
 
 The random ones are samples. The others are exhaustive.
 
-The kinds are: return, a step that works or throws, a plain `throw`, a stop, a
-request, plain code that cancels the run, `acquireRelease` with a release that works, throws or cannot be built,
-`seq`, a plain `finally` with and without a request, `catch`, `catchTag`,
-`ensuring`, `scoped`, and a handler that takes a step, answers without one, throws,
-stops or opens a resource. The deep search uses return, a working step, a stop, a request, a
-working resource, `scoped`, a handler that stops, `seq`, `catchTag` and
-`ensuring`. The closing search has a plain `finally` that runs a whole program, a release
-without an open, a throw of the abort reason, a handler that answers without a
-step, and one whose clause throws in its own `finally`. It leaves out `acquireRelease` and code that cancels its own run.
+The kinds are: return, a step that works or throws, a plain `throw`, a stop, a request, plain
+code that cancels the run, `acquireRelease` with a release that works, throws or cannot be
+built, `seq`, a plain `finally` with and without a request, `catch`, `catchTag`, `ensuring`,
+`scoped`, and a handler that takes a step, answers without one, stops or opens a resource. Three
+more handlers throw: in a step, without one, or without one and just after the clause cancels
+the run. The deep search uses return, a working step, a stop, a request, a working resource,
+`scoped`, a handler that stops, `seq`, `catchTag` and `ensuring`. The closing search has a plain
+`finally` that runs a whole program, a release without an open, a throw of the abort reason, a
+handler that answers without a step, one that throws without a step, and one whose clause throws
+in its own `finally`. It leaves out `acquireRelease` and code that cancels its own run.
 
 ## The monad laws
 
@@ -81,7 +82,8 @@ fails. `laws.mjs twice` plants a `flatMap` that runs its callback twice, and the
 
 A new kind of program goes into every set, or this page says why not. The search missed F46 and
 F47 for the same reason, in two sets: neither had a handler that only answers. The deep set has
-few kinds, so that it reaches larger programs, and leaves out a handler that only answers.
+few kinds, so that it reaches larger programs, and leaves out a handler that answers or throws
+without a step.
 
 ## What it leaves out
 

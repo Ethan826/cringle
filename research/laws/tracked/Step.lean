@@ -168,8 +168,9 @@ def pass (s : State) (o : Out) (f : Frame) : State :=
   | .handle id .., _ => on.emit [.left id .handler .finished]
   | .replacement id, _ => on.emit [.left id .replacement .finished]
   | .callee id, _ => on.emit [.left id .generator .finished]
-  -- An answer is a checkpoint (rule 8). A clause that threw or was closed gave none.
+  -- The end of a clause is a checkpoint, also if it threw (rule 8), unless it was closed.
   | .clause id, .value v => (s.emit [.answered id (why o)]).look (.value v)
+  | .clause id, .thrown no e => (s.emit [.answered id (why o)]).look (.thrown no e)
   | .clause id, _ => on.emit [.answered id (why o)]
   | .tryFinally id cleanup tail, _ =>
     (s.emit [.clean id .plain (why o)]).push (.inFinally id o tail) cleanup

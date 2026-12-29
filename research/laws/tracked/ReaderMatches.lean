@@ -414,8 +414,8 @@ theorem inStep_pass {s : State} {o : Out} {f : Frame} {k : Stack} (h : InStep s)
       · have := reaches.sound
         simp_all [isSound]
     cases o with
-    | value v => exact inStep_look passes
-    | _ => exact inStep_of_passes passes
+    | leave x => exact inStep_of_passes passes
+    | _ => exact inStep_look passes
   | tryFinally id cleanup tail =>
     have reaches := reaches_of_good h mode stack rfl
     have opens : Opens { s with stack := k } id .plain o := opens_of_reaches reaches rfl rfl

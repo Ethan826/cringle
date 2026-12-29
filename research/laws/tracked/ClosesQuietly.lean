@@ -350,12 +350,12 @@ theorem quietly_pass {s : State} {o : Out} {f : Frame} {k : Stack} (inStep : InS
     have answered : Quietly (State.emit { s with stack := k } [.answered id (why o)]) :=
       quietly_ends h' rfl (not_isStuck reaches.at_.2 rfl)
     cases o with
-    | value v =>
+    | leave x => exact answered
+    | _ =>
       refine quietly_look answered fun x way => ?_
       rw [read_emit] at way
       have := reaches.at_.1.symm.trans way
       simp [Way.after] at this
-    | _ => exact answered
   | tryFinally id cleanup tail =>
     have reaches := reaches_of_good inStep mode stack rfl
     exact quietly_ends (e := .clean id .plain (why o)) h' rfl (not_isStuck reaches.at_.2 rfl)

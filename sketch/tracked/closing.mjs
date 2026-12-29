@@ -468,3 +468,38 @@ test("F49: a step that throws a settled error again gives it a new place", () =>
   const exit = runSyncExit(ensuring(cleanup)(stop));
   assert.deepEqual(exit.errors, [second, first]);
 });
+
+test("F50: the error of a clause has its place where a block catches it", () => {
+  const refuses = handle(ask, () => raises(first))(ask(0));
+  const cleanup = gen(function* () {
+    try {
+      yield* refuses;
+    } finally {
+      try {
+        yield* ensuring(raises(second))(raises(Error("body")));
+      } catch {
+        // The error of the clause is still on its way.
+      }
+    }
+  });
+  const exit = runSyncExit(ensuring(cleanup)(stop));
+  assert.deepEqual(exit.errors, [second, first]);
+});
+
+test("F50: a clause that throws in a closing finally skips no code", () => {
+  let isOver = false;
+  const refuses = handle(ask, () => raises(first))(ask(0));
+  const exit = runSyncExit(
+    stopThen(
+      gen(function* () {
+        try {
+          yield* refuses;
+        } catch {
+          isOver = true;
+        }
+      }),
+    ),
+  );
+  assert.equal(isOver, true);
+  assert.deepEqual(exit, stop);
+});

@@ -164,6 +164,13 @@ def answers : Grammar where
   unary := [.handle .ret]
   binary := [.seq, .tryFinally .falls, .ensuring]
 
+/-- A clause that throws before it takes a step, with a cancellation just before or not (F50).
+The program may catch the error, also in cleanup and in a `finally` of a closing program. -/
+def refusals : Grammar where
+  leaves := [.stop, .ask, .io]
+  unary := [.handle .raise, .handle (.seq .halt .raise)]
+  binary := [.seq, .tryCatch, .tryFinally .falls, .ensuring]
+
 def Small.hasLoop : Small → Bool
   | .loop _ => true
   | .unread a b | .goesOn _ a b | .seq a b | .recover a b | .tryCatch a b | .tryFinally _ a b
@@ -230,6 +237,7 @@ def grammarNamed : Option String → Grammar
   | some "errors" => errors
   | some "loops" => loops
   | some "answers" => answers
+  | some "refusals" => refusals
   | _ => wide
 
 end Cringle.Tracked

@@ -57,7 +57,8 @@ export const asksFor = (signal: unknown, key: string): boolean =>
 // Markers are notes from the library to whoever runs or closes a program. They
 // never appear in a program's list of effects.
 
-type Phase = "cleanup" | "cleaned" | "closed";
+/** A clause that ends is "answered", also if it threw. */
+type Phase = "cleanup" | "cleaned" | "closed" | "answered";
 /** An error with its place in the order in which errors were caught. */
 export interface Caught {
   readonly error: unknown;
@@ -145,9 +146,14 @@ export const cleanupChange = (signal: unknown): -1 | 0 | 1 => {
   if (signal.at === "cleanup") return 1;
   return signal.at === "cleaned" ? -1 : 0;
 };
-/** The error that a block caught and throws again after this marker. */
+/**
+ * The error that a block caught and throws again after this marker. A clause is
+ * no block, so its error gets a place where a block first catches it.
+ */
 export const thrownAgain = (marker: Marker): Caught | undefined =>
-  marker.at !== "report" && marker.leaving?._tag === "Thrown"
+  marker.at !== "report"
+  && marker.at !== "answered"
+  && marker.leaving?._tag === "Thrown"
     ? marker.leaving.thrown
     : undefined;
 /** Reads what is on its way out at this signal. */

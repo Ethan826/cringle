@@ -1,7 +1,7 @@
 # Draft statements about closing, cleanup and cancellation
 
-**C1b, C2a and C2b are proved here.** C3 is about to change ([F50](../../../docs/findings.md)),
-and Ethan reads its new form before a proof. Another theorem shows that an older wording of C3
+**C1b, C2a and C2b are proved here.** C3 changed with [F50](../../../docs/findings.md), and
+Ethan has approved its new form for a proof. Another theorem shows that an older wording of C3
 is false. The Lean statements are drafts of the claims C1a to C5 on the [evidence
 page](../../../docs/evidence.md), about the current [design](../../../docs/design.md). The
 proofs in the folder above are about an older model.
@@ -52,9 +52,9 @@ bun tools/lean-parts.mjs run mutants-0     # a quarter of the planted mistakes, 
 comparison and all four quarters on each push. [searches.txt](searches.txt) lists the searches,
 and [comparisons.txt](compare/comparisons.txt) the comparisons. Each line of
 [mutants.txt](mutants.txt) changes the model or a claim, and names the claims that must then be
-false for some run. The check fails if other claims are false, or fewer. The list has 77 planted
-mistakes, and one line that adds only a space, as a control. 14 of the lines plant the same
-mistake in the machine and in the reader of C0, or in the programs that both read. For 13 of
+false for some run. The check fails if other claims are false, or fewer. The list has 79 planted
+mistakes, and one line that adds only a space, as a control. 15 of the lines plant the same
+mistake in the machine and in the reader of C0, or in the programs that both read. For 14 of
 these, C0 stays true, so another claim has to be false. For one line, a loop that stalls, no
 claim is false (see Limits).
 
@@ -62,7 +62,7 @@ claim is false (see Limits).
 
 - The searches are bounded. They cover programs with up to six parts,
   and random ones that are larger. They prove nothing.
-- C0 stays true if the model and its reader have the same mistake. For each of the 13 such
+- C0 stays true if the model and its reader have the same mistake. For each of the 14 such
   mistakes that we planted, another claim is false, but there may be mistakes for which none is.
 - A run may stop moving and break no claim, if its program loops and nobody cancels. C0 accepts
   the start of a run, `FiniteEnds` is about programs without a loop, and C1d needs a
@@ -87,8 +87,8 @@ claim is false (see Limits).
 - C1c accepts a few harmless traces that no program has. The run starts twice, a cancellation is
   recorded twice, or code runs in the cleanup of a scope before its first release.
 - The model does not cover the stack limit of rule 11 or the state of `handleWith`.
-- On 2026-12-28 we compared the prototype with the model on eight bounded sets of programs,
-  93,763 runs on Node, with values, errors and loops. They agreed on every run. The comparison
+- On 2026-12-28 we compared the prototype with the model on nine bounded sets of programs,
+  98,208 runs on Node, with values, errors and loops. They agreed on every run. The comparison
   leaves out failures of the runner, and programs that throw one error value twice. In one such
   case the prototype and the model differ: the prototype lists the error too early
   ([F44](../../../docs/findings.md)).

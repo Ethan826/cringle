@@ -143,8 +143,8 @@ theorem numbered_pass (s : State) (o : Out) (f : Frame) :
     | _ => exact same rfl rfl
   | clause id =>
     cases o with
-    | value v => exact off (same_look (s.emit [.answered id _]) _).numbered
-    | _ => exact same rfl rfl
+    | leave x => exact same rfl rfl
+    | _ => exact off (same_look (s.emit [.answered id _]) _).numbered
   | tryFinally id cleanup tail =>
     exact Within.numbered ⟨List.Sublist.refl _, Nat.le_refl _⟩
   | inFinally id out tail => exact off (same_endFinally s id out tail o).numbered

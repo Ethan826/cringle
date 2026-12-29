@@ -313,6 +313,7 @@ theorem quiet_pass (s : State) (o : Out) (f : Frame) : Quiet s (s.pass o f) := b
   · exact on.trans (quiet_emit _ rfl)
   · exact on.trans (quiet_emit _ rfl)
   · exact (s.quiet_emit rfl).trans (quiet_look _ _)
+  · exact (s.quiet_emit rfl).trans (quiet_look _ _)
   · exact on.trans (quiet_emit _ rfl)
   · exact (s.quiet_emit rfl).trans (quiet_push _ _ _)
   · exact s.quiet_endFinally _ _ _ _

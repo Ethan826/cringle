@@ -346,3 +346,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
     F50 listed as open. (2) After the push, a clause that throws becomes a checkpoint. That changes
     rule 8 and C3, and Ethan reads the new C3 before anyone proves it. (3) The coordinator may
     commit the proof of C1b locally after the push. "Yes."
+92. 2026-12-29. (1) The coordinator may commit the fix of F50 locally, with the model, the oracle and
+    the pages. (2) Ethan has read C3 in its new form, where a clause that throws is a checkpoint, and
+    approved it for a proof by one agent, for an estimated 200,000 to 300,000 tokens. "Yes."

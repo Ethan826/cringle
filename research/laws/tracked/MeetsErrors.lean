@@ -11,7 +11,7 @@ def tells (p : Prog) (wanted : List Event) (cancelAt : Option Nat := none) : Boo
   let t := (toldBy p cancelAt).trace
   announcedFaultsIn t = [] && wanted.isSublist t
 
-/-! ## An answer is a checkpoint (rule 8, F46) -/
+/-! ## The end of a clause is a checkpoint (rule 8, F46 and F50) -/
 
 /-- The clause cancels the run and then answers. -/
 def canceling : Val → Prog := fun _ => .code haltLabel
@@ -21,9 +21,13 @@ def canceling : Val → Prog := fun _ => .code haltLabel
   canceled [haltLabel, 5]
 #guard ends (.tryFinally stop (.handle 0 canceling (seq (.ask 0 0) (.code 5))) .falls) .never
   failed [haltLabel, 5]
--- A clause that throws gave no answer, and the program may catch its error.
-#guard ends (.handle 0 (fun _ => seq (.code haltLabel) (.raise boom))
-  (.tryCatch (.ask 0 0) fun _ => .code 5)) .never (.settled (.done 0) []) [haltLabel, 5]
+-- The clause cancels the run and then throws. No `catch` gets the error, and it is the defect.
+def cancelingThrows : Val → Prog := fun _ => seq (.code haltLabel) (.raise boom)
+#guard ends (.handle 0 cancelingThrows (.tryCatch (.ask 0 0) fun _ => .code 5)) .never
+  (.settled (.defect 1 boom) []) [haltLabel]
+-- In cleanup the runner does not look, so there the `catch` gets it.
+#guard ends (.handle 0 cancelingThrows (.ensuring (.ret 0) (.tryCatch (.ask 0 0) fun _ => .code 5)))
+  .never canceled [haltLabel, 5]
 
 /-! ## `CleanupError` (rule 5) -/
 
