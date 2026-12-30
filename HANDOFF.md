@@ -8,7 +8,7 @@ they are right.
 
 **Start with [Resume here](#resume-here).** `Option` and `Result` are done, and no tarlatan
 session is open. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
-approved. The Lean model of the design has twelve claims, C0 to C5. Ten of them are proved.
+approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of them are proved.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
   the design.
@@ -21,7 +21,7 @@ approved. The Lean model of the design has twelve claims, C0 to C5. Ten of them 
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
   support the design. [Evidence](docs/evidence.md) says why, claim by claim.
-- All claims but C0 and C0b have a proof for the current design. The files are in the table of the
+- All claims but C0 have a proof for the current design. The files are in the table of the
   [tracked README](research/laws/tracked/README.md), such as
   [ExitIsRight.lean](research/laws/tracked/ExitIsRight.lean),
   [FiniteEnds.lean](research/laws/tracked/FiniteEnds.lean),
@@ -34,11 +34,11 @@ approved. The Lean model of the design has twelve claims, C0 to C5. Ten of them 
 
 ## Resume here
 
-**State on 2026-12-29.** `main` on GitHub is at `afcf83e` ([decision 115](docs/decisions.md)), with the
-repairs of C0. All three workflows passed on that commit before the push. The drafts in `docs/tasks` that
-Git does not know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
+**State on 2026-12-29.** `main` on GitHub is at `33d33ec` ([decision 120](docs/decisions.md)), with C0b. All three
+workflows passed on that commit before the push. The proof of C0b is on the local branch `c0b`. The
+drafts in `docs/tasks` that Git does not know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
-Of the twelve claims, all but C0 and C0b have a proof for the Lean model.
+Of the twelve claims, all but C0 have a proof for the Lean model.
 
 **Heavy runs go to GitHub** ([decisions 99, 101 and 102](docs/decisions.md)). Push finished work to a
 throwaway branch such as `check/c1d`. Wait for `check.yml`, `search.yml` and `lean.yml` on that exact commit,
@@ -48,14 +48,10 @@ build, search or planted mistake runs on the Mac, even a small one, and
 
 Do these in order.
 
-1. **C0b, a new claim.** It compares a trace with what the caller, the host and the runner did. Ethan has
-   approved its second form for a proof ([decision 119](docs/decisions.md)). It is in
-   [ClaimOfWorld.lean](research/laws/tracked/ClaimOfWorld.lean). Two agents attacked it, one for each form
-   (`R/attack-c0b/report.md`, `R/reader-c0b/report.md`). Neither found a run that breaks it.
-   - [proof.yml](.github/workflows/proof.yml) compiles one draft of a proof on GitHub, without a commit. It
-     has to be on `main` before anybody can start it, and it has never run.
-   - The proof costs an estimated 80,000 to 150,000 tokens. Start from `State.Adds` in `RuleEvents.lean` and
-     from `reader_matches`.
+1. **C0b is proved** in [TellsWorld.lean](research/laws/tracked/TellsWorld.lean). Two agents attacked the
+   statement (`R/attack-c0b/report.md`, `R/reader-c0b/report.md`), and Ethan approved it with its limits
+   ([decision 121](docs/decisions.md)). For the next proof, `R/prove-c0b/try.sh` sends a draft to
+   [proof.yml](.github/workflows/proof.yml) and prints the errors. One try takes less than a minute.
 2. **C0** ([decision 98](docs/decisions.md)). An attack found no run that it refuses. Its reader and its words
    are repaired, and a second reader has checked them (`R/second-reader-c0/account.md`). Ethan has not
    approved the claim. Bring it to Ethan by itself.

@@ -1,7 +1,7 @@
 # Draft statements about closing, cleanup and cancellation
 
-**C1a, C1b, C1c, C1d, C1e, C2a, C2b, C3, C4 and C5 are proved here.** Another theorem shows that
-an older wording of C3 is false. The Lean statements are drafts of the claims C1a to C5 on the
+**C0b, C1a, C1b, C1c, C1d, C1e, C2a, C2b, C3, C4 and C5 are proved here.** Another theorem shows that
+an older wording of C3 is false. The Lean statements are drafts of the claims C0 to C5 on the
 [evidence page](../../../docs/evidence.md), about the current [design](../../../docs/design.md).
 The proofs in the folder above are about an older model.
 
@@ -12,7 +12,7 @@ The proofs in the folder above are about an older model.
 | [Step.lean](Step.lean) | What each step does to that state |
 | [Meaning.lean](Meaning.lean) | What a program means, for C0 |
 | [ClaimOfMeaning.lean](ClaimOfMeaning.lean) | C0: a run does what its program says |
-| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: each step records the first cancellation, the awaited answer and a failure of the runner that counts. It has no proof yet. |
+| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: each step records the first cancellation, the awaited answer and a failure of the runner that counts |
 | [Reading.lean](Reading.lean) | The reader of a trace. Before each event it knows what is under way and which blocks are open. |
 | [Announce.lean](Announce.lean) | Programs with extra lines that say what comes next |
 | [Ending.lean](Ending.lean) | C1d and C1e, about when a run ends |
@@ -29,6 +29,7 @@ The proofs in the folder above are about an older model.
 | [ExitIsRight.lean](ExitIsRight.lean) | The proof of C5, with [RuleEvents.lean](RuleEvents.lean), [WaitingCode.lean](WaitingCode.lean) and [ValueReturned.lean](ValueReturned.lean) |
 | [FiniteEnds.lean](FiniteEnds.lean) | The proof of C1e, with [Returns.lean](Returns.lean) and [Unwinds.lean](Unwinds.lean) |
 | [CanceledEnds.lean](CanceledEnds.lean) | The proof of C1d, with [AfterCancel.lean](AfterCancel.lean) and [Regions.lean](Regions.lean) |
+| [TellsWorld.lean](TellsWorld.lean) | The proof of C0b |
 | [Meets.lean](Meets.lean) | Runs that the claims must accept |
 | [MeetsMore.lean](MeetsMore.lean) | The same, after the first attack |
 | [MeetsErrors.lean](MeetsErrors.lean) | The same, after the second attack |
@@ -77,7 +78,7 @@ claim is false (see Limits).
   any key. For a seventh, the search reported a fault, but C1d does not cover that program. Most
   parts of C1a to C5 look only at the trace. Some look at the program, or at extra lines in it,
   and catch some of these mistakes. A person has to compare the reader with the design.
-- Only C0b, which has no proof yet, compares a trace with what the caller, the host and the runner did. If the
+- Only C0b compares a trace with what the caller, the host and the runner did. If the
   machine recorded another answer and went on with it, or recorded a rejection as a value, every
   other claim would stay true. If it ignored a cancellation, only C0b and C1d would be false.
 - A run may stop moving and break no claim, if its program loops and nobody cancels. C0 accepts

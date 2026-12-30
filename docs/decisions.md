@@ -452,3 +452,10 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      120,000 to 180,000 tokens. (3) Once `proof.yml` is on `main`, the coordinator may start it as often as the
      proof needs, and write the proof, for 80,000 to 150,000 tokens. "Yes. You may push." The coordinator takes
      the last sentence as the OK to push `c0b` to `main`, after the runs are green and the findings settled.
+121. 2026-12-29. A fresh reader found one more limit of C0b after decision 119: the machine itself decides in which
+     of its steps it asks the host. The approval stands with that limit stated. The coordinator may push `c0b` to
+     `main` once its runs are green, and then start the proof. "Yes."
+122. 2026-12-29. (1) The coordinator may commit the proof of C0b and its pages on `c0b`, and push to `check/c0b`
+     until its runs are green. (2) A fresh agent compares the new words with the Lean, for an estimated 60,000 to
+     100,000 tokens. (3) The coordinator may then push to `main`, once the findings are fixed. If one affects the
+     claim, Ethan decides first. "Yes."

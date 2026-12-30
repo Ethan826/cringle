@@ -11,7 +11,10 @@ const tracked = "research/laws/tracked";
 const read = path => readFileSync(join(root, path), "utf8");
 /** A page on one line, so that a line break cannot hide a sentence. */
 const page = path => read(path).replace(/\s+/g, " ");
-const names = "No One Two Three Four Five Six Seven Eight Nine Ten".split(" ");
+const names =
+  "No One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve".split(
+    " ",
+  );
 const states = (path, sentence) =>
   assert.ok(page(path).includes(sentence), `${path} does not say: ${sentence}`);
 

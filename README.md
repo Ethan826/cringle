@@ -49,7 +49,7 @@ the program then lists the error, and the program stops there if the `Result` is
 | [`Option`](src/option.ts) and [`Result`](src/result.ts) | In `src`, with tests. These final versions do not work with `yield*` yet. |
 | Programs, handlers, recovery and cleanup | A [prototype](sketch/tracked/README.md) that follows the [design](docs/design.md), with no [open defects](docs/findings.md) |
 | Evidence | A [search](sketch/tracked/search/README.md) looks for mistakes in the prototype. It runs hundreds of thousands of small programs and compares each run with the rules in the design. |
-| Proofs | Ten claims about the current design are proved, for a [model](research/laws/tracked/README.md) of it in Lean. One statement there, that a run does what its program says, has no proof yet. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |
+| Proofs | Eleven claims about the current design are proved, for a [model](research/laws/tracked/README.md) of it in Lean. One statement there, that a run does what its program says, has no proof yet. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |
 
 ## How it differs from other libraries
 
@@ -106,7 +106,7 @@ replaces a lower one:
    now finds that mistake too.
 3. **Proofs** in Lean cover programs of any size, on a model of the library.
 
-The claims about cleanup and cancellation have tests and searches. Ten of them have a proof, for
+The claims about cleanup and cancellation have tests and searches. Eleven of them have a proof, for
 a model of the design in Lean:
 
 - An exit closes the program from the inside out, and each cleanup starts with its first line
@@ -132,6 +132,9 @@ a model of the design in Lean:
   moment its owner has it ([proof](research/laws/tracked/OwnsAtOnce.lean)).
 - When the owner ends, it has started each release once, the newest resource first
   ([proof](research/laws/tracked/Balance.lean)).
+- The record has the first cancellation, each answer that the runner waited for, and a failure of the
+  runner where a step would start outside the cleanup of the library
+  ([proof](research/laws/tracked/TellsWorld.lean)).
 
 The [evidence page](docs/evidence.md) lists each claim with its gaps, and the
 [findings](docs/findings.md) list the defects that we found, including the open ones.

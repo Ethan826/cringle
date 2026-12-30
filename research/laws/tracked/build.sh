@@ -7,7 +7,7 @@ CDPATH= cd -- "$(dirname -- "$0")"
 build_dir=$(mktemp -d "${TMPDIR:-/tmp}/cringle-tracked.XXXXXXXXXX")
 trap 'rm -rf -- "$build_dir"' 0
 export LEAN_PATH="$build_dir"
-for module in ${*:-Program Machine Step Reading Announce Meaning ClaimOfMeaning ClaimOfWorld Ending Claims ClaimsOfExits Small Search Random Values SearchMain Meets MeetsMore Rejects RejectsMore MeetsErrors RejectsErrors OwnsAtOnce ReaderFrames ReaderStates ReaderRules ReaderMatches ReaderSeen Ledger Balance OpenCode BlockNumbers ClosesQuietly CaughtErrors ChecksAhead LooksInTime ErrorAccounts ErrorsTold ErrorsKept StopsInside StopsReported NoErrorIsLost NumbersUsed MakesSense RuleEvents WaitingCode ValueReturned ExitIsRight Returns Unwinds FiniteEnds Owing EndsInOrder CleanupLines CleanupStages InsideOut AfterCancel Regions CanceledEnds Axioms}; do
+for module in ${*:-Program Machine Step Reading Announce Meaning ClaimOfMeaning ClaimOfWorld Ending Claims ClaimsOfExits Small Search Random Values SearchMain Meets MeetsMore Rejects RejectsMore MeetsErrors RejectsErrors OwnsAtOnce ReaderFrames ReaderStates ReaderRules ReaderMatches ReaderSeen Ledger Balance OpenCode BlockNumbers ClosesQuietly CaughtErrors ChecksAhead LooksInTime ErrorAccounts ErrorsTold ErrorsKept StopsInside StopsReported NoErrorIsLost NumbersUsed MakesSense RuleEvents WaitingCode ValueReturned ExitIsRight Returns Unwinds FiniteEnds Owing EndsInOrder CleanupLines CleanupStages InsideOut AfterCancel Regions CanceledEnds TellsWorld Axioms}; do
   printf 'Checking %s\n' "$module"
   lean -DwarningAsError=true -o "$build_dir/$module.olean" "$module.lean"
 done

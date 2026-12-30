@@ -69,7 +69,7 @@ searched for prior art.
 ## State
 
 Ethan approved the [design](docs/design.md) on 2026-12-28. `src` has `Option` and `Result` so far,
-and [HANDOFF.md](HANDOFF.md) says what comes next. The Lean files in `research/laws/tracked` have a model of the design, and proofs of ten of its
+and [HANDOFF.md](HANDOFF.md) says what comes next. The Lean files in `research/laws/tracked` have a model of the design, and proofs of eleven of its
 twelve claims. The files in the folder above it are about an older model. Before you prove a new statement, write it down and have
 Ethan approve it.
 

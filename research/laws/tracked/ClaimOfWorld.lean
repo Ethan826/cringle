@@ -1,6 +1,6 @@
 import Step
 import Reading
-/-! C0b, which Ethan has approved for a proof (decision 119). It has no proof yet.
+/-! C0b, which TellsWorld.lean proves.
 
 C0 believes what a trace says about the caller, the host and the runner. C0b compares the trace
 with what they did (`Input`). -/
