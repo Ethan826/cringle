@@ -93,7 +93,10 @@ function* interpret<A, S>(
         const again = thrownAgain(request);
         if (again && isThrownAnew(request)) around?.delete(again.error);
         if (again && around) remember(around, again);
-        if (isReport(request)) errors.push(takeFrom(places)(request.caught));
+        if (isReport(request)) {
+          const { caught, isNew } = request;
+          errors.push(isNew ? caught : takeFrom(places)(caught));
+        }
       } else if (isStop(request)) {
         if (cleaning === 0) return request;
         const cause = request;

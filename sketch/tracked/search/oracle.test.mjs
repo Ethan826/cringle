@@ -1,4 +1,4 @@
-// The oracle and the library agree on the shapes of F53 to F55. These programs
+// The oracle and the library agree on the shapes of F53 to F56. These programs
 // are larger than the exhaustive search reaches, and each search has to be able
 // to express them.
 import assert from "node:assert/strict";
@@ -42,6 +42,16 @@ for (const tag of ["unread", "changes"]) {
         ),
       ),
     ));
+  // The tag throws in the plain finally of a closing program, so its error is
+  // listed at once. The same error is settled in one, and on its way in the other.
+  const closing = body => recovered(last(leaf("stop"), body));
+  const failing = recovered(ensuring(leaf(tag), leaf("raise")));
+  const settled = seq(caught(recovered(leaf(tag))), closing(failing));
+  const onItsWay = last(recovered(leaf(tag)), closing(recovered(leaf(tag))));
+  test(`F56: a tag throws an old error in a closing finally, ${tag}`, async () => {
+    await agree(ensuring(leaf("stop"), settled));
+    await agree(ensuring(leaf("stop"), onItsWay));
+  });
   test(`F55: a catch inside the recovery, ${tag}`, () =>
     agree(recovered(caught(leaf(tag)))));
 }

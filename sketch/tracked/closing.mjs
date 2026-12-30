@@ -544,6 +544,25 @@ test("F51: a cleanup error gets no place from the error of the closer", () => {
   }
 });
 
+// Rule 2: the exit says if a closing finally ended early. No tag is needed.
+test("F53: a cancellation does not hide that a closing finally ended early", async () => {
+  const recovers = catchTag("Stop", () => idle);
+  for (const [cancels, primary] of [
+    [false, done(0)],
+    [true, cancelled("why")],
+  ]) {
+    const controller = new AbortController();
+    const step = promise(async () => {
+      if (cancels) controller.abort("why");
+    });
+    const program = recovers(stopThen(recovers(ensuring(step)(stop))));
+    const exit = await runPromiseExit(program, controller.signal);
+    assert.deepEqual(exit.primary, primary);
+    assert.equal(exit.errors.length, 1);
+    assert.match(exit.errors[0].message, endedEarly);
+  }
+});
+
 test("F50: an answer in a cleanup gives no error a place", () => {
   const answered = handle(ask, () => idle)(ask(0));
   const releases = [raises(first), raises(second), answered, raises(first)];

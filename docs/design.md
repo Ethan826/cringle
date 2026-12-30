@@ -179,10 +179,9 @@ and the cleanup errors in the order in which the library caught them.
      run can still end as `Done`.
    - Another exit was on its way. The library adds the error to the run's cleanup errors, in the
      order in which it catches them. While an exception passes a plain `finally`, the library
-     has not caught it yet, so an error that arises there may be listed before it. If the code
-     of a cleanup catches an error that came out of a block, and later throws the same value
-     again, the library cannot see that the throw is new. The error then keeps its first place
-     ([F44](findings.md)). Recovering from the other exit does not remove the error, so the run
+     has not caught it yet, so an error that arises there may be listed before it. If one cleanup throws the same error value more than once, each throw
+     that nobody catches is still listed, but its place among the other errors is not promised
+     ([F44, F57](findings.md)). Recovering from the other exit does not remove the error, so the run
      ends as `CleanupFailed`.
 6. **Recovery comes last.** The matching stop selects the recovery. The stopped
    program closes and its cleanup finishes. Only then does the recovery's own
@@ -220,7 +219,8 @@ and the cleanup errors in the order in which the library caught them.
    Rule 1 has the one exception. If the caller cancels before the run starts, no code of the
    program runs, and the exit is `Cancelled`. The runner looks before each step, after each
    step, after the clause of a handler answers or throws, and when `ensuring`, `scoped` or a
-   recovery ends its cleanup. These are the checkpoints. JavaScript cannot interrupt plain code
+   recovery ends its cleanup. These are the checkpoints. While a recovery closes its program, the runner
+   does not look. It looks once, when that recovery ends. JavaScript cannot interrupt plain code
    between them, so code that is already running goes on until it returns or reaches the next
    one.
 
@@ -250,7 +250,8 @@ and the cleanup errors in the order in which the library caught them.
    A program may throw anything, and reading it can run its code. If reading a
    rejection throws, it is not an abort. If reading the tag of a failure throws,
    nobody can say whether `catchTag` handles it, so that error is thrown after
-   cleanup. Whatever goes wrong in the runner itself, a program that is still
+   cleanup. The same happens if the tag changes, so that `catchTag` finds no match at first and one when
+   it reads the tag again. The run then ends with an error that says so. Whatever goes wrong in the runner itself, a program that is still
    open gets closed.
 10. **One key has one operation.** The key is one string literal, such as
     `"shop/Price"`, and it is also the operation's name.

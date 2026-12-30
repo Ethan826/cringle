@@ -110,7 +110,12 @@ export type Marker = { readonly _tag: "Marker"; readonly more: boolean } & (
       readonly leaving?: Leaving;
       readonly isOwnEnd?: boolean;
     }
-  | { readonly at: "report"; readonly caught: Caught }
+  | {
+      readonly at: "report";
+      readonly caught: Caught;
+      /** Its place is its own, also if a block caught this error before (F56). */
+      readonly isNew: boolean;
+    }
 );
 
 export const mark = (at: Phase, leaving?: Leaving): Marker => ({
@@ -130,11 +135,12 @@ export const markOwnEnd = (
   isOwnEnd: true,
   ...(leaving && { leaving }),
 });
-export const report = (found: Caught): Marker => ({
+export const report = (found: Caught, isNew = false): Marker => ({
   _tag: "Marker",
   more: true,
   at: "report",
   caught: found,
+  isNew,
 });
 /** Pass on a marker from a program that is being closed. */
 export const withMore = (marker: Marker): Marker =>
@@ -152,9 +158,9 @@ export const isReport = (signal: unknown): signal is Report =>
   isMarker(signal) && signal.at === "report";
 
 /**
- * Whether a program is closing here. Nobody looks for an abort then. The closer
- * ends with a marker that says what is on its way out, and it has one such
- * marker for each error, so none is lost (F53).
+ * Whether a program is closing here. Nobody looks for an abort then. The errors
+ * of the cleanup are reported one by one, and the last marker of the closer has
+ * the error that it throws next, so none is lost (F53).
  */
 export const isClosing = (signal: unknown): boolean =>
   isMarker(signal) && signal.more;

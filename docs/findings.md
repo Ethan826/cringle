@@ -3,11 +3,40 @@
 Reviews of the sketch, newest first. Each finding stays here until a commit
 fixes it or Ethan decides against a fix.
 
+## 2026-12-29, found by the reader of the fixes of F53 to F55
+
+### F57. An error that a recovery throws anew can take the place of the same error on its way out. Fixed in the design.
+
+In a cleanup, `catchTag` throws the error of an unreadable tag, and the error passes a plain `finally`. That
+`finally` catches a second recovery, whose cleanup throws another error and whose tag throws the same
+value as the first. The exit lists the other error first. Rule 5 of the [design](design.md) asks for the first
+error first, since it never stopped being on its way. A step that throws the same value does the same,
+since F49.
+
+The fix of F54 did this. Before it, this order was right and the one of F54 was wrong. The coordinator
+first wrote that no change of the library could give both orders. That was false. It had compared only the
+signals that leave the whole cleanup, and the library also sees each generator inside it end. If a
+generator that an error entered then returns, that error is settled. A trial that follows this lists both
+orders right on Node and Bun, at a cost in speed and in how deep programs may nest. It still fails if one
+generator body has the first error in its `finally` and catches the second one itself. Nobody has found a
+reliable way for that case.
+
+Ethan decided on 2026-12-29 to change rule 5 ([decision 108](decisions.md)). If one cleanup throws the same
+value more than once, its place in the list is not promised. No error is lost, and different errors keep
+their order. The library still gets the order right in the cases of F49, F54 and F56. A test in
+[tags.mjs](../sketch/tracked/tags.mjs) checks that both errors of this case are listed.
+
+### F56. The error of a tag could still be listed too early in a closing `finally`. Fixed.
+
+This is F54 in a second place. In the plain `finally` of a closing program, the error of a tag is reported
+at once, and the report did not say that the error was thrown anew. So it got the old place of the same
+error. The report says so now. Tests in [oracle.test.mjs](../sketch/tracked/search/oracle.test.mjs) cover it, also
+for an error that is still on its way out.
+
 ## 2026-12-29, found by the second reader of F51 and F52
 
 The coordinator ran each program again, on Node and Bun. All three defects are older than the fixes
-of F51 and F52. They need a stop whose tag throws or changes when it is read, and no program of the
-search had one. It has two such stops now. Tests in [tags.mjs](../sketch/tracked/tags.mjs) cover all three.
+of F51 and F52. F54 and F55 need a stop whose tag throws or changes when it is read. So does the first case of F53, and no program of the search had one. It has two such stops now. Tests in [tags.mjs](../sketch/tracked/tags.mjs) cover all three.
 
 ### F55. A `catch` can see the error of a tag that changes. Fixed.
 
@@ -16,7 +45,8 @@ select the stop and once to pass it on. The second error goes into the program, 
 it, and the run ends as `Done`. Rule 9 of the [design](design.md) says that such an error is thrown after cleanup. By then the program has closed, so no `catch` in it can see the error.
 
 The second read now happens outside the program, so its error is thrown after cleanup, like that of
-the first read. If the second read matches the tag, the run ends with an error that says so. No rule covers that case yet. The first
+the first read. If the second read matches the tag, the run ends with an error that says so. Rule 9 says so
+since 2026-12-29. The first
 fix read the tag only once. An older test refused it, since the program could then end with a failure
 that the type had removed.
 
@@ -25,15 +55,17 @@ that the type had removed.
 This is what is left of F52. In a cleanup, a block throws an error and a `catch` takes it. Later the
 tag of a stop throws the same error, after a cleanup that failed too. The exit lists the error of the
 tag first, and rule 5 asks for it last. `recover` throws the error itself, so it can know that the
-throw is new, as the runner does for a step since F49. Its last marker now says so, and the
-runner forgets the old place.
+throw is new, as the runner does for a step since F49. Its last marker now says so, and the runner forgets the old place. F56 and F57 are what this fix left.
 
-### F53. A cancellation can hide the error of an unreadable tag. Fixed.
+### F53. A cancellation can hide an error while a recovery closes its program. Fixed.
 
 The tag of a stop throws. While that program closes, a plain `finally` recovers from a second stop
 whose tag throws too, and the caller cancels during a cleanup there. The exit is a `Defect` with the
 second error, and it does not mention the first. Without the cancellation, the first one is the defect
 and the second is listed. A marker had one place for the error around it, and here there are two.
+
+It also happens without such a tag. Two ordinary stops and a cancellation were enough to lose the error that says that a closing `finally` ended early. The new search showed this on 2026-12-29, when we put F53 back. That program has size 9 in the closing
+search, which goes up to 6. A test in [closing.mjs](../sketch/tracked/closing.mjs) covers it.
 
 The runner looked for a cancellation while the program was still closing. The Lean model does not. Now
 the runner waits for the last marker of the closer, which has the error that is on its way out. So a
@@ -154,7 +186,7 @@ the exit listed it too early. It takes a tag that throws when it is read, and a 
 the very same error, so it is rare. It is older than the fix of F50, and the reader of that fix found
 it on Node and Bun.
 
-A marker now keeps the two errors apart. The search had missed this because none of its programs has a
+A marker then kept the two errors apart. Since F53, it has only its own. The search had missed this because none of its programs has a
 tag that throws, which its page says. Two tests in [closing.mjs](../sketch/tracked/closing.mjs) and the
 comparison with the model cover it.
 

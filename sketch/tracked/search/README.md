@@ -134,7 +134,7 @@ with one request.
 
 The run search found [F18 and F32](../../../docs/findings.md), which our tests and
 the reviews had missed. Run on older code, it found the wrong release order, the
-lost release and the work after an abort again. The type searches find F23,
+lost release and the work after an abort again. With F53 or F54 put back, one at a time, the random tags search finds each of them, in 60 and in 18 runs. The tags search up to size 6 finds neither, since their programs are larger. On the code before the fixes, both searches also find F55. The type searches find F23,
 F24, F25, F27 and F33 in the versions that had them.
 
 On 2026-12-28 we planted six defects in the runner and three in the types. The

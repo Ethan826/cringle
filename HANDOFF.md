@@ -72,8 +72,14 @@ Do these in order.
 3. **The next push to `main`** has the proofs of C1a to C1e, C3, C4 and C5, the fixes of F50 to
    F52 and `check.yml`. A fresh agent has read F50 (`R/read-f50/report.md`). The second
    reader of F51 and F52 found F53 to F55 (`R/read-f51/report.md`). They are fixed (`7d1b313`, green on GitHub), each with
-   a test, and the search has such tags now. Point the new sets, `tags 6` and `randomtags 90000`, at the code
-   of `92d4117` on GitHub, to see whether they find the defects by themselves. Then the push needs a second reader for the new
+   a test, and the search has such tags now. Commit `5e5b605` has
+   them, and it is green on GitHub. On the code of `92d4117` the new sets report 5,344 and 12,630
+   disagreements (`R/tags-old`). With F53 or F54 put
+   back alone, `randomtags 90000` finds each. The reader of
+   these fixes (`R/read-f53/report.md`) found F56, which is fixed, and F57, for which rule 5 changed (decision
+   108). The oracle still pins one place for an error that is thrown twice, so another seed of `randomtags` may
+   report F57. If it does, show Ethan how many runs a looser oracle would silence. The texts for C0 in
+   `R/c0-repairs` still quote the old rule 5. Then the push needs a second reader for the new
    fixes, a prose review of the pages that changed since `f7030f1`, and an OK. Nobody
    has reviewed the comments of the new Lean files.
 4. **The dossier.** When C0 is settled, write the one that the proof-dossier skill describes, for

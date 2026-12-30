@@ -404,3 +404,13 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      `check/...` branch. (2) It may push a second one, `check/tags-old`, with the new search on the code
      from before the fixes of F53 to F55. That needs one commit that never goes to `main`. (3) `AGENTS.md`
      says that the expected result of a test comes from a rule in the design. "Yes"
+107. 2026-12-29. (1) The coordinator may push two throwaway branches with F53 and F54 put back, one in
+     each, to see whether the new searches find them. Each has one commit that never goes to `main`.
+     (2) A fresh agent reads the fixes of F53 to F55, for about 140,000 tokens. (3) Rule 9 says what
+     happens if the tag of a stop changes. "Yes."
+108. 2026-12-29. Ethan asked: "What is the best finished product?" (1) Rule 5 gets one simple sentence. If one
+     cleanup throws the same error value more than once, each throw that nobody catches is still listed, but
+     its place among the other errors is not promised. The library does not follow each error through the
+     generators. (2) Rule 8 says that the runner does not look while a recovery closes its program. (3) The
+     coordinator may commit the fix of F56, the changes of the rules and the pages locally, and run them on a
+     throwaway `check/...` branch. "Yes."

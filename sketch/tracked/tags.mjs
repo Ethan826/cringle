@@ -108,13 +108,30 @@ test("F54: the error of a tag gets a new place if it was caught before", () => {
   }
 });
 
+// Rule 5: an error that a cleanup throws twice has no promised place, and it is
+// still listed. Here its first throw is on its way while the second is caught.
+test("F57: an error is listed if the same value is thrown and caught meanwhile", () => {
+  const cleanup = gen(function* () {
+    try {
+      yield* recovers(unreadable(outer));
+    } finally {
+      try {
+        yield* recovers(ensuring(raises(close))(unreadable(outer)));
+      } catch {
+        // Only the second throw ends here.
+      }
+    }
+  });
+  const exit = runSyncExit(ensuring(cleanup)(stop));
+  assert.deepEqual(messages(exit).sort(), ["close", "outer"]);
+});
+
 for (const [second, read, message] of [
   ["throws", throwing(outer), /^outer$/],
   ["matches", () => "Selected", /tag of a stop changed/],
 ])
-  // Rule 9: the error is thrown after cleanup, so no catch in the program sees
-  // it. No rule covers a tag that matches at the second read. An older test in
-  // closing.mjs has the same exit for it.
+  // Rule 9: either way an error is thrown after cleanup, so no catch in the
+  // program sees it.
   test(`F55: no catch sees that a tag ${second} when it is read again`, () => {
     const changes = answering(() => "Other", read);
     const caught = [];
