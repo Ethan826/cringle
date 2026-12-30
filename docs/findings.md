@@ -7,65 +7,77 @@ fixes it or Ethan decides against a fix.
 
 ### F57. An error that a recovery throws anew can take the place of the same error on its way out. Fixed in the design.
 
-In a cleanup, `catchTag` throws the error of an unreadable tag, and the error passes a plain `finally`. That
-`finally` catches a second recovery, whose cleanup throws another error and whose tag throws the same
-value as the first. The exit lists the other error first. Rule 5 of the [design](design.md) asks for the first
-error first, since it never stopped being on its way. A step that throws the same value does the same,
-since F49.
+In a cleanup, `catchTag` throws the error of an unreadable tag, and the error passes a plain
+`finally`. That `finally` catches a second recovery, whose cleanup throws another error and whose
+tag throws the same value as the first. The exit lists the other error first. Rule 5 of the
+[design](design.md), as it stood then, asked for the first error first, since that error never
+stopped being on its way. Since F49, a step that throws the same value has the same effect.
 
-The fix of F54 did this. Before it, this order was right and the one of F54 was wrong. The coordinator
-first wrote that no change of the library could give both orders. That was false. It had compared only the
-signals that leave the whole cleanup, and the library also sees each generator inside it end. If a
-generator that an error entered then returns, that error is settled. A trial that follows this lists both
-orders right on Node and Bun, at a cost in speed and in how deep programs may nest. It still fails if one
-generator body has the first error in its `finally` and catches the second one itself. Nobody has found a
-reliable way for that case.
+The fix of F54 caused this. Before that fix, the order here was right and the order in F54 was
+wrong. The coordinator first wrote that no change of the library could give both orders. That was
+false. The coordinator had compared only the signals that leave the whole cleanup, and the library
+also sees each generator inside the cleanup end. If a generator that an error entered then
+returns, that error is settled. A trial that follows this lists both orders right on Node and Bun,
+at a cost in speed and in how deep programs may nest. It still fails if one generator body has the
+first error in its `finally` and catches the second one itself. Nobody has found a reliable way
+for that case.
 
-Ethan decided on 2026-12-29 to change rule 5 ([decision 108](decisions.md)). If one cleanup throws the same
-value more than once, its place in the list is not promised. No error is lost, and different errors keep
-their order. The library still gets the order right in the cases of F49, F54 and F56. A test in
-[tags.mjs](../sketch/tracked/tags.mjs) checks that both errors of this case are listed.
+Ethan decided on 2026-12-29 to change rule 5 ([decisions 108 and 110](decisions.md)). If the same error value
+is thrown more than once in a run, its place in the list is not promised. The reader of the fix of F56 found
+four more programs in which such an error has another place, or in which the first wording of the rule was
+false. Two releases of one scope can disturb each other in this way too. With two different errors in place
+of the repeated one, each of these programs lists them in the right order. We stopped repairing the order of
+repeated errors there. A test in [tags.mjs](../sketch/tracked/tags.mjs) covers this case and the order of
+different errors.
 
 ### F56. The error of a tag could still be listed too early in a closing `finally`. Fixed.
 
-This is F54 in a second place. In the plain `finally` of a closing program, the error of a tag is reported
-at once, and the report did not say that the error was thrown anew. So it got the old place of the same
-error. The report says so now. Tests in [oracle.test.mjs](../sketch/tracked/search/oracle.test.mjs) cover it, also
-for an error that is still on its way out.
+This is F54 in a second place. In the plain `finally` of a closing program, the library reports
+the error of a tag at once, and the report did not say that the error was thrown anew. So the
+error got the place of its earlier throw. The report says so now. Tests in
+[oracle.test.mjs](../sketch/tracked/search/oracle.test.mjs) cover it, also for an error that is
+still on its way out.
 
 ## 2026-12-29, found by the second reader of F51 and F52
 
-The coordinator ran each program again, on Node and Bun. All three defects are older than the fixes
-of F51 and F52. F54 and F55 need a stop whose tag throws or changes when it is read. So does the first case of F53, and no program of the search had one. It has two such stops now. Tests in [tags.mjs](../sketch/tracked/tags.mjs) cover all three.
+The coordinator ran each program again, on Node and Bun. All three defects are older than the
+fixes of F51 and F52. F54, F55 and the first case of F53 need a stop whose tag throws or changes
+when it is read. No program of the search had such a stop, and now the search has two. Tests in
+[tags.mjs](../sketch/tracked/tags.mjs) cover all three defects.
 
 ### F55. A `catch` can see the error of a tag that changes. Fixed.
 
 A tag reads "Other" the first time and throws the second time. `catchTag` reads it twice: once to
-select the stop and once to pass it on. The second error goes into the program, where a `catch` takes
-it, and the run ends as `Done`. Rule 9 of the [design](design.md) says that such an error is thrown after cleanup. By then the program has closed, so no `catch` in it can see the error.
+select the stop and once to pass it on. The second error went into the program, where a `catch`
+took it, and the run ended as `Done`. Rule 9 of the [design](design.md) says that such an error is
+thrown after cleanup. By then the program has closed, so no `catch` in it can see the error.
 
-The second read now happens outside the program, so its error is thrown after cleanup, like that of
-the first read. If the second read matches the tag, the run ends with an error that says so. Rule 9 says so
-since 2026-12-29. The first
-fix read the tag only once. An older test refused it, since the program could then end with a failure
-that the type had removed.
+The second read now happens outside the program, so its error is thrown after cleanup, like that
+of the first read. If the second read matches the tag, the run ends with an error that says so,
+and rule 9 has had this case since 2026-12-29. The first fix read the tag only once. An older test
+refused that fix, since the program could then end with a failure that the type had removed.
 
 ### F54. The error of an unreadable tag can still be listed too early. Fixed.
 
-This is what is left of F52. In a cleanup, a block throws an error and a `catch` takes it. Later the
-tag of a stop throws the same error, after a cleanup that failed too. The exit lists the error of the
-tag first, and rule 5 asks for it last. `recover` throws the error itself, so it can know that the
-throw is new, as the runner does for a step since F49. Its last marker now says so, and the runner forgets the old place. F56 and F57 are what this fix left.
+This is what is left of F52. In a cleanup, a block throws an error and a `catch` takes it. Later
+the tag of a stop throws the same error, after a cleanup that failed too. The exit listed the
+error of the tag first, and rule 5, as it stood then, asked for it last. `recover` throws the
+error itself, so it can know that the throw is new, as the runner does for a step since F49. The
+last marker of `recover` now says so, and the runner forgets the old place. This fix left F56 and
+caused F57.
 
 ### F53. A cancellation can hide an error while a recovery closes its program. Fixed.
 
 The tag of a stop throws. While that program closes, a plain `finally` recovers from a second stop
-whose tag throws too, and the caller cancels during a cleanup there. The exit is a `Defect` with the
-second error, and it does not mention the first. Without the cancellation, the first one is the defect
-and the second is listed. A marker had one place for the error around it, and here there are two.
+whose tag throws too, and the caller cancels during a cleanup there. The exit was a `Defect` with
+the second error, and it did not mention the first. Without the cancellation, the first one is the
+defect and the second is listed. A marker had one place for the error around it, and here there
+are two.
 
-It also happens without such a tag. Two ordinary stops and a cancellation were enough to lose the error that says that a closing `finally` ended early. The new search showed this on 2026-12-29, when we put F53 back. That program has size 9 in the closing
-search, which goes up to 6. A test in [closing.mjs](../sketch/tracked/closing.mjs) covers it.
+It also happened without such a tag. Two ordinary stops and a cancellation were enough to lose the
+error that says that a closing `finally` ended early. The new search showed this on 2026-12-29,
+when we put F53 back. That program has size 9 in the closing search, which goes up to 6. A test in
+[closing.mjs](../sketch/tracked/closing.mjs) covers it.
 
 The runner looked for a cancellation while the program was still closing. The Lean model does not. Now
 the runner waits for the last marker of the closer, which has the error that is on its way out. So a
@@ -182,12 +194,13 @@ A test in [closing.mjs](../sketch/tracked/closing.mjs) and the comparison cover 
 
 While a program closes, each marker that it sends also has the error on its way out around it. The
 runner took that for an error that a block inside had caught. So if a release threw the same value,
-the exit listed it too early. It takes a tag that throws when it is read, and a release that throws
-the very same error, so it is rare. It is older than the fix of F50, and the reader of that fix found
-it on Node and Bun.
+the exit listed it too early. This needs a tag that throws when it is read,
+and a release that throws the very same error, so it is rare. The defect is older than the fix of
+F50, and the reader of that fix found it on Node and Bun.
 
-A marker then kept the two errors apart. Since F53, it has only its own. The search had missed this because none of its programs has a
-tag that throws, which its page says. Two tests in [closing.mjs](../sketch/tracked/closing.mjs) and the
+The fix of F51 made a marker keep the two errors apart. Since the fix of F53, a marker has only
+its own error. The search had missed this because none of its programs had a tag that throws, as
+its page said. Two tests in [closing.mjs](../sketch/tracked/closing.mjs) and the
 comparison with the model cover it.
 
 ### F50. A canceled loop went on if a handler's clause threw. Fixed.
@@ -239,8 +252,8 @@ of size 5. Three tests in [closing.mjs](../sketch/tracked/closing.mjs) cover it.
 The runner recognizes an error by its value, and remembers the errors of one cleanup only until
 that cleanup ends. One case is left. Code in a cleanup, or a clause that it asks, throws an
 error that a block has thrown again before and that the cleanup has caught since. The library
-cannot tell that from an error that passes through a plain `finally`, so the error keeps its
-first place. If a step throws the error, the place is right since F49.
+cannot tell that from an error that passes through a plain `finally`, so the error keeps its first place. Since [decision 108](decisions.md), rule 5 promises no place for an error that is thrown twice. If a step throws the error anew, the place is right since F49, except
+in the case of F57.
 
 ### F48. A canceled run may never end, although rule 8 said that every canceled run ends. Fixed in the design.
 
@@ -285,7 +298,8 @@ the draft [Lean statements](../research/laws/tracked/README.md) found this. The 
 missed the defect because each of its handlers took a step or failed. The search now has a
 handler that only answers, and it finds the defect in the older code at size 4. In one run on
 GitHub on 2026-12-28, a request to a handler took 1.02 times as long as before on Node and 1.05
-times on Bun. Those are the measured medians, and the timings cannot tell such small differences from noise ([timings](../research/timings.md#a-planted-slowdown)).
+times on Bun. Those are the measured medians, and the timings cannot tell such small differences from
+noise ([timings](../research/timings.md#a-planted-slowdown)).
 
 ### F45. The tag of a stop was read during cleanup. Fixed.
 

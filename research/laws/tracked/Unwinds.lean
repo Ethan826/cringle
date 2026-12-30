@@ -4,7 +4,7 @@ import Returns
 `passesOn` is about one frame. The outcome gets to the frame below, although a cleanup, a `catch`
 or the rest of the program may run first. `settles` is about a whole stack, in the middle of any
 run. Nothing here needs a program without `forever`. It needs only that the code in the frames
-ends below the clauses that it can ask, so C1d can use both. -/
+ends below the clauses that it can ask. The proof of C1d uses `passesOn` too. -/
 namespace Cringle.Tracked
 
 /-- All code that this frame may still run ends. -/

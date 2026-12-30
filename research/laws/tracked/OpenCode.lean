@@ -2,10 +2,11 @@ import ReaderMatches
 import OwnsAtOnce
 /-! What is open and what is closed, on the stack and in the reader's layers.
 
-C1b, C3 and C1c all ask whether something closed lies between the code that runs and what it
-asks for, and whether the runner may look here. The machine answers from its stack, with `seek`
-and `isFree`. The claims answer from the layers of the reader, with `closedBy` and `canLook`.
-This file proves that the answers agree, and that no two open blocks have the same number.
+C1b and C3 ask whether something closed lies between the code that runs and what it asks for. C1a,
+C1b, C3, C4 and C5 ask whether the runner may look for a cancellation here. The machine answers from
+its stack, with `seek` and `isFree`. The claims answer from the layers of the reader, with
+`closedBy` and `canLook`. This file proves that the answers agree. It also defines `Distinct`, which
+says that no two open blocks have the same number. BlockNumbers.lean proves that for every run.
 Nothing here depends on a claim. -/
 namespace Cringle.Tracked
 

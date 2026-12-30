@@ -96,8 +96,8 @@ claim is false (see Limits).
 - On 2026-12-29 we compared the prototype with the model on nine bounded sets of programs,
   104,029 runs on Node, with values, errors and loops. They agreed on every run. The comparison
   leaves out failures of the runner, and all but a few programs that throw one error value twice.
-  In some of these the prototype lists the error in another place than the model, which rule 5 allows
-  ([F44, F57](../../../docs/findings.md)).
+  In some of these the prototype and the model list the error in different places, which rule 5
+  allows ([F44, F57](../../../docs/findings.md)).
 
 Several agents have attacked each claim. After the third attack, Ethan asked for a simpler form
 of the claims, and these files have that form ([decision 85](../../../docs/decisions.md)). After

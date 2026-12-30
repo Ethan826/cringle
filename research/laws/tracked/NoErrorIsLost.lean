@@ -3,10 +3,11 @@ import StopsInside
 import StopsReported
 /-! The proof of C4: no error disappears, except in a plain `finally`.
 
-`KeepsErrors` holds after any number of steps, and with it the first three parts of C4. It says that
-the reader's list of caught errors is the machine's, with those that are still on their way or
-that a block keeps, both in the order in which the library caught them. When the run settles,
-nothing is on its way, so the two lists are the same. ErrorAccounts.lean has the lists,
+`KeepsErrors` holds until the run settles, and the first three parts of C4 hold after any number
+of steps. `KeepsErrors` says that the reader's list of caught errors is the machine's, with those
+that are still on their way or that a block keeps, both in the order in which the library caught
+them. When the run settles, the stack is empty. At most one error is then on its way, and it ends
+the run. Without that error, the two lists are the same. ErrorAccounts.lean has the lists,
 ErrorsTold.lean and ErrorsKept.lean the rules, and StopsInside.lean the way of a stop. The fourth
 part of C4 is about programs that announce their stops, and StopsReported.lean proves it. -/
 namespace Cringle.Tracked
@@ -399,7 +400,8 @@ theorem keeps_hear {s : State} (h : KeepsErrors s) (cancel : Option Err) :
     | _ => simp [isPassed, way]
   · exact h
 
-/-- The whole run ends, and the machine lists what the reader lists. -/
+/-- The whole run ends, and the machine lists what the reader lists, without an error that ends the
+run. -/
 theorem keeps_settle {s : State} {o : Out} (h : KeepsErrors s) (inStep : InStep s)
     (mode : s.mode = .out o) (stack : s.stack = []) :
     follow (fun before e _ _ => isFair before e) (s.settle o).trace = true := by
@@ -522,8 +524,9 @@ theorem lasts_run (p : Prog) (world : List Input) : Lasts (run p world) := by
     exact fun s h inStep caught => ih _ (lasts_step h inStep caught i) (inStep_step inStep i)
       (keepsCaught_step caught i)
 
-/-- C4. No error is passed over, the exit lists the caught errors in the order in which the library
-caught them, a stop leaves no cleanup of the library, and each announced stop is reported. -/
+/-- C4. No error is passed over, except in a plain `finally`. The exit lists the errors that the
+library caught and that nothing else stands for, in the order in which it caught them. A stop
+leaves no cleanup of the library, and each announced stop is reported. -/
 theorem noErrorIsLost_always : C4 :=
   have parts (p : Prog) (world : List Input) := (follow_isFair _).mp (lasts_run p world).fair
   ⟨fun p world => (parts p world).1, fun p world => (parts p world).2.1,

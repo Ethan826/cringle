@@ -50,7 +50,7 @@ that nobody expects the wrong thing.
 
 | Rule in effect-v4 | Here |
 | --- | --- |
-| No throwing in core code | Return `Option`, `Result` or a program. A `TypeError` for a subject, a callback or a step that the types would refuse is the exception ([decisions 52 and 57](decisions.md)). |
+| No throwing in core code | Return `Option`, `Result` or a program. The exception is a `TypeError` for a subject, a callback or a step that the types would refuse ([decisions 52 and 57](decisions.md)). |
 | No type assertions or non-null assertions | The same. A type predicate must test what it claims. |
 | Use the combinator in place of a statement | The same, with the exceptions below. |
 | `async` only where a promise API is called | Only in `runPromiseExit` and in functions given to `promise`. |

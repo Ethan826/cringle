@@ -1,6 +1,6 @@
 import BlockNumbers
 /-! The proof of C1b: while a program closes, no code outside its cleanup comes back to life,
-unless JavaScript replaces the close by a plain `finally`.
+unless a plain `finally` makes JavaScript replace the close.
 
 `Quietly` says that every event so far passed the check of C1b. Each rule of the machine keeps
 it, because at each event the reader stands where the machine does (`InStep`), and the machine
@@ -85,7 +85,7 @@ theorem quietly_throw {s : State} {e : Err} {by_ : By} (h : Quietly s)
       simp [Now.before, way]
   | _ => rcases way with way | way <;> simp [Now.before, way]
 
-/-- The library reports only in closed code that this code may not go on. -/
+/-- In closed code, the library may report that this code does not go on. -/
 theorem quietly_report {s : State} {x : Exit} {e : Err} (h : Quietly s)
     (closed : closedBy (read s.trace).layers = some x)
     (report : e = .endedEarly ∨ e = .refused ∧ (read s.trace).way = .runs) :
@@ -162,8 +162,8 @@ theorem quietly_finish {s : State} {out : Out} {errors : List (Nat × Err)} (h :
     · exact absurd rfl (other _ _ _ rfl)
     · exact tidied
 
-/-- No event ends a block while closed code is on top, and a stop ends no recovery that it
-chose. -/
+/-- C1b allows the end of a block if no closed code is on top, and if the block is not the recovery
+that the stop on its way chose. -/
 theorem quietly_left {s : State} {id : Id} {kind : Kind} {how : Ending} (h : Quietly s)
     (open_ : isStuck (read s.trace).reachEnd.layers = false)
     (other : (read s.trace).reachEnd.way.recovery ≠ some id) :
@@ -663,8 +663,8 @@ theorem closes_run (p : Prog) (world : List Input) : Closes (run p world) := by
     | cons i rest ih => exact fun _ h inStep => ih _ (closes_step h inStep i) (inStep_step inStep i)
   exact from_ _ ⟨rfl, distinct_run p [], .of_idle fun _ _ => by simp [start]⟩ (inStep_run p [])
 
-/-- C1b. After any exit, no code outside its cleanup comes back to life, unless JavaScript
-replaces a close by a plain `finally`. -/
+/-- C1b. After any exit, no code outside its cleanup comes back to life, unless a plain `finally`
+makes JavaScript replace the close. -/
 theorem closesQuietly_always : C1b := fun p world => (closes_run p world).quietly
 
 /-- The part of C3 that asks the same once the runner has seen a cancellation. -/

@@ -56,7 +56,7 @@ theorem waitingIn_remember (x : Exit) (k : Stack) : waitingIn (remember x k) = w
   | nil => rfl
   | cons f k ih => cases f <;> simp_all [remember, waitingIn, Frame.waiting]
 
-/-- The library caught these errors in this order, and each of them once. -/
+/-- These errors are in the order in which the library caught them, and none is listed twice. -/
 def InOrder (noticed : List Nat) (errors : List (Nat × Err)) : Prop :=
   errors.Pairwise fun a b => noticed.idxOf a.1 < noticed.idxOf b.1
 

@@ -558,7 +558,7 @@ theorem owns_step {s : State} (h : Owns s) (inStep : InStep s) (i : Input) : Own
       exact .inr (.inr ⟨due, fun g m => tells g (List.mem_cons_of_mem _ m), .inr ⟨r, rfl⟩⟩)
     · simp [mode'] at a
 
-/-- The last part of C4. -/
+/-- The last part of C4. No stop that an announced program makes is passed over in silence. -/
 theorem reportsStops_always : AlwaysAnnounced reportsStops := by
   intro p world
   suffices ∀ (world : List Input) (s : State), Owns s → InStep s →

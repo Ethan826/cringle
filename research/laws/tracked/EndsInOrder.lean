@@ -27,7 +27,7 @@ def isInnermost (before : Now) (e : Event) (future : Trace) : Bool :=
   | .seen, layers => canLook layers
   | _, _ => true
 
-/-- The library says next that the `finally` ends here. -/
+/-- The library says next that the `finally` ends here, perhaps after one other error. -/
 def isEndReported (future : Trace) : Bool :=
   match (future.take 4).filter (!· matches .noticed _) with
   | .raised _ .endedEarly .library :: _
@@ -187,8 +187,8 @@ theorem orderly_endBlock {s : State} {out : Out} {may : Trace → Prop}
 
 /-! ## The end of a cleanup -/
 
-/-- What may follow the end of a block of the library: the report, or anything if no exit closed
-the code after it. -/
+/-- What may follow the end of a block of the library: the report, or anything if an exit goes on
+or if none closed the code after the block. -/
 def afterBlock (now : Now) (more : Trace) : Prop :=
   (isEndReported more || (now.way matches .leaves _) || (closedBy now.layers).isNone) = true
 
@@ -296,7 +296,8 @@ theorem body_of_plainly {layer : Layer} {id : Id} {kind : Kind}
     (h : layer.plainly = .body id kind) : layer = .body id kind := by
   cases layer <;> simp_all [Layer.plainly]
 
-/-- The end of a block that has no cleanup, or of a clause. -/
+/-- One of these events names the innermost layer: the end of a block without cleanup, of a plain
+`finally` or of a clause, or the start of a cleanup. -/
 theorem orderly_ends {s : State} {e : Event} {top : Layer} {below : List Layer} (h : Orderly s)
     (layers : (read s.trace).reachEnd.layers.map Layer.plainly = top :: below)
     (passes : match e, top with

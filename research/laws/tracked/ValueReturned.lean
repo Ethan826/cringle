@@ -2,11 +2,11 @@ import WaitingCode
 /-! A program that returned is `Done` with its value, for the third part of C5.
 
 `announced p` runs `p` and then a line whose label holds the value that `p` returned. All other
-labels of an announced program are even, below 9, or 3 more than a multiple of 4, so no other
-line can be taken for this one. The line and the `return` after it wait in the last frame of the
-stack. `ReturnsValue` follows them: the program has not returned yet or never will, the line is
-about to run, or it has run and only the value is left. In the last case the caller can still cancel,
-but the machine does not look before it settles.
+labels of an announced program are even, below 9, or 3 more than a multiple of 4, so no other line
+can be taken for this one. The line and the `return` after it wait in the last frame of the stack.
+`ReturnsValue` follows them: the program has not returned yet or never will, the line is about to
+run, or it has run and only the value is left. In the last case the caller can still cancel, but the
+machine does not look before it settles.
 
 If JavaScript replaced a close of the whole program, the line runs in closed code. The mark
 below the last frame shows that, and C5 then asks for nothing. The random runs reach this case. -/
@@ -270,7 +270,7 @@ theorem returns_step {s : State} (h : ReturnsValue s) (inStep : InStep s) (i : I
         rw [stack]
         exact returns_settle h stack
 
-/-- The last part of C5. -/
+/-- The last part of C5. A program that returned in open code is `Done` with its value. -/
 theorem endsWithValue_always : AlwaysAnnounced endsWithValue := by
   intro p world
   suffices ∀ (world : List Input) (s : State), ReturnsValue s → InStep s →

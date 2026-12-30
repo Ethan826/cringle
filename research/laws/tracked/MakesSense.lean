@@ -1,8 +1,8 @@
 import ClosesQuietly
 import CaughtErrors
 import NumbersUsed
-/-! The proof of C1c: a trace makes sense. Each event says truly what came before it, and no
-number is given twice.
+/-! The proof of C1c: a trace makes sense. Each event says truly what came before it, no two
+steps, blocks or errors have the same number, and no resource gets two owners.
 
 NumbersUsed.lean proves the part about numbers. For the other part, `Sensible` says that every
 event so far passed the check of the claim. Each rule of the machine keeps it, because at each

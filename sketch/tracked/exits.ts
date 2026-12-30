@@ -4,7 +4,6 @@ import {
   cleanupChange,
   isMarker,
   isOwnEnd,
-  isThrownAnew,
   mark,
   markOwnEnd,
   nextThrown,
@@ -72,8 +71,7 @@ export function* drive<S, A, S2>(
 // A block has ended in the plain finally of a closing program. The finally
 // cannot go on after it (P1), so its error and the early end are reported here.
 function* reportCut(marker: Marker): Steps<never, void> {
-  const isNew = isThrownAnew(marker);
-  for (const found of nextThrown(marker)) yield report(found, isNew);
+  for (const found of nextThrown(marker)) yield report(found, true);
   const message =
     "A closing finally ended early. Put ensuring around the block.";
   yield report(caught(Error(message)));

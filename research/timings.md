@@ -135,8 +135,9 @@ Blocks that can be stacked, lowest to highest of five runs:
 
 On 2026-12-29 we compared `f7030f1` with the same code and a loop that wastes time, in ten rounds on
 GitHub. The loop ran once for each `ensuring`, `scoped` and `handle`, and twice as long for each
-`catchTag`. Alone on the Mac, the short loop took about 0.7 microseconds on Node and 0.5 on Bun. The other cases
-did not change, and none of them got a verdict.
+`catchTag`. Measured alone on the Mac, the short loop took about 0.7
+microseconds on Node and 0.5 on Bun. The other cases did not change, and none of them got a
+verdict.
 
 | Case | Node | Verdict | Bun | Verdict |
 | --- | --- | --- | --- | --- |
@@ -147,7 +148,7 @@ did not change, and none of them got a verdict.
 | catchTag that recovers | 1.34 | slower | 0.91 | no difference shown |
 | handle, asked once | 1.11 | slower | 1.29 | slower |
 
-The timings reported five of the twelve slowdowns. They missed one of 1.31 times, and in one case the
-median says that the slower code was faster. So "no difference shown" does not rule out a slowdown of a
-third.
+The timings reported five of the twelve slowdowns. They missed one of 1.31 times, and in one
+case the median says that the slower code was faster. So "no difference shown" does not rule out a
+slowdown of a third.
 

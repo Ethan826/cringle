@@ -26,8 +26,8 @@ study has its own install and runs by hand. Its README has the commands.
 When a commit changes a rule or a finding, search every page for its number, such
 as "rule 1" or F39, and read each match before you run `verify`.
 
-Take the expected result of a test for a defect from a rule in the design, and give the rule's number in
-the test, before you choose a fix. If no rule covers the case, ask Ethan.
+Before you choose a fix for a defect, take the expected result of its test from a rule in the
+design, and give the rule's number in the test. If no rule covers the case, ask Ethan.
 
 When you fix a defect, run the new test and read why it fails. Apply the fix in
 a later command.
@@ -62,8 +62,8 @@ searched for prior art.
 ## State
 
 Ethan approved the [design](docs/design.md) on 2026-12-28. `src` has `Option` and `Result` so far,
-and [HANDOFF.md](HANDOFF.md) says what comes next. The Lean files prove facts
-about an older model. Before you prove a new statement, write it down and have
+and [HANDOFF.md](HANDOFF.md) says what comes next. The Lean files in `research/laws/tracked` have a model of the design, and proofs of ten of its
+eleven claims. The files in the folder above it are about an older model. Before you prove a new statement, write it down and have
 Ethan approve it.
 
 ## Evidence

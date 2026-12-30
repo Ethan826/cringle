@@ -1,5 +1,6 @@
 import OwnsAtOnce
-/-! No number is given twice, in any run.
+/-! In every run, no two steps, blocks or errors have the same number, and no resource gets two
+owners.
 
 A step that starts, a block that opens and an error that is thrown each take the next number of
 the machine. So does a cleanup from `addFinalizer`. `Takes` says that a rule of the machine gives
@@ -265,7 +266,8 @@ theorem takes_reserve (s : State) {next : Id → State} (goes : ∀ id, Takes s 
   · exact goes _
   · exact takes_throw s _ _
 
-/-- `addFinalizer` takes a number for its cleanup, and only the list of owners has it. -/
+/-- `addFinalizer` takes a number for its cleanup, and `opened` lists it, but `numbered` does not.
+-/
 theorem takes_finalize (s : State) (cleanup : Prog) (scope : Id) :
     Takes s (s.finalize cleanup scope) :=
   ⟨⟨[.owned s.fresh scope], rfl, .none _ _, .one s.fresh⟩, Nat.le_succ _⟩

@@ -163,8 +163,8 @@ def PieceOver (s : State) (o out : Out) (errors : List (Nat × Err)) (s' : State
   | .thrown no e, _ => s' = s.note [(no, e)] ∧ errors' = errors
   | _, _ => s' = s ∧ errors' = errors
 
-/-- The same as below, and it also says what the new state is. If the
-library had caught every error that the block keeps, it has caught the new one too. -/
+/-- The same as `cleaned_piece_listed` below, and it also says what the new state is. If the library
+had caught every error that the block keeps, it has caught the new one too. -/
 theorem cleaned_piece_exactly {s : State} {id : Id} {kind : Kind} {owed : List Job} {out o : Out}
     {errors : List (Nat × Err)} {k : Stack} (h : InStep s) (mode : s.mode = .out o)
     (stack : s.stack = .cleaning id kind owed out errors :: k) :

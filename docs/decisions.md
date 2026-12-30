@@ -414,3 +414,11 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      generators. (2) Rule 8 says that the runner does not look while a recovery closes its program. (3) The
      coordinator may commit the fix of F56, the changes of the rules and the pages locally, and run them on a
      throwaway `check/...` branch. "Yes."
+109. 2026-12-29. Three reviews before the push to `main`, for about 330,000 tokens: a second reader for the
+     fix of F56, a prose review of the changed pages, and one of the comments in the changed Lean files.
+     "Yes."
+110. 2026-12-29. (1) Rule 5 says that the place of an error is not promised if the same value is thrown more
+     than once in a run. This replaces the sentence of decision 108, which was false in two cases. Rules 8
+     and 9 get the wording that the reader of F56 proposed. (2) The coordinator may commit this locally, with
+     the simpler code and the reviewed pages and comments. It then runs on a throwaway `check/...` branch.
+     "Yes to those, then checkpoint for a reset of your context please."

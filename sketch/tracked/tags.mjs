@@ -1,9 +1,9 @@
 // Stops whose tag throws or changes when it is read. Reading it runs code of the
-// caller. See findings F51 to F55 in docs/findings.md.
+// caller. See findings F51 to F57 in docs/findings.md.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fail } from "../do/result.ts";
-import { promise } from "./effects.ts";
+import { addFinalizer, promise, scoped } from "./effects.ts";
 import { cleanupFailed, defect } from "./exit.ts";
 import { ensuring } from "./exits.ts";
 import { gen, succeed } from "./program.ts";
@@ -108,8 +108,8 @@ test("F54: the error of a tag gets a new place if it was caught before", () => {
   }
 });
 
-// Rule 5: an error that a cleanup throws twice has no promised place, and it is
-// still listed. Here its first throw is on its way while the second is caught.
+// Rule 5: an error that is thrown twice has no promised place, and it is still
+// listed. Here its first throw is on its way while the second is caught.
 test("F57: an error is listed if the same value is thrown and caught meanwhile", () => {
   const cleanup = gen(function* () {
     try {
@@ -124,6 +124,27 @@ test("F57: an error is listed if the same value is thrown and caught meanwhile",
   });
   const exit = runSyncExit(ensuring(cleanup)(stop));
   assert.deepEqual(messages(exit).sort(), ["close", "outer"]);
+});
+
+// Rule 5: errors are listed in the order in which the library catches them. An
+// error that is thrown twice moves no other error.
+test("F57: different errors keep their order beside one that is thrown twice", () => {
+  const settles = error =>
+    gen(function* () {
+      try {
+        yield* ensuring(idle)(raises(error));
+      } catch {
+        // The release goes on.
+      }
+    });
+  const program = scoped(
+    gen(function* () {
+      const releases = [settles(outer), raises(close), raises(inner)];
+      for (const release of releases.toReversed()) yield* addFinalizer(release);
+      yield* stop;
+    }),
+  );
+  assert.deepEqual(messages(runSyncExit(program)), ["close", "inner"]);
 });
 
 for (const [second, read, message] of [

@@ -35,7 +35,7 @@ the program sees it, and with the step rejecting because of the abort.
 
 ```sh
 bun run search        # part of bun run check
-bun run search:full   # part of bun run verify, a minute or two
+bun run search:full   # part of bun run verify, about ten minutes
 ```
 
 GitHub Actions also runs `search:full` on each push, in ten parts. A last job checks that the
@@ -60,24 +60,29 @@ Every program also has an outer scope and an outer handler.
 
 The random ones are samples. The others are exhaustive.
 
-The kinds are: return, a step that works or throws, a plain `throw`, a stop, a request, plain
-code that cancels the run, `acquireRelease` with a release that works, throws or cannot be
-built, `seq`, a plain `finally` with and without a request, `catch`, `catchTag`, `ensuring`,
-`scoped`, and a handler that takes a step, answers without one, stops or opens a resource. Three
-more handlers throw: in a step, without one, or without one and just after the clause cancels
-the run. The deep search uses return, a working step, a stop, a request, a working resource,
-`scoped`, a handler that stops, `seq`, `catchTag` and `ensuring`. The closing search has a plain
-`finally` that runs a whole program, a release without an open, a throw of the abort reason, a
-handler that answers without a step, one that throws without a step, and one whose clause throws
-in its own `finally`. It leaves out `acquireRelease` and code that cancels its own run. The tags
-search has a stop whose tag throws when it is read, and one whose tag throws at the second read.
-Both throw the same error, so a program can throw it twice. Its other kinds are return, a
-working step, a plain `throw`, a stop, `scoped`, `seq`, `ensuring`, and a plain `finally` that
-runs a program. A `catch` or a `catchTag` that goes on with nothing counts as one there.
+The kinds are: return, a step that works or throws, a plain `throw`, a stop, a request, plain code
+that cancels the run, `acquireRelease` with a release that works, throws or cannot be built,
+`seq`, a plain `finally` with and without a request, `catch`, `catchTag`, `ensuring`, `scoped`,
+and a handler that takes a step, answers without one, stops or opens a resource. Three more
+handlers throw: in a step, without one, or without one and just after the clause cancels the run.
 
-[oracle.test.mjs](oracle.test.mjs) runs the shapes of F53, F54 and F55 one by one, since some have a size
-of more than 6. On the code before those fixes, five of its six tests fail. The sixth is no example of
-F55, which needs a tag that changes.
+The deep search uses return, a working step, a stop, a request, a working resource, `scoped`, a
+handler that stops, `seq`, `catchTag` and `ensuring`.
+
+The closing search has a plain `finally` that runs a whole program, a release without an open, a
+throw of the abort reason, a handler that answers without a step, one that throws without a step,
+and one whose clause throws in its own `finally`. It leaves out `acquireRelease` and code that
+cancels its own run.
+
+The tags search has a stop whose tag throws when it is read, and one whose tag throws at the
+second read. Both throw the same error, so a program can throw it twice. Its other kinds are
+return, a working step, a plain `throw`, a stop, `scoped`, `seq`, `ensuring`, and a plain
+`finally` that runs a program. A `catch` or a `catchTag` that goes on with nothing counts as one
+there.
+
+[oracle.test.mjs](oracle.test.mjs) runs the shapes of F53 to F56 one by one, since some have a size of more than 6. On the code before the
+fix of F53, seven of its eight tests fail. The other one is no example of F55, which needs a tag that
+changes.
 
 ## The monad laws
 
@@ -134,8 +139,13 @@ with one request.
 
 The run search found [F18 and F32](../../../docs/findings.md), which our tests and
 the reviews had missed. Run on older code, it found the wrong release order, the
-lost release and the work after an abort again. With F53 or F54 put back, one at a time, the random tags search finds each of them, in 60 and in 18 runs. The tags search up to size 6 finds neither, since their programs are larger. On the code before the fixes, both searches also find F55. The type searches find F23,
-F24, F25, F27 and F33 in the versions that had them.
+lost release and the work after an abort again.
+
+With F53 or F54 put back, one at a time, the random tags search finds each of them, in 60 and in
+18 runs. The tags search up to size 6 finds neither, since their programs are larger. On the code
+before the fixes, both searches also find F55.
+
+The type searches find F23, F24, F25, F27 and F33 in the versions that had them.
 
 On 2026-12-28 we planted six defects in the runner and three in the types. The
 run search found all six, and the type search found two. The third let numbers be

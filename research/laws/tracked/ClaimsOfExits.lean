@@ -3,11 +3,13 @@ import Claims
 LooksInTime.lean, C4 in NoErrorIsLost.lean and C5 in ExitIsRight.lean. -/
 namespace Cringle.Tracked
 
-/-! ## C3. Once the runner sees a cancellation, only cleanup runs -/
+/-! ## C3. Once the runner sees a cancellation, only cleanup runs, unless JavaScript replaces the
+close -/
 
-/-- The start and the end of a step, the end of a handler's clause, and the end of a block's
-cleanup or of a recovery's program are checkpoints (rule 8). A clause may end with an answer or
-with an error. A clause or an end that goes on closing is none. -/
+/-- The checkpoints of rule 8, except the start of a step, which `stopsWhenCanceled` checks by
+itself: the end of a step, of a handler's clause, of a block's cleanup and of a recovery's
+program. A clause may end with an answer or with an error. If it goes on closing, its end is no
+checkpoint. If a block goes on closing, `stopsWhenCanceled` asks for no look at its end. -/
 def isCheckpoint : Event → Bool
   | .ended .. | .closed _ | .answered _ (.returned _) | .answered _ (.threw _) => true
   | .left _ .scope _ | .left _ .ensuring _ => true
@@ -23,7 +25,8 @@ def afterRecords (checkpoint : Event) (future : Trace) : Trace :=
 
 /-- The runner sees a cancellation that has arrived at the next checkpoint outside cleanup, and
 starts no step then. If the caller cancels before the run, no code of the program runs. Once
-the runner has seen it, C1b holds with no other way out. Only a step in cleanup gets a signal
+the runner has seen it, no code outside cleanup runs, except as `may` allows: never, or once a plain
+`finally` has made JavaScript replace the close. Only a step in cleanup gets a signal
 that is never aborted (rule 9). -/
 def stopsWhenCanceled (may : Restart) (t : Trace) : Bool :=
   (match t with
@@ -168,7 +171,7 @@ def exitIsRight : Trace → Bool :=
     | _ => true
 
 /-- The last part says that a program which returned is `Done` with its value, also if the
-caller canceled meanwhile. Returning is not a checkpoint (rule 8). -/
+caller canceled meanwhile, unless an exit was closing the program already. Returning is not a checkpoint (rule 8). -/
 def C5 : Prop := Always throwsRejections ∧ Always exitIsRight ∧ AlwaysAnnounced endsWithValue
 
 end Cringle.Tracked

@@ -113,7 +113,7 @@ export type Marker = { readonly _tag: "Marker"; readonly more: boolean } & (
   | {
       readonly at: "report";
       readonly caught: Caught;
-      /** Its place is its own, also if a block caught this error before (F56). */
+      /** Reported where it is thrown, so its place is its own (F56). */
       readonly isNew: boolean;
     }
 );

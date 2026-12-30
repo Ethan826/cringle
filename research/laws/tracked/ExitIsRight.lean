@@ -346,8 +346,9 @@ theorem judged_run (p : Prog) (world : List Input) :
   | cons i world ih =>
     exact fun s h inStep => ih _ (judged_step h inStep i) (inStep_step inStep i)
 
-/-- C5. A rejection is thrown at its step unless it is the abort and the runner looks there, the
-exit is what was on its way at the end, and a program that returned is `Done` with its value. -/
+/-- C5. A rejection is thrown at its step unless it is the abort and the runner looks there. The
+exit is what was on its way at the end. A program that returned is `Done` with its value, unless an
+exit had already closed the whole program and JavaScript replaced that close. -/
 theorem exitIsRight_always : C5 :=
   have parts (p : Prog) (world : List Input) :=
     (follow_isToldApart _).mp (judged_run p world).right

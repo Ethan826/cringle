@@ -170,8 +170,8 @@ theorem built_own {r : Region} {k : Stack} (h : Built r k) (scope : Id) {job : J
     refine .inside ?_ ih
     cases f <;> first | exact starts | exact starts.elim
 
-/-- JavaScript can replace a close only inside a cleanup or a clause, and that does not reach
-the program itself. -/
+/-- If JavaScript replaces a close inside a cleanup or a clause, the marks that this leaves on the
+stack stay inside it, and do not reach the program itself. -/
 theorem built_remember {k : Stack} (h : Built .inside k) (x : Exit) :
     Built .inside (remember x k) := by
   generalize region : Region.inside = r at h

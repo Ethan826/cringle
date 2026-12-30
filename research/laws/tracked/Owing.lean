@@ -53,7 +53,7 @@ theorem Fine.snoc {check : Check} {t : Trace} (h : Fine check t) {e : Event}
     (passes : ∀ more, check t e more = true) : Fine check (t ++ [e]) :=
   Owes.snoc h (fun _ _ => trivial) fun more _ => passes more
 
-/-- What a trace owes says that it passes, if it may stop here. -/
+/-- If the trace may stop here, it passes the check as it stands. -/
 theorem Owes.now {check : Check} {t : Trace} {may : Trace → Prop} (h : Owes check t may)
     (stops : may []) : ∀ past e future, t = past ++ e :: future → check past e future = true := by
   intro past e future split

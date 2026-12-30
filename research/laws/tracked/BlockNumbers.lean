@@ -265,7 +265,7 @@ theorem distinct_step {s : State} (h : Distinct (namesIn s.stack) s.fresh) (i : 
       rw [stack] at heard
       exact State.numbered_pass { s.hear i.cancel with stack := k } _ f heard
 
-/-- In every run, no two open blocks have the same number, and no number is used again. -/
+/-- In every run, no two open blocks have the same number, and the next number is above them all. -/
 theorem distinct_run (p : Prog) (world : List Input) :
     Distinct (namesIn (run p world).stack) (run p world).fresh := by
   have from_ : ∀ s : State, Distinct (namesIn s.stack) s.fresh →

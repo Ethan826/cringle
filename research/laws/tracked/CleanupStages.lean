@@ -39,8 +39,8 @@ inductive Stage (t : Trace) : Mode → Stack → Prop
   | returns {v k} : Fine linesRight t → Guarded k → isOver t = true → Stage t (.run (.ret v)) k
   | over {v k} : Fine linesRight t → Guarded k → isOver t = true → Stage t (.out (.value v)) k
 
-/-- The numbers of all steps that ended, and of all resources, are below this one. A step that
-still waits has a higher number than those. -/
+/-- The steps that succeeded and the resources that the stack owes have numbers below the next one.
+A step that still waits has a higher number than those. -/
 def KnownNow (s : State) : Prop :=
   match s.mode with
   | .wait step _ => step < s.fresh ∧ Known s.trace step s.stack
@@ -209,7 +209,7 @@ theorem follows_recovered {s : State} (h : Sure s) (id : Id) (reason : Stop) (pi
 
 /-! ## An outcome goes through one frame -/
 
-/-- What the reader sees at the end of a layer that is not a cleanup. -/
+/-- At the end of a layer that is no cleanup, `finishesRight` asks nothing. -/
 theorem ends_body {s : State} {f : Frame} {o : Out} {id : Id} {kind : Kind} {below : List Layer}
     (h : Reaches s f o) (layers : layersOf (f :: s.stack) = .body id kind :: below)
     (e : Event) : finishesRight s.trace e = true := by

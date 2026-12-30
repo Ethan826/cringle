@@ -1,11 +1,11 @@
 import BlockNumbers
 /-! What "this code ends" means for code in the middle of a run, and how the frames of a stack
-pass that on. C1e uses it, and C1d can.
+pass that on. The proofs of C1e and C1d use it.
 
-Code that starts on a stack ends if, whatever the world does, the machine gets back to that
-stack with an outcome. By then the stack below may have changed in two ways. A scope may owe
-more cleanup, and JavaScript may have replaced a close, so that some frames now say who closes
-the rest. `Later` says that nothing else changed.
+Code that starts on a stack ends if the machine gets back to that stack with an outcome, whatever
+the world does, as long as every step of the host ends. By then the stack below may have changed in
+two ways. A scope may owe more cleanup, and JavaScript may have replaced a close, so that some
+frames now say who closes the rest. `Later` says that nothing else changed.
 
 A clause does not see the handlers from the code that asked down to its own. So we say of code
 that it ends below certain clauses, those that it can ask (`canAsk`). A clause then needs only

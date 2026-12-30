@@ -5,7 +5,8 @@ import ClosesQuietly
 C3 asks at each checkpoint what the next event is, so a trace that ends with a checkpoint may
 be wrong until one more event has come. `Calm` says that a trace is right as it stands, and that
 no step is under way. This file says which events may follow a calm trace: any plain event, a
-checkpoint after which the runner need not look, or a checkpoint with the look right after it.
+cancellation, a look while code runs, a checkpoint after which the runner need not look, or a
+checkpoint with the look right after it.
 It knows events and the reader, but no rule of the machine. -/
 namespace Cringle.Tracked
 
@@ -13,7 +14,8 @@ namespace Cringle.Tracked
 def mustLook (now : Now) : Bool :=
   now.canceled.isSome && canLook now.layers && !(now.way matches .leaves _)
 
-/-- The part of C3 that `closesQuietly_once_seen` does not prove, at one event. -/
+/-- What `stopsWhenCanceled` asks at one event, but for the part that `closesQuietly_once_seen`
+proves. -/
 def looksWhenDue (before : Now) (e : Event) (after : Now) (future : Trace) : Bool :=
   match e with
   | .began _ _ shielded => !mustLook before && shielded = !canLook before.layers
@@ -201,7 +203,7 @@ theorem react_noStep {now : Now} {e : Event} (h : ∀ step, now.way ≠ .waits s
 
 /-! ## What may follow a calm trace -/
 
-/-- An event for which C3 asks nothing. -/
+/-- An event for which `looksWhenDue` and `isTimely` ask nothing. -/
 def isPlain : Event → Bool
   | .seen | .began .. | .cancel _ | .raised _ _ .runner => false
   | e => !isCheckpoint e
@@ -233,7 +235,8 @@ theorem Awaited.react {t : Trace} {e : Event} (h : Awaited t e)
   · exact react_noStep idle starts
   · cases reply <;> simp [Now.react, Now.before, Now.next]
 
-/-- A trace goes on with one event that passes each part of the check. -/
+/-- A trace goes on with one event that passes each part of the check. A look comes while code
+runs. -/
 theorem Timely.snoc {t : Trace} {e : Event} (h : Timely t)
     (due : looksWhenDue ((read t).before e) e ((read t).react e) [] = true)
     (timely : isTimely t e = true) (awaited : isAwaited ((read t).before e) e = true)
@@ -258,7 +261,7 @@ theorem Calm.plain {t : Trace} {e : Event} (h : Calm t) (plain : isPlain e = tru
   · rintro _ _ _ rfl
     exact absurd plain Bool.false_ne_true
 
-/-- A cancellation may arrive at any moment, but the runner may not see it at any moment. -/
+/-- A cancellation may arrive at any moment, also while a step is under way. -/
 theorem Timely.cancel {t : Trace} (h : Timely t) (reason : Err) :
     Timely (t ++ [.cancel reason]) := by
   refine h.snoc (by simp [looksWhenDue]) (by simp [isTimely]) ?_ (by simp)
@@ -303,7 +306,7 @@ theorem afterRecords_seen {c : Event} {records : Trace} (h : Records c records) 
   · unfold afterRecords at only ⊢
     split at only <;> simp_all
 
-/-- After a checkpoint, the runner may look at once. -/
+/-- After a checkpoint and what is recorded with it, the runner may look. -/
 theorem Timely.looked {t : Trace} {c : Event} {records : Trace} (h : Timely t)
     (awaited : Awaited t c) (is : isCheckpoint c = true) (only : Records c records) :
     Calm (t ++ c :: records ++ [.seen]) := by
@@ -349,7 +352,7 @@ theorem Timely.looked {t : Trace} {c : Event} {records : Trace} (h : Timely t)
         Awaited.isAwaited (.inl idle), Awaited.isAwaited (.inl idle')]; rfl
     · rw [split]; exact Awaited.react (.inl idle') (by simp)
 
-/-- The same when the runner need not look, with the record. -/
+/-- After a checkpoint where the runner need not look, the trace is calm with the record too. -/
 theorem Timely.recorded {t : Trace} {c : Event} {records : Trace} (h : Timely t)
     (awaited : Awaited t c) (is : isCheckpoint c = true) (only : Records c records)
     (free : mustLook (read (t ++ [c])) = false) : Calm (t ++ c :: records) := by

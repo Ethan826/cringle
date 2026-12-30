@@ -62,7 +62,7 @@ def lineOf (t : Trace) : Option Id → Line
   | none => .cleanup
   | some r => ((valueOf t r).map .release).getD .cleanup
 
-/-- The job starts with its own line. The numbers below `n` have been given away. -/
+/-- The job starts with its own line, and its resource, if it has one, has a number below `n`. -/
 def Job.fits (t : Trace) (n : Nat) (job : Job) : Prop :=
   (∃ p, job.run = (lineOf t job.resource).around p ∧ Lined p) ∧ ∀ r, job.resource = some r → r < n
 
@@ -76,7 +76,8 @@ def Frame.lined (t : Trace) (n : Nat) : Frame → Prop
   | .guard _ _ owed | .cleaning _ _ owed _ _ => ∀ job ∈ owed, job.fits t n
   | _ => True
 
-/-- Steps and resources so far have numbers below `n`, and the stack has the lines. -/
+/-- The steps that succeeded and the resources that the stack owes have numbers below `n`, and the
+stack has the lines. -/
 structure Known (t : Trace) (n : Nat) (k : Stack) : Prop where
   ended : ∀ step v, .ended step (.ok v) ∈ t → step < n
   lined : ∀ f ∈ k, f.lined t n
@@ -303,7 +304,8 @@ theorem finishesRight_ended {t : Trace} (h : Ended t) (e : Event) : finishesRigh
   unfold finishesRight
   split <;> simp_all [Ended] <;> (rcases h with h | h <;> simp [h])
 
-/-- The end of a layer, where the reader sees an exit go on or code outside any cleanup end. -/
+/-- At the end of a layer, `finishesRight` asks nothing if an error or an exit goes on there, or if
+the innermost layer is no cleanup. -/
 theorem finishesRight_reaches {t : Trace} (h : (read t).reachEnd.way ≠ .runs ∨
     ∀ b kind out failed rest, (read t).reachEnd.layers ≠ .cleaning b kind out failed :: rest)
     (e : Event) : finishesRight t e = true := by

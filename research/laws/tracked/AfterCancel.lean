@@ -4,7 +4,8 @@ program, so other proofs can use them.
 
 `aborted_step` says that a step changes what the runner knows of the cancellation only when it
 hears of one. `getsToFrame` says that an outcome gets down to the frame that the code ran above.
-`look_leaves` says that a checkpoint then turns a value or an error into an exit. -/
+`look_leaves` says that a checkpoint outside cleanup and closing then turns a value or an error
+into an exit. -/
 namespace Cringle.Tracked.Canceled
 
 /-! ## The cancellation stays -/
@@ -150,7 +151,7 @@ theorem aborted_answer (s : State) (step : Id) (opens : Option (Id × (Val → P
     · split <;> exact aborted_look _ _
     · rfl
 
-/-- **A step changes the cancellation only when it hears of one**, unless the run is over. -/
+/-- **Until the run is over, a step changes the cancellation only when it hears of one.** -/
 theorem aborted_step (i : Input) {s : State} (going : ¬ IsSettled s) :
     (step i s).aborted = (s.hear i.cancel).aborted := by
   unfold step
@@ -203,8 +204,8 @@ theorem canceled_step (i : Input) {s : State} (canceled : s.aborted.isSome) :
 
 /-! ## Checkpoints -/
 
-/-- An outcome is on its way, and it is not a value. So no code goes on after it, unless a
-`catch` takes it. -/
+/-- An outcome is on its way, and it is not a value. So the code that waits for a value does not go
+on. -/
 def NoValue (s : State) : Prop := ∃ o, s.mode = .out o ∧ ∀ v, o ≠ .value v
 
 /-- An exit is on its way. No `catch` takes that. -/
@@ -245,7 +246,7 @@ theorem finish_leaves {s : State} (canceled : s.aborted.isSome) (free : isFree s
     · exact endBlock_leaves (s := s.throw _ _) canceled free _
   · exact endBlock_leaves canceled free _
 
-/-- No step starts, and no open does. -/
+/-- In a canceled run, no step and no open starts outside cleanup and closing. An exit goes on. -/
 theorem start_leaves {s : State} (canceled : s.aborted.isSome) (free : isFree s.stack = true)
     (breaks : Option Err) (opens : Option (Id × (Val → Prog))) :
     Leaves (s.start breaks opens) := by
@@ -258,7 +259,7 @@ theorem start_leaves {s : State} (canceled : s.aborted.isSome) (free : isFree s.
   · exact ⟨_, rfl⟩
   · simp_all
 
-/-- A recovery does not run its replacement. -/
+/-- In a canceled run, a recovery outside cleanup and closing does not run its replacement. -/
 theorem recovered_leaves {s : State} (canceled : s.aborted.isSome) (free : isFree s.stack = true)
     (id : Id) (reason : Stop) (pick : Pick) (next : Stop → Prog) :
     Leaves (s.recovered id reason pick next) := by
@@ -283,7 +284,7 @@ theorem stack_recovered {s : State} (canceled : s.aborted.isSome) (free : isFree
   · exact (State.same_look (s.emit [.closed id]) _).stack
   · rename_i other; exact absurd free (other _ aborted)
 
-/-- An answer of the host is an outcome. -/
+/-- Once the host has answered, an outcome is on its way. -/
 theorem isOut_answer (s : State) (step : Id) (opens : Option (Id × (Val → Prog))) {reply : Reply}
     (answers : reply ≠ .pending) : IsOut (s.answer step opens reply) := by
   cases reply with

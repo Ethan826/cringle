@@ -1,6 +1,7 @@
 import Regions
-/-! **C1d.** A program that may loop ends once its caller cancels, if each round of a loop meets
-a checkpoint and the program has no plain `finally` outside cleanup and clauses.
+/-! **C1d.** A program that may loop ends once its caller cancels, if every step of the host ends
+and the program is `Stoppable`: each round of a loop meets a checkpoint, all cleanup and every
+clause is finite, and no plain `finally` is outside cleanup and clauses.
 
 The proof goes by induction on what `Stoppable` says about the program (`endsCanceled`). Its
 statement is about code of the program itself that starts after the cancellation. The code ends,
@@ -36,7 +37,7 @@ structure Arrives (k : Stack) (s : State) : Prop where
 def Ends (k : Stack) (looks : Prop) : State → Prop :=
   GetsTo fun s => Arrives k s ∧ (looks → NoValue s)
 
-/-- Code of this kind ends after the cancellation, wherever the program itself runs it. -/
+/-- If this code starts after the cancellation, it ends, wherever the program itself runs it. -/
 def EndsCanceled (p : Prog) : Prop :=
   ∀ s : State, After s → s.mode = .run p → Built .program s.stack → Ends s.stack (Looks p) s
 
@@ -66,8 +67,8 @@ theorem arrives {k : Stack} (built : Built .program k) {s : State} (after : Afte
   cases later_program later built now
   exact ⟨after, isOut, later, now⟩
 
-/-- Finite code runs above a frame, and its outcome comes to that frame. By then the stack below
-is still in the program itself. -/
+/-- Finite code runs above a frame, and its outcome comes to that frame. What `After` says still
+holds then. -/
 theorem getsAbove {f : Frame} {k : Stack} {p : Prog} {s : State} (after : After s)
     (mode : s.mode = .run p) (stack : s.stack = f :: k) (finite : Finite p) :
     GetsTo (fun s => AtFrame f k s ∧ After s) s := by
@@ -76,7 +77,8 @@ theorem getsAbove {f : Frame} {k : Stack} {p : Prog} {s : State} (after : After 
   refine GetsTo.keeping (fun i _ => after_step i) (ends.andThen fun s' back => ?_) after
   exact getsToFrame _ s' (stack ▸ back.later) back.isOut rfl back.distinct
 
-/-- What is below a frame that finite code ran above. -/
+/-- After finite code has run above a frame, the frame is the same, and the stack below it is still
+in the program itself. -/
 theorem belowFrame {f f' : Frame} {k k' : Stack} {s : State} (after : After s)
     (stack : s.stack = f' :: k') (later : Later EndsBelow k k') (built : Built .program k)
     (starts : Starts f) (first : LaterFrame EndsBelow (canAsk none k) f f') :
@@ -92,7 +94,7 @@ theorem belowFrame {f f' : Frame} {k k' : Stack} {s : State} (after : After s)
   | frame holds _ => cases f' <;> first | exact starts.elim | exact holds.elim
   | inside _ below => cases later_program later built below; exact ⟨rfl, below⟩
 
-/-- **A cleanup ends, and then an exit goes on.** The end of a block is a checkpoint. -/
+/-- **A cleanup ends, and then no value goes on.** The end of a block is a checkpoint. -/
 theorem ends_tidy {looks : Prop} (id : Id) (kind : Kind) (owed : List Job) : FiniteJobs owed →
     ∀ (s : State) (out : Out) (errors : List (Nat × Err)), Built .program s.stack →
       s.aborted.isSome → After (s.tidy id kind owed out errors) →
@@ -131,7 +133,7 @@ theorem ends_tidy {looks : Prop} (id : Id) (kind : Kind) (owed : List Job) : Fin
       cases out <;>
         exact tidies (s₁ := { s' with stack := k }) rfl after'.canceled _ _ next
 
-/-- **A clause ends, and then an exit goes on.** Its end is a checkpoint too. -/
+/-- **A clause ends, and then no value goes on.** Its end is a checkpoint too. -/
 theorem ends_clause {looks : Prop} {id : Id} {k : Stack} {p : Prog} {s : State} (after : After s)
     (mode : s.mode = .run p) (stack : s.stack = .clause id :: k) (finite : Finite p)
     (built : Built .program k) : Ends k looks s := by
@@ -154,13 +156,16 @@ theorem ends_clause {looks : Prop} {id : Id} {k : Stack} {p : Prog} {s : State} 
 
 /-! ## One frame of the program itself -/
 
-/-- The code that this frame goes on with ends after the cancellation. -/
+/-- The code that this frame runs after a value or a caught error ends after the cancellation. The
+proof needs nothing about the other frames here. -/
 def FrameEnds : Frame → Prop
   | .next next => ∀ v, EndsCanceled (next v)
   | .tryCatch next => ∀ e, EndsCanceled (next e)
   | _ => True
 
-/-- What the outcome is once it has gone through this frame: not a value, if `looks` holds. -/
+/-- What this frame needs so that no value comes out of it if `looks` holds. In a `bind`, the
+outcome that arrives is no value, or the next code `Looks`. In a `catch`, both have to be true. The
+end of a block is a checkpoint, so `guard` needs nothing. -/
 def StillLooks (looks : Prop) (s : State) : Frame → Prop
   | .next next => looks → NoValue s ∨ ∀ v, Looks (next v)
   | .tryCatch next => looks → NoValue s ∧ ∀ e, Looks (next e)
@@ -257,7 +262,7 @@ theorem ends_above {looks : Prop} {f : Frame} {k : Stack} {p : Prog} {s : State}
 
 /-! ## Every program -/
 
-/-- The rule for the first piece of a program decides. -/
+/-- A program ends after the cancellation if the rule for its first piece leads to an end. -/
 theorem ofBeginCanceled {p : Prog}
     (h : ∀ (s : State) (breaks : Option Err), After s → Built .program s.stack →
       After (s.begin breaks p) → Ends s.stack (Looks p) (s.begin breaks p)) : EndsCanceled p := by
@@ -407,9 +412,9 @@ theorem frameEnds {f : Frame} (holds : Region.program.Holds f) : FrameEnds f := 
   | next | tryCatch => exact fun v => endsCanceled (holds v)
   | _ => trivial
 
-/-- **The run settles** once an outcome is on its way in the program itself. A loop may wait on
-this stack, in a round that has met its last checkpoint. If that round returns a value, one more
-round starts, and `endsCanceled` is about that one. -/
+/-- **After the cancellation, the run settles** once an outcome is on its way in the program itself.
+A loop may wait on this stack, in a round that has met its last checkpoint. If that round returns a
+value, one more round starts, and `endsCanceled` is about that one. -/
 theorem settlesInProgram : ∀ {k : Stack} {s : State}, Arrives k s → GetsTo IsSettled s := by
   intro k
   induction k with
@@ -453,7 +458,7 @@ theorem endsFrame_inside {f : Frame} {r : Region} {k : Stack} (built : Built r k
   | cleaning => exact fun job m => endsBelow (code.elim False.elim (· job m)) _ clauses
   | _ => trivial
 
-/-- **The run settles** once an outcome is on its way, wherever that is. -/
+/-- **After the cancellation, the run settles** once an outcome is on its way, wherever that is. -/
 theorem settlesAnywhere {r : Region} {k : Stack} (built : Built r k) :
     ∀ {s : State}, After s → IsOut s → Later EndsBelow k s.stack → GetsTo IsSettled s := by
   have through {r : Region} {f : Frame} {k : Stack} (below : Built r k)

@@ -273,7 +273,8 @@ theorem endsStack_of_finite {k : Stack} (finite : ∀ f ∈ k, FiniteFrame f) : 
     | guard | cleaning => exact fun job m => endsBelow (first job m) _ ends
     | _ => trivial
 
-/-- **A finite program that runs on a stack of finite code settles**, from any such state. -/
+/-- **A finite program that runs on a stack of finite code settles**, if the numbers of the open
+blocks are `Distinct`. They are in every run (`distinct_run`). -/
 theorem settlesInTheMiddle {p : Prog} {s : State} (mode : s.mode = .run p) (finite : Finite p)
     (below : ∀ f ∈ s.stack, FiniteFrame f) (distinct : Distinct (namesIn s.stack) s.fresh) :
     GetsTo IsSettled s :=

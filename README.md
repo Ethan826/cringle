@@ -107,23 +107,33 @@ replaces a lower one:
 3. **Proofs** in Lean cover programs of any size, on a model of the library.
 
 The claims about cleanup and cancellation have tests and searches. Ten of them have a proof, for
-a model of the design in Lean. An exit closes the program from the inside out, and each cleanup
-starts with its first line and reaches its last, unless an error or an exit ends it
-([proof](research/laws/tracked/InsideOut.lean)). After a stop, a cancellation or an error, no
-code outside cleanup runs until a recovery or a `catch` takes over, unless a plain `finally`
-makes JavaScript replace the close ([proof](research/laws/tracked/ClosesQuietly.lean)). Once the
-runner sees a cancellation, only cleanup runs, with the same exception for a plain `finally`
-([proof](research/laws/tracked/LooksInTime.lean)). No error disappears, except in a plain
-`finally` or in a `catch` that takes it ([proof](research/laws/tracked/NoErrorIsLost.lean)). The
-record of a run makes sense: each step ends at most once and after it began, and no two errors
-share a number ([proof](research/laws/tracked/MakesSense.lean)). The exit says what really
-happened, and tells an abort from another rejection
-([proof](research/laws/tracked/ExitIsRight.lean)). A program without an endless loop ends if its
-steps do ([proof](research/laws/tracked/FiniteEnds.lean)). An opened resource has an owner at
-once, so no cancellation can come between the open and the moment its owner has it
-([proof](research/laws/tracked/OwnsAtOnce.lean)). When the owner ends, it has started each
-release once, the newest resource first ([proof](research/laws/tracked/Balance.lean)). The
-[evidence page](docs/evidence.md) lists each claim with its gaps, and the
+a model of the design in Lean:
+
+- An exit closes the program from the inside out, and each cleanup starts with its first line
+  and reaches its last, unless an error or an exit ends it
+  ([proof](research/laws/tracked/InsideOut.lean)).
+- After a stop, a cancellation or an error, no code outside cleanup runs until a recovery or a
+  `catch` takes over, unless a plain `finally` makes JavaScript replace the close
+  ([proof](research/laws/tracked/ClosesQuietly.lean)).
+- Once the runner sees a cancellation, only cleanup runs, with the same exception for a plain
+  `finally` ([proof](research/laws/tracked/LooksInTime.lean)).
+- No error disappears, except in a plain `finally` or in a `catch` that takes it
+  ([proof](research/laws/tracked/NoErrorIsLost.lean)).
+- The record of a run makes sense: each step ends at most once and after it began, and no two
+  errors share a number ([proof](research/laws/tracked/MakesSense.lean)).
+- The exit says what really happened, and tells an abort from another rejection
+  ([proof](research/laws/tracked/ExitIsRight.lean)).
+- A canceled loop ends if its steps do, each round meets a checkpoint, all cleanup and every clause of a
+  handler is finite, and no plain `finally` is outside them
+  ([proof](research/laws/tracked/CanceledEnds.lean)).
+- A program without an endless loop ends if its steps do
+  ([proof](research/laws/tracked/FiniteEnds.lean)).
+- An opened resource has an owner at once, so no cancellation can come between the open and the
+  moment its owner has it ([proof](research/laws/tracked/OwnsAtOnce.lean)).
+- When the owner ends, it has started each release once, the newest resource first
+  ([proof](research/laws/tracked/Balance.lean)).
+
+The [evidence page](docs/evidence.md) lists each claim with its gaps, and the
 [findings](docs/findings.md) list the defects that we found, including the open ones.
 
 ## Run once, outside the loop

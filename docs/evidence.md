@@ -46,8 +46,8 @@ Required layers come first. "None" marks a gap.
 | C2a. A cancellation cannot come between an open and its release. | 1, 2, 3, 4 | P2, P8, and compiler tests that nobody else can make a step | Yes, within bounds. The invariants follow what each scope owes. | [Proved](../research/laws/tracked/OwnsAtOnce.lean) for the model on 2026-12-28 |
 | C2b. Each recorded resource, and each recorded cleanup from `addFinalizer`, belongs to the nearest scope that the code can see. Its release has started once or is still owed, and releases start newest first. When the scope has ended, it owes nothing. That the code of the release then runs from its first line to its last, unless an error or an exit ends it, is part of C1a. | 1, 2, 3, 4, 5 | The same as C2a | The same as C2a | [Proved](../research/laws/tracked/Balance.lean) for the model on 2026-12-28 |
 | C3. Once the runner sees a cancellation, only cleanup runs, unless JavaScript replaces the close ([decision 50](decisions.md)). | 1, 2, 3, 4 | P5, P7 | Yes, within bounds, with five ways for an abort to arrive. The invariants leave out the exceptions. | [Proved](../research/laws/tracked/LooksInTime.lean) for the model on 2026-12-29 |
-| C4. No error disappears, except in a plain `finally` (rule 2 of the design) or in a `catch`. The exit lists each cleanup error once, in the order in which the library caught them. If a block succeeded and its cleanup failed, `CleanupError` is thrown, unless the runner sees a cancellation first. `CleanupError` has the block's value and those errors, which the exit does not list again. A stop in cleanup is an error. | 1, 2, 3, 4, 5 | P8 | Yes, within bounds. If one cleanup throws the same value twice, its place is not promised (rule 5, [F44, F57](findings.md)). | [Proved](../research/laws/tracked/NoErrorIsLost.lean) for the model on 2026-12-29 |
-| C5. An abort is told apart from another rejection, and every exit has a cause in the run. A program that returned is `Done` with its value, also if it was canceled just before. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Errors that throw when they are read have tests only. | [Proved](../research/laws/tracked/ExitIsRight.lean) for the model on 2026-12-29 |
+| C4. No error disappears, except in a plain `finally` (rule 2 of the design) or in a `catch`. The exit lists each cleanup error once, in the order in which the library caught them. If a block succeeded and its cleanup failed, `CleanupError` is thrown, unless the runner sees a cancellation first. `CleanupError` has the block's value and those errors, which the exit does not list again. A stop in cleanup is an error. | 1, 2, 3, 4, 5 | P8 | Yes, within bounds. If the same value is thrown twice, its place is not promised (rule 5, [F44, F57](findings.md)). | [Proved](../research/laws/tracked/NoErrorIsLost.lean) for the model on 2026-12-29 |
+| C5. An abort is told apart from another rejection, and every exit has a cause in the run. A program that returned is `Done` with its value, also if it was canceled just before, unless an exit was closing the program already and JavaScript replaced the close. | 1, 2, 3 | P6, P8 | Part. Both kinds of abort rejection. Errors whose tag throws are in the tags search. Other errors that throw when they are read have tests only. | [Proved](../research/laws/tracked/ExitIsRight.lean) for the model on 2026-12-29 |
 | C6. Handling and recovery remove only what they cover, and a recovery gets an error of the type it expects. | 1, 2, 3, 4 | [Compiler tests](../sketch/tracked/adversarial.types.ts) with cases that must fail | Yes, over [listed types](../sketch/tracked/search/README.md#types) | Part. Proved for requests in an older model. Nothing on recovery. |
 | C7. A request gets the answer meant for it. | 1, 2, 3, 4 | Compiler tests that a key is one literal | Part. The search over handler types checks the input, the answer and the result for one request at a time. | Part, in an older model |
 | C8. The monad laws hold. | 2, 3 | not required | Yes, [within bounds](../sketch/tracked/search/README.md#the-monad-laws), also for canceled runs | Proved for an older model |
@@ -89,13 +89,13 @@ The last column is an argument from reading the code. The searches test C1a, C2a
 within the bounds of the searches, and the table at the top says which have a proof for the Lean
 model. Of these five, no proof yet: none.
 
-Ethan split C2 on 2026-12-28 ([decision 43](decisions.md)). Effect already registers a release
-as part of the open, so C2a falls under rule 4. We searched for a source for C2b on 2026-12-28
-and checked the results on 2026-12-29. Two parts of it now fall under rule 4, as the table says.
-That a resource belongs to the nearest scope that the code can see stays under rule 5, because
-nobody has searched for a source for that. Two cases of our comparison open more than one file.
-In both, all six libraries, Cringle among them, tried to close each file once, the newest first.
-Effection and CAF never closed a file that opened after the cancellation.
+Ethan split C2 on 2026-12-28 ([decision 43](decisions.md)). Effect already registers a release as
+part of the open, so C2a falls under rule 4. We searched for a source for C2b on 2026-12-28 and
+checked the results on 2026-12-29. Two parts of it now fall under rule 4, as the table says. The
+third part, that a resource belongs to the nearest scope that the code can see, stays under rule
+5, because nobody has searched for a source for it. Two cases of our comparison open more than one
+file. In both, all six libraries, Cringle among them, tried to close each file once, the newest
+first. Effection and CAF never closed a file that opened after the cancellation.
 
 Ethan split C1 on the same day ([decision 44](decisions.md)). C1a follows Leijen's
 design. C1b is about how JavaScript closes generators, and stays under rule 5 without a
@@ -110,9 +110,10 @@ and the second about C1a.
 | algebraic effects handlers finalizers one-shot continuation discontinue resource cleanup "finally" effects performed during unwinding semantics paper | Two papers about cleanup and effect handlers: [Leijen, 2018](https://www.microsoft.com/en-us/research/publication/algebraic-effect-handlers-resources-deep-finalization), with a design for finalizers, and [Voigt, Schuster and Brachthäuser, 2025](https://doi.org/10.1145/3763155), whose semantics respects resource bracketing according to its abstract. It also found [Retrofitting Effect Handlers onto OCaml](https://arxiv.org/abs/2104.00250), which assumes that each continuation is resumed exactly once, and the documentation of [Bluefin](https://hackage.haskell.org/package/bluefin-algae-0.1.0.0/docs/Bluefin-Algae.html), a Haskell library, on cleanup. |
 
 We then read what the three papers say about cleanup. The [notes](../research/finalizers.md)
-compare them with C1a, C1b, C2b and C3. None of them gives us C2b. The later search has a [list
-of its queries](../research/finalizers.md#queries-for-c2b-and-c3). It also looked for the part
-of C4 that is under rule 5 and found nothing, and nobody has checked that part of the search.
+compare them with C1a, C1b, C2b and C3. None of them gives us C2b. We list the [queries of
+the later search](../research/finalizers.md#queries-for-c2b-and-c3) in the notes. That search
+also looked for the part of C4 that is under rule 5 and found nothing. Nobody has checked that
+part of the search.
 
 ## The Lean proofs
 
@@ -144,16 +145,16 @@ library.
 ## What to do next
 
 1. Extend the run search to values (C7).
-2. Write the statements for C1 to C5 in Lean, over a model with the same kinds
-   of program as the search. The oracle is a draft of that model. Ethan approves
-   the statements.
-3. Prove them. Then prove that the closing protocol follows the model. The
-   second proof is the harder one and matters more, since rule 3 is about what
+2. Settle C0, the one claim about the model without a proof. Ethan approves its statement first. C1 to C5
+   are proved since 2026-12-29.
+3. Prove that the closing protocol follows the model. This proof is the harder one and matters more, since rule 3 is about what
    the library decides, and F1 was a mistake in that protocol.
-4. Let Lean produce the expected results for the search's programs and compare
-   them with the library. That ties the top layer to the code.
-5. Write the note about Koka's handlers for C6 and C7. Search for a source for the part of C2b about ownership. Check the search for the part of C4 under rule 5. Write a fallback for each claim that stays under rule 5.
+4. Extend the [comparison](../research/laws/tracked/README.md) of the library with the Lean model. It covers
+   nine bounded sets of programs now, and it ties the top layer to the code.
+5. Write the note about Koka's handlers for C6 and C7. Search for a source for the part of C2b
+   about ownership. Check the search for the part of C4 under rule 5. Write a fallback for each
+   claim that stays under rule 5.
 
-Until then the design may say that C1 to C4 were searched within bounds, and that a claim is
+Until then the design may say that C1 to C4 were searched within bounds, except C1c, which no search of the prototype checks, and that a claim is
 proved for the Lean model if the table says so. It may not say that the library is proved
 correct.

@@ -4,8 +4,8 @@ import ChecksAhead
 starts no step, and it looks at no other moment than C3 allows.
 
 `OnTime` says that the trace so far is right, and that no step is under way unless the machine
-waits for one. Each rule of the machine keeps it. Most rules record events for which C3 asks
-nothing. A rule that records a checkpoint then calls `look`, and the machine looks from its
+waits for one. Each rule of the machine keeps it. Most rules record events after which C3
+asks for no look. A rule that records a checkpoint then calls `look`, and the machine looks from its
 stack exactly where C3 asks for it from the layers of the reader (`Mid.canLook`). One fact is
 kept beside it: the library has caught each error that a block keeps (CaughtErrors.lean), so
 nothing comes between the end of such a block and the look. -/
@@ -518,7 +518,9 @@ theorem onTime_run (p : Prog) (world : List Input) : OnTime (run p world) := by
   exact from_ _ (.inl ⟨p, rfl⟩) (inStep_run p []) (keepsCaught_run p [])
 
 /-- C3. Once the runner can see a cancellation, it looks at the next checkpoint outside cleanup.
-It starts no step then, and from the look on only cleanup runs. -/
+It starts no step then. From the look on only cleanup runs, unless a plain `finally` makes
+JavaScript replace the close. The runner looks only while code runs or right after a checkpoint,
+and between the start of a step and its end only a cancellation can happen. -/
 theorem looksInTime_always : C3 := by
   have quiet := closesQuietly_once_seen
   suffices ∀ p world, startsWell (run p world).trace = true ∧
