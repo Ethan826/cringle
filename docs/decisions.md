@@ -445,3 +445,10 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 118. 2026-12-29. The coordinator may commit the second form of C0b on the local branch `c0b`, push it to
      `check/c0b`, commit and push corrections there until its runs are green, and then delete `check/c0b`.
      Nothing goes to `main`. "yes"
+119. 2026-12-29. Ethan has read C0b in its second form, at `fdd9b43`, and approved it as the statement to prove.
+     The plan of the proof and its cost come to Ethan separately. "Approved."
+120. 2026-12-29. (1) The coordinator may commit `proof.yml` and the pages on `c0b`, and push to `check/c0b` until
+     its runs are green. (2) A fresh agent reads the words of C0b and attacks its second form, for an estimated
+     120,000 to 180,000 tokens. (3) Once `proof.yml` is on `main`, the coordinator may start it as often as the
+     proof needs, and write the proof, for 80,000 to 150,000 tokens. "Yes. You may push." The coordinator takes
+     the last sentence as the OK to push `c0b` to `main`, after the runs are green and the findings settled.

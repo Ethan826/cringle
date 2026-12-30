@@ -1,0 +1,63 @@
+# Compiles one draft of a Lean proof against the model in research/laws/tracked.
+# Somebody starts it and sends the draft, so a try needs no commit. A green run
+# says only that the draft compiles. lean.yml checks what is committed.
+# Usage: gh workflow run proof.yml --ref BRANCH -f name=Draft
+#          -f modules="Program Machine Step" -f source="$(gzip -9c FILE | base64)"
+name: Proof
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: The name of the module, such as TellsWorld
+        required: true
+        type: string
+      modules:
+        description: The modules to compile before it, in order
+        required: true
+        type: string
+      source:
+        description: The Lean file, compressed with gzip and encoded with base64
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # The same digest as in lean.yml.
+  LEAN_SHA256: 2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    # Only an alarm for a run that hangs.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Unpack the draft
+        env:
+          NAME: ${{ inputs.name }}
+          MODULES: ${{ inputs.modules }}
+          SOURCE: ${{ inputs.source }}
+        run: |
+          case $NAME in '' | *[!A-Za-z]*) echo "Bad name"; exit 1 ;; esac
+          case $MODULES in '' | *[!A-Za-z\ ]*) echo "Bad modules"; exit 1 ;; esac
+          printf '%s' "$SOURCE" | base64 --decode | gunzip \
+            > "research/laws/tracked/$NAME.lean"
+          wc -l "research/laws/tracked/$NAME.lean"
+      - name: Keep the Lean archive between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/lean.tar.zst
+          key: lean-linux-${{ env.LEAN_SHA256 }}
+      - name: Install Lean
+        run: sh tools/install-lean.sh "$RUNNER_TEMP" "$LEAN_SHA256"
+      - name: Compile the draft
+        env:
+          NAME: ${{ inputs.name }}
+          MODULES: ${{ inputs.modules }}
+        # The checked names split into words here, one argument for each module.
+        run: sh research/laws/tracked/build.sh $MODULES "$NAME"

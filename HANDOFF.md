@@ -48,12 +48,15 @@ build, search or planted mistake runs on the Mac, even a small one, and
 
 Do these in order.
 
-1. **C0b, a new claim.** It compares a trace with what the caller, the host and the runner did. The draft is
-   [ClaimOfWorld.lean](research/laws/tracked/ClaimOfWorld.lean), on the local branch `c0b`. Its first form
-   passed on GitHub (`7e81894`). Then an attack found no run that breaks it, and three mistakes of the
-   machine that it let through (`R/attack-c0b/report.md`). The second form refuses them, by hand. It needs
-   a run on a throwaway branch. Nine planted mistakes are for C0b. Then Ethan reads it. A proof costs an
-   estimated 80,000 to 150,000 tokens.
+1. **C0b, a new claim.** It compares a trace with what the caller, the host and the runner did. Ethan has
+   approved its second form for a proof ([decision 119](docs/decisions.md)). It is in
+   [ClaimOfWorld.lean](research/laws/tracked/ClaimOfWorld.lean), on the local branch `c0b`, and passed on
+   GitHub at `fdd9b43`. An attack read the first form (`R/attack-c0b/report.md`). No fresh reader has read
+   the second.
+   - [proof.yml](.github/workflows/proof.yml) compiles one draft of a proof on GitHub, without a commit. It
+     has to be on `main` before anybody can start it, and it has never run.
+   - The proof costs an estimated 80,000 to 150,000 tokens. Start from `State.Adds` in `RuleEvents.lean` and
+     from `reader_matches`.
 2. **C0** ([decision 98](docs/decisions.md)). An attack found no run that it refuses. Its reader and its words
    are repaired, and a second reader has checked them (`R/second-reader-c0/account.md`). Ethan has not
    approved the claim. Bring it to Ethan by itself.

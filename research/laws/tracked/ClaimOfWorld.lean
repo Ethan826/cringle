@@ -1,6 +1,6 @@
 import Step
 import Reading
-/-! A draft of C0b, which has no proof. Ethan has not read it yet.
+/-! C0b, which Ethan has approved for a proof (decision 119). It has no proof yet.
 
 C0 believes what a trace says about the caller, the host and the runner. C0b compares the trace
 with what they did (`Input`). -/

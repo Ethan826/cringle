@@ -1,9 +1,12 @@
 // The final job of the Lean workflow reads what each part of the check of the
 // draft model printed. These cases say what it accepts.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { gzipSync } from "node:zlib";
 import { YAML } from "bun";
 import { root } from "./gates-helpers.mjs";
 import { checkPlan, checkReports, partIds, readPlan } from "./lean-parts.mjs";
@@ -178,3 +181,40 @@ for (const script of [
     assert.deepEqual(missingFrom(modulesOf(script)), []);
   });
 }
+
+const workflowOf = name =>
+  YAML.parse(readFileSync(join(root, ".github/workflows", name), "utf8"));
+const unpackStep = workflowOf("proof.yml").jobs.draft.steps.find(
+  ({ name }) => name === "Unpack the draft",
+);
+/** Runs the step in an empty copy of the folder, and reads what it wrote. */
+const unpack = ({ name = "Draft", modules = "Program", text = "-- a\n" }) => {
+  const folder = mkdtempSync(join(tmpdir(), "cringle-draft-"));
+  mkdirSync(join(folder, "research/laws/tracked"), { recursive: true });
+  const SOURCE = gzipSync(text).toString("base64");
+  const env = { ...process.env, NAME: name, MODULES: modules, SOURCE };
+  const { status } = spawnSync("bash", ["-e", "-c", unpackStep.run], {
+    cwd: folder,
+    env,
+  });
+  const file = join(folder, "research/laws/tracked", `${name}.lean`);
+  const written = status === 0 ? readFileSync(file, "utf8") : undefined;
+  rmSync(folder, { recursive: true });
+  return written;
+};
+test("proof workflow: it unpacks a draft, and refuses other names", () => {
+  const text = "theorem a : True := ⟨⟩\n";
+  assert.equal(unpack({ text, modules: "Program Machine" }), text);
+  assert.equal(unpack({ name: "../Draft" }), undefined);
+  assert.equal(unpack({ modules: "Program;ls" }), undefined);
+  assert.equal(unpack({ modules: "" }), undefined);
+});
+test("proof workflow: it uses the Lean of the other workflow", () => {
+  const digests = ["proof.yml", "lean.yml"].map(
+    name => workflowOf(name).env.LEAN_SHA256,
+  );
+  assert.equal(digests[0], digests[1]);
+  assert.deepEqual(Object.keys(workflowOf("proof.yml").on), [
+    "workflow_dispatch",
+  ]);
+});
