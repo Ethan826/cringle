@@ -112,7 +112,7 @@ def search (count depth seed : Nat) : IO Unit := do
     let s := play p inputs
     let size := s.trace.length
     if size > 30 then long := long + 1
-    let faults := faultsIn p s
+    let faults := faultsIn p s ++ worldFaults p inputs 900
     if !faults.isEmpty then bad := bad + 1
     for claim in faults do
       if (worst.find? (·.1 = claim)).all (size < ·.2.1) then

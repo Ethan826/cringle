@@ -139,7 +139,7 @@ def search (count depth seed loops : Nat) : IO Unit := do
     let s := Random.play p inputs
     let told := Random.play (announced p) inputs
     if s.trace.length > 30 then long := long + 1
-    let own := (faultsIn p s).map (·, s.trace)
+    let own := (faultsIn p s ++ worldFaults p inputs 900).map (·, s.trace)
     let faults := own ++ (announcedFaultsIn told.trace).filterMap fun claim =>
       if own.any (·.1 = claim) then none else some (claim, told.trace)
     if !faults.isEmpty then bad := bad + 1

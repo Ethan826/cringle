@@ -436,3 +436,7 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      to the throwaway branch `check/c0-words`, and delete the branch after reading its runs. (3) It may push
      `check/c0-old-reader`, with one commit that puts back the old reader and never goes to `main`, cancel its
      Check and Search runs, and delete it after reading the Lean run. "Yes."
+115. 2026-12-29. The coordinator may push the two commits of the C0 repairs, up to `afcf83e`, to `main`. "Yes."
+116. 2026-12-29. The coordinator may commit the draft of C0b on a local branch, `c0b`, push it to the
+     throwaway branch `check/c0b`, commit and push corrections there until its runs are green, and then
+     delete `check/c0b`. Nothing goes to `main` without another question. "Yes."

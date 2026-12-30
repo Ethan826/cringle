@@ -27,7 +27,7 @@ import { resultOf } from "./gate.mjs";
 const model = join(import.meta.dirname, "../research/laws/tracked");
 const shares = 4;
 /** One of these mutants is the control. */
-const expectedMutants = 81;
+const expectedMutants = 85;
 const expectedSearches = 15;
 const expectedComparisons = 9;
 const searchPart = "searches";

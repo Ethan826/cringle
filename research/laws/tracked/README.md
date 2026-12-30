@@ -12,6 +12,7 @@ The proofs in the folder above are about an older model.
 | [Step.lean](Step.lean) | What each step does to that state |
 | [Meaning.lean](Meaning.lean) | What a program means, for C0 |
 | [ClaimOfMeaning.lean](ClaimOfMeaning.lean) | C0: a run does what its program says |
+| [ClaimOfWorld.lean](ClaimOfWorld.lean) | A draft of C0b: a run records what the caller, the host and the runner did. It has no proof, and Ethan has not read it. |
 | [Reading.lean](Reading.lean) | The reader of a trace. Before each event it knows what is under way and which blocks are open. |
 | [Announce.lean](Announce.lean) | Programs with extra lines that say what comes next |
 | [Ending.lean](Ending.lean) | C1d and C1e, about when a run ends |
@@ -58,7 +59,7 @@ bun tools/lean-parts.mjs run mutants-0     # a quarter of the planted mistakes, 
 comparison and all four quarters on each push. [searches.txt](searches.txt) lists the searches,
 and [comparisons.txt](compare/comparisons.txt) the comparisons. Each line of
 [mutants.txt](mutants.txt) changes the model or a claim, and names the claims that must then be
-false for some run. The check fails if other claims are false, or fewer. The list has 80 planted
+false for some run. The check fails if other claims are false, or fewer. The list has 84 planted
 mistakes, and one line that adds only a space, as a control. 15 of the lines plant the same
 mistake in the machine and in the reader of C0, or in the programs that both read. For 14 of
 these, C0 stays true, so another claim has to be false. For one line, a loop that stalls, no
@@ -75,9 +76,9 @@ claim is false (see Limits).
   any key. For a seventh, the search reported a fault, but C1d does not cover that program. Most
   parts of C1a to C5 look only at the trace. Some look at the program, or at extra lines in it,
   and catch some of these mistakes. A person has to compare the reader with the design.
-- No claim compares a trace with what the caller and the host did. If the machine recorded
-  another answer and went on with it, or recorded a rejection as a value, every claim would stay
-  true. If it ignored a cancellation, only C1d would be false.
+- Only the draft of C0b compares a trace with what the caller, the host and the runner did. If the
+  machine recorded another answer and went on with it, or recorded a rejection as a value, every
+  other claim would stay true. If it ignored a cancellation, only C0b and C1d would be false.
 - A run may stop moving and break no claim, if its program loops and nobody cancels. C0 accepts
   the start of a run, C1e is about programs without a loop, and C1d needs a cancellation. So a
   server that hangs after eight events satisfies every claim.

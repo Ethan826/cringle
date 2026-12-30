@@ -1,6 +1,7 @@
 import Announce
 import ClaimsOfExits
 import ClaimOfMeaning
+import ClaimOfWorld
 import Small
 /-! A bounded search. It runs every small program on the machine and checks each
 trace. A pass is evidence within the bounds, and no proof. -/
@@ -16,12 +17,14 @@ def lastLine (t : Trace) : Nat :=
   t.reverse.findSome? (fun | .code n => some n | _ => none) |>.getD 0
 
 /-- Runs a program until it settles, and answers its steps. With `values`, each step answers
-with its own number. -/
-def play (p : Prog) (moment : Moment) (fuel := 400) (values := false) : State := Id.run do
+with its own number. The second part is what the world did at each step of the machine. -/
+def playWith (p : Prog) (moment : Moment) (fuel : Nat) (values : Bool) :
+    State × Array Input := Id.run do
   let mut s := start p
+  let mut world := #[]
   let mut steps := 0
   for n in [0:fuel] do
-    if s.mode matches .settled then return s
+    if s.mode matches .settled then return (s, world)
     let mut cancel := none
     let mut reply := .ok 0
     let breaks := if moment matches .breaks _ then if let .breaks m := moment then
@@ -40,7 +43,15 @@ def play (p : Prog) (moment : Moment) (fuel := 400) (values := false) : State :=
           if let some e := rejects then
             if isFree s.stack && reply matches .ok _ then reply := .fail e
     s := step { cancel, reply, breaks } s
-  return s
+    world := world.push { cancel, reply, breaks }
+  return (s, world)
+
+def play (p : Prog) (moment : Moment) (fuel := 400) (values := false) : State :=
+  (playWith p moment fuel values).1
+
+/-- C0b for this run. -/
+def worldFaults (p : Prog) (world : Array Input) (most := world.size) : List String :=
+  if recordsWorld p (fun n => world[n]?.getD {}) most then [] else ["C0b"]
 
 /-- The claims about a trace alone, each with its verdict. -/
 def verdicts (t : Trace) : List (String × Bool) :=
@@ -92,8 +103,8 @@ def search (g : Grammar) (limit : Nat) : IO Unit := do
     let loops := small.hasLoop
     for moment in moments p (if loops then 40 else 400) do
       runs := runs + 1
-      let s := play p moment (if loops then 160 else 400) true
-      let faults := faultsIn p s loops
+      let (s, world) := playWith p moment (if loops then 160 else 400) true
+      let faults := faultsIn p s loops ++ worldFaults p world
       if !faults.isEmpty then
         bad := bad + 1
         claims := claims ++ faults.filter (!claims.contains ·)

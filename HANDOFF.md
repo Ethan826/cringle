@@ -34,10 +34,9 @@ approved. The Lean model of the design has eleven claims, C0 to C5. Ten of them 
 
 ## Resume here
 
-**State on 2026-12-29.** `main` on GitHub is at `2906aa3` ([decision 111](docs/decisions.md)). All three
-workflows passed on that commit before the push. After it come `35b3aa7`, with the repairs of C0, and a
-commit that corrects its words (step 1). The drafts in `docs/tasks` that Git does not know stay out. `R`
-stands for `~/Desktop/projects/cringle-runs`.
+**State on 2026-12-29.** `main` on GitHub is at `afcf83e` ([decision 115](docs/decisions.md)), with the
+repairs of C0. All three workflows passed on that commit before the push. The drafts in `docs/tasks` that
+Git does not know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 Of the eleven claims, all but C0 have a proof for the Lean model.
 
@@ -49,17 +48,14 @@ build, search or planted mistake runs on the Mac, even a small one, and
 
 Do these in order.
 
-1. **The repairs of C0** ([decision 98](docs/decisions.md)). An attack found no run that C0 refuses, and
-   wanted four changes (`R/attack-c0/report.md`). `35b3aa7` makes the changes to the reader and to the
-   words, and passed all three workflows. `reads` now listens for a cancellation only where a step of the
-   machine starts. Before, it accepted 1,319 traces that the machine cannot have, in a sample of 696,288. In
-   that sample it now accepts none, and still accepts the same 18,945 real runs. That was measured before
-   the merge with `main`. A second reader found the code right, and two passages about C0 false or too
-   strong (`R/second-reader-c0/account.md`). The commit after `35b3aa7` corrects them and adds two guards.
-   Run it on a throwaway branch, and read each job. Then ask Ethan for the push to `main`.
-2. **C0b, a new claim.** It ties a trace to what the caller, the host and the runner did. The draft is
-   `R/c0-world/ClaimOfWorld.lean`. Nobody has compiled it, and Ethan has not read it. It should refuse the
-   planted mistakes A1, A2, A3 and A5 of the attack.
+1. **C0b, a new claim.** It compares a trace with what the caller, the host and the runner did. The draft is
+   [ClaimOfWorld.lean](research/laws/tracked/ClaimOfWorld.lean). The searches check it, and four planted
+   mistakes (A1, A2, A3 and A5) are for it. Run it on a throwaway branch. Some older planted mistakes may
+   now break C0b too, so read each line that says WRONG before you change what it names. Then an agent
+   attacks C0b, and Ethan reads it.
+2. **C0** ([decision 98](docs/decisions.md)). An attack found no run that it refuses. Its reader and its words
+   are repaired, and a second reader has checked them (`R/second-reader-c0/account.md`). Ethan has not
+   approved the claim. Bring it to Ethan by itself.
 3. **Still open for C0:**
    - A temporary workflow for GitHub, which Ethan sees first: the full-size attack on the stricter reader
      (`R/c0-repairs/attack.sh`), and `R/attack-c0/cmpplants.py` for B1 to B8. Add plant (e) of C1d, a plain
