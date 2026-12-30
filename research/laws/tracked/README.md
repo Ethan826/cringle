@@ -69,7 +69,13 @@ claim is false (see Limits).
 - The searches are bounded. They cover programs with up to six parts,
   and random ones that are larger. They prove nothing.
 - C0 stays true if the model and its reader have the same mistake. For each of the 14 such
-  mistakes that we planted, another claim is false, but there may be mistakes for which none is.
+  mistakes that we planted, another claim is false. An attack found eight more, and for six of
+  them our searches found no false claim. In one, both files replace every program by one that
+  does nothing. In others, a loop runs one round, or a request goes to the nearest handler of
+  any key. C1a to C5 are about the runs of every program, so they cannot tell that the machine
+  runs a different one. A person has to compare the reader with the design.
+- No claim compares a trace with what the caller and the host did. If the machine recorded another
+  answer, or took a rejection for a value, every claim would stay true.
 - A run may stop moving and break no claim, if its program loops and nobody cancels. C0 accepts
   the start of a run, C1e is about programs without a loop, and C1d needs a cancellation. So a
   server that hangs after eight events satisfies every claim.

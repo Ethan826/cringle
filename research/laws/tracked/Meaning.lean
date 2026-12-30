@@ -39,7 +39,8 @@ inductive Halt
 
 abbrev Read := StateT Page (Except Halt)
 
-/-- The caller may cancel before any event. Only the first time counts. -/
+/-- The caller may cancel here. Only the first time counts. The machine hears a cancellation at
+the start of each of its steps, so the reader listens there too, and nowhere else. -/
 def hear : Read Unit := modify fun page =>
   match page.left, page.canceled with
   | .cancel reason :: rest, none => { page with left := rest, canceled := some reason }
@@ -54,13 +55,13 @@ def take : Read Event := do
 def atOnce (e : Event) : Read Unit := do
   unless (← take) = e do throw .wrong
 
+/-- The first event of a step. The others of that step follow `atOnce`. -/
 def event (e : Event) : Read Unit := do hear; atOnce e
 
 /-- Every block, step and error gets the next number. -/
 def number : Read Nat := modifyGet fun page => (page.fresh, { page with fresh := page.fresh + 1 })
 
 def raised (e : Err) (by_ : By) : Read Nat := do
-  hear
   let no ← number
   atOnce (.raised no e by_)
   return no
@@ -70,7 +71,7 @@ def throws (e : Err) (by_ : By) : Read Out := return .thrown (← raised e by_) 
 /-- The library catches an error. Only the first time counts. -/
 def notice (no : Nat) : Read Unit := do
   unless (← get).noticed.contains no do
-    event (.noticed no)
+    atOnce (.noticed no)
     modify fun page => { page with noticed := page.noticed ++ [no] }
 
 /-- What a block catches when its body ends, before its cleanup runs. -/
@@ -129,7 +130,7 @@ def part (inside : Read Out) : Read Out := do
   let out ← inside
   let replaced ← modifyGet fun page => (page.replaced, { page with replaced := before })
   match replaced, out with
-  | some x, .thrown no e => note no e; return .leave x
+  | some x, .thrown no e => hear; note no e; return .leave x
   | some x, _ => return .leave x
   | none, _ => return out
 
@@ -145,7 +146,6 @@ def callee (inside : Read Out) : Read Out := do
   | _, _ => return out
 
 def enter (kind : Kind) : Read Id := do
-  hear
   let id ← number
   atOnce (.enter id kind)
   return id
@@ -157,7 +157,6 @@ def why : Out → Why
 
 /-- One step of the host. `opens` is the scope and the release of what it opens. -/
 def host (around : List Around) (opens : Option (Id × (Val → Prog))) : Read Out := do
-  hear
   let around' ← here around
   if let some x := forbids around' then return ← refuse x .refused
   if (← get).canceled.isSome && isOpen around' then return ← look around (.value 0)

@@ -422,3 +422,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      and 9 get the wording that the reader of F56 proposed. (2) The coordinator may commit this locally, with
      the simpler code and the reviewed pages and comments. It then runs on a throwaway `check/...` branch.
      "Yes to those, then checkpoint for a reset of your context please."
+111. 2026-12-29. The coordinator may push the 17 local commits, up to `2906aa3`, to `main`. The request said
+     that no independent reader had read the last change in `exits.ts`, and that the prose reviews were not
+     complete. "Yes."
+112. 2026-12-29. The coordinator may commit the repairs of C0 locally, push that commit to the throwaway
+     branch `check/c0`, and delete the branch after reading its runs. "Yes."

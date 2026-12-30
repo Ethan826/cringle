@@ -10,8 +10,10 @@ def cleansUp (block : Id) (out : Out) (run : Prog → Read Out) :
     List (Option Id × Prog) → Read (List (Nat × Err))
   | [] => return []
   | (resource, cleanup) :: rest => do
-    if let some r := resource then event (.release r block)
-    match ← part (run cleanup), out with
+    if let some r := resource then atOnce (.release r block)
+    let result ← part (run cleanup)
+    hear
+    match result, out with
     | .thrown no e, .value _ =>
       notice no
       return (no, e) :: (← cleansUp block out run rest)
@@ -38,21 +40,21 @@ def reads : Nat → List Around → Prog → Read Out
     let now ← here around
     match p with
     | .ret v => return .value v
-    | .code label => event (.code label); return .value 0
+    | .code label => atOnce (.code label); return .value 0
     | .raise e => throws e .code
     | .stop s =>
       match takerOf s now with
       | .forbidden x => refuse x .refused
       | .nobody => throws .stopInCleanup .library
-      | .wholeRun => event (.stopped s none); return .leave (.stop s none)
-      | .recovery id => event (.stopped s (some id)); return .leave (.stop s (some id))
+      | .wholeRun => atOnce (.stopped s none); return .leave (.stop s none)
+      | .recovery id => atOnce (.stopped s (some id)); return .leave (.stop s (some id))
     | .host => host around none
     | .ask key v =>
       match handlerOf key false now with
       | .forbidden x => refuse x .refused
       | .nobody => throws .unhandled .library
       | .found (id, clause, outside) =>
-        event (.asked id)
+        atOnce (.asked id)
         let out ← part (reads n outside (clause v))
         event (.answered id (why out))
         -- The runner looks before the program that asked goes on (rule 8). An error of the
@@ -71,7 +73,7 @@ def reads : Nat → List Around → Prog → Read Out
       | .nobody => throws .unhandled .library
       | .found scope =>
         let id ← number
-        event (.owned id scope)
+        atOnce (.owned id scope)
         modify fun page => { page with owed := (scope, id, cleanup) :: page.owed }
         return .value 0
     | .bind first next =>
@@ -130,20 +132,22 @@ def reads : Nat → List Around → Prog → Read Out
     | .ensuring p cleanup =>
       let id ← enter .ensuring
       let out ← part (reads n now p)
+      hear
       noticeOut out
-      event (.clean id .ensuring (why out))
+      atOnce (.clean id .ensuring (why out))
       let errors ← cleansUp id out (reads n (.cleanup :: now)) [(none, cleanup)]
-      event (.left id .ensuring .finished)
+      atOnce (.left id .ensuring .finished)
       ends around out errors
     | .scoped p =>
       let id ← enter .scope
       let out ← part (reads n (.scope id :: now) p)
+      hear
       noticeOut out
-      event (.clean id .scope (why out))
+      atOnce (.clean id .scope (why out))
       let owed := (← get).owed.filter (·.1 = id)
       let errors ← cleansUp id out (reads n (.cleanup :: now))
         (owed.map fun (_, r, c) => (some r, c))
-      event (.left id .scope .finished)
+      atOnce (.left id .scope .finished)
       ends around out errors
     | .forever p =>
       match ← reads n around p with
@@ -178,13 +182,23 @@ def isRunOf (fuel : Nat) (p : Prog) (t : Trace) : Bool :=
   | .ok _ | .error .cut => true
   | .error _ => false
 
-/-- C0. Each run does what its program says, and nothing else: every line, step, cleanup,
-release, error and result in the trace is the program's own, in the order of the design.
+/-- C0. Each run does what its program says, and nothing else. Every line, step, cleanup,
+release, error and result in the trace is the next one that `reads` finds in the program.
+
+The trace itself says when the caller canceled, what each step answered and whether the runner
+failed. C0 does not compare that with `world`, so a machine that records another answer, or no
+cancellation at all, satisfies it.
 
 Limits: a trace that stops early is accepted as the start of a run. C1d and C1e
 say when a run has to end. No claim says that a loop goes on if nobody cancels. What the host
-does inside a step is not in the trace. A mistake that `reads` and the machine share does not
-show here, so C1a to C5 judge the trace without `reads`. -/
+does inside a step is not in the trace.
+
+C0 does not show a mistake that `reads` and the machine share, and the other claims show only
+some of them. C1a to C5 hold for the runs of every program. So none of them has to fail if both
+files change the program in the same way before they run it. A person has to read `reads` for
+that. If cleanup code catches the error of a block and throws it again, `reads` lists it as a new
+error. Rule 5 promises no place for an error value that is thrown twice, so there `reads` asks for
+more than the design (F44, F57). -/
 def C0 : Prop :=
   ∀ (p : Prog) (world : List Input), ∃ fuel, isRunOf fuel p (run p world).trace
 

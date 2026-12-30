@@ -277,4 +277,30 @@ def reusesNumber (second : Id) : Trace :=
 #guard rejectedBy (reusesNumber 2) = ["C1c"]
 #guard rejectedBy (reusesNumber 4) = ["C4"]
 
+/-! ## After the attack on C0
+
+The machine hears a cancellation only at the start of each of its steps. Each trace below has one
+between two events that the machine records in the same step. -/
+
+/-- A cancellation comes after a recovery's program has closed, and the replacement runs. -/
+def cancelBeforeReplacement (middle : List Event) : Trace :=
+  [.start, .enter 0 .recovery, .stopped .none (some 0), .closed 0] ++ middle ++
+    [.enter 1 .replacement, .code 7, .left 1 .replacement .finished, .settled (.done 0) []]
+def replacesOnce : Prog := .recover (fun _ => .takes) (.stop .none) fun _ => .code 7
+#guard rejectedFor replacesOnce (cancelBeforeReplacement []) = []
+#guard rejectedFor replacesOnce (cancelBeforeReplacement [.cancel reason]) = ["C0", "C1a"]
+/-- A cancellation comes between the end of a scope's body and its first release. -/
+def cancelBeforeRelease (middle : List Event) : Trace :=
+  [.start, .enter 0 .scope, .owned 1 0, .clean 0 .scope (.returned 0)] ++ middle ++ [.release 1 0]
+def releasesOnce : Prog := .scoped (.finalizer (.code 1))
+#guard rejectedFor releasesOnce (cancelBeforeRelease []) = []
+#guard rejectedFor releasesOnce (cancelBeforeRelease [.cancel reason]) = ["C0"]
+/-- A cancellation comes between an error of the library and the note about it. -/
+def cancelBeforeNote (middle : List Event) : Trace :=
+  [.start, .enter 0 .plain, .stopped .none none, .clean 0 .plain .closing,
+    .raised 1 .refused .library] ++ middle ++ [.noticed 1]
+def asksWhileClosing : Prog := .tryFinally (.stop .none) .host .falls
+#guard rejectedFor asksWhileClosing (cancelBeforeNote []) = []
+#guard rejectedFor asksWhileClosing (cancelBeforeNote [.cancel reason]) = ["C0"]
+
 end Cringle.Tracked.Rejects

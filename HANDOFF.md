@@ -34,11 +34,9 @@ approved. The Lean model of the design has eleven claims, C0 to C5. Ten of them 
 
 ## Resume here
 
-**State on 2026-12-29, at the sixth reset.** GitHub has `f7030f1` on `main`. Seventeen local commits come
-after it. The last one has the rules of decision 110, the reviewed pages and the reviewed Lean comments. It
-was pushed to the throwaway branch `check/reviewed`, and nobody had read its runs at the reset. The commit
-before it, `6536b9e`, passed all three workflows. The drafts in `docs/tasks` that Git does not know stay
-out. `R` stands for `~/Desktop/projects/cringle-runs`.
+**State on 2026-12-29.** `main` on GitHub is at `2906aa3` ([decision 111](docs/decisions.md)). All three
+workflows passed on that commit before the push. The commit after it has the repairs of C0 (step 1). The
+drafts in `docs/tasks` that Git does not know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 Of the eleven claims, all but C0 have a proof for the Lean model.
 
@@ -50,31 +48,22 @@ build, search or planted mistake runs on the Mac, even a small one, and
 
 Do these in order.
 
-1. **Read the runs of `check/reviewed`.** They are the first compile of the 26 Lean files whose comments
-   changed, and the first full search of the last change in `exits.ts`. Delete the branch afterwards.
-2. **The push to `main`.** If step 1 is green, ask Ethan for it. The request lists `verify`, the second reader
-   and the prose review of each page, and says what is missing:
-   - Fresh readers have read the fixes of F50 to F56. Nobody has read the last change in `exits.ts`, one line
-     that the reader of F56 proposed (`R/read-f56/report.md`, part 5).
-   - One agent reviewed the prose of the changed pages, and another the Lean comments (`R/prose-pages`,
-     `R/prose-lean`). Neither ran the loop of independent auditors that the skill asks for at this size. Ethan
-     knows, and the coordinator advised against paying about 700,000 tokens for it.
-   - The text of F57, of decision 110 and of this page came after those reviews. Only the linter has read it.
-3. **C0** ([decision 98](docs/decisions.md)). The attack found no run that C0 refuses, and wanted four
-   changes (`R/attack-c0/report.md`). They are in a copy, `R/c0-repairs/research`, and need a commit of their
-   own. `main` has changed the same files since, so merge them by hand:
-   - `reads` listens for a cancellation only where a step of the machine starts. Before, it accepted 1,319
-     traces that the machine cannot have, in a sample of 696,288. Now it accepts none, and the same 18,945
-     real runs. Three guards in `RejectsErrors.lean` cover it, and two lines of `mutants.txt` changed.
-   - `R/c0-repairs/texts.py` has the new comment on C0 and the new Limits. They quote the old rule 5, which
-     has changed twice since. The model lists a repeated error last, and rule 5 now allows either place.
-   - Still open: a small new claim that ties a trace to the world. It says that the trace has the first
-     cancellation of the world, and that each `ended` has the reply of its input. Draft it, plant A1, A2, A3
-     and A5 of the attack, and propose it to Ethan.
+1. **The repairs of C0** ([decision 98](docs/decisions.md)). An attack found no run that C0 refuses, and
+   wanted four changes (`R/attack-c0/report.md`). The commit after `2906aa3` makes the changes to the reader
+   and to the words. `reads` now listens for a cancellation only where a step of the machine starts. Before,
+   it accepted 1,319 traces that the machine cannot have, in a sample of 696,288. In that sample it now
+   accepts none, and still accepts the same 18,945 real runs. That was measured before the merge with
+   `main`. Run the commit on a throwaway branch, and read each job.
+2. **C0b, a new claim.** It ties a trace to what the caller, the host and the runner did. The draft is
+   `R/c0-world/ClaimOfWorld.lean`. Nobody has compiled it, and Ethan has not read it. It should refuse the
+   planted mistakes A1, A2, A3 and A5 of the attack.
+3. **Still open for C0:**
    - A temporary workflow for GitHub, which Ethan sees first: the full-size attack on the stricter reader
-     (`R/c0-repairs/attack.sh`), `R/attack-c0/cmpplants.py` for B1 to B8, and 9 of the 15 lines of
-     `mutants.txt` that change both files. The other 6 passed. Add plant (e) of C1d, a plain `finally` in
-     `Stoppable`, with a control. The agent's log for that plant is empty.
+     (`R/c0-repairs/attack.sh`), and `R/attack-c0/cmpplants.py` for B1 to B8. Add plant (e) of C1d, a plain
+     `finally` in `Stoppable`, with a control. The agent's log for that plant is empty.
+   - Nobody but the coordinator has read the last change in `exits.ts`, in `reportCut`. The reader of F56
+     proposed it (`R/read-f56/report.md`, part 3).
+   - The prose of F57 and of decision 110 has only been through the linter.
    - A proof of C0 costs an estimated 450,000 to 700,000 tokens, in two sessions.
 4. **The dossier.** When C0 is settled, write the one that the proof-dossier skill describes, for
    Ethan's second approval of the proofs.
@@ -117,7 +106,7 @@ and are not in Git yet. Load the tl-coordinator skill before a session. The wrap
 Agents prepared this work outside tarlatan ([decision 45](docs/decisions.md)). Their reports
 are in `~/Desktop/projects/cringle-runs/wave1`.
 
-1. **Stages 2 and 3, the claims and their proofs.** Steps 3 and 4 above have the state. C6 and C7 come
+1. **Stages 2 and 3, the claims and their proofs.** Steps 1 to 4 above have the state. C6 and C7 come
    after C0 to C5. They need the premise that one key type means one operation.
 2. **`Option` and `Result` with one call style, and `pipe`.** The page is
    `docs/tasks/2026-12-28-one-call-style.md` and is not committed. It replaces
