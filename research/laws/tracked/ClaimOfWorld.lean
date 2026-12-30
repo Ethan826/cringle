@@ -22,8 +22,9 @@ what the same step adds if the runner does not fail.
 
 - The step first records what the caller and the host did (`told`), and no other cancellation or
   answer.
-- If a step of the host would start outside cleanup and the runner fails, the failure is recorded
-  once, with its error, and that step does not start. No other failure of the runner is recorded. -/
+- If a step of the host would start outside the library's cleanup and the runner fails, the
+  failure is recorded once, with its error, and that step does not start. No other failure of the
+  runner is recorded. -/
 def followsWorld (past : Trace) (i : Input) (added calm : Trace) : Bool :=
   let first := told past i
   let rest := added.drop first.length
@@ -37,13 +38,14 @@ def followsWorld (past : Trace) (i : Input) (added calm : Trace) : Bool :=
       | .began _ _ false => i.breaks.isNone
       | _ => true
 
-/-- C0b. A run starts with an empty trace. Each step of the machine records what the caller and
-the host did in it, and a failure of the runner where that matters. Nothing that is recorded
-changes later.
+/-- C0b. A run starts with an empty trace. Each step of the machine records the first cancellation,
+if the run is not over, the answer that the runner waits for, and a failure of the runner where a
+step of the host would start outside the library's cleanup. Nothing that is recorded changes later.
 
-Limits: what the host does inside a step is not in the model. The machine records a failure of the
-runner only where it would otherwise start a step of the host outside cleanup. It ignores any
-other failure, also one that comes with a cancellation or after it. -/
+Limits: what the host does inside a step is not in the model. The machine ignores any other failure
+of the runner, also one that comes with a cancellation or after it. The machine itself decides in
+which of its steps a step of the host starts. If it took an empty step first and ignored a failure
+there, C0b would be true, and we know of no claim that would be false. -/
 def C0b : Prop :=
   ∀ p : Prog, (run p []).trace = [] ∧ ∀ (world : List Input) (i : Input), ∃ added calm,
     (run p (world ++ [i])).trace = (run p world).trace ++ added ∧
@@ -122,8 +124,15 @@ def failsWith (e : Err) : Trace := [.raised 0 e .runner]
 #guard !followsWorld [.start] { breaks := some reason } (failsWith (.user 2)) begins
 -- The trace says that the runner failed, and it did not.
 #guard !followsWorld [.start] {} (failsWith reason) begins
--- A failure where no step of the host would start is ignored.
+-- A failure is ignored where no step of the host would start, and in the library's cleanup.
 #guard followsWorld [.start] { breaks := some reason } [.code 1] [.code 1]
+#guard followsWorld [.start] { breaks := some reason } [.began 0 false true] [.began 0 false true]
+-- The caller cancels and the runner fails in one step. Only the cancellation counts.
+def canceledFirst : Trace := [.cancel reason, .seen]
+#guard followsWorld [.start] { cancel := some reason, breaks := some reason } canceledFirst
+  canceledFirst
+#guard !followsWorld [.start] { cancel := some reason, breaks := some reason }
+  (.cancel reason :: failsWith reason) canceledFirst
 
 end ClaimOfWorld
 end Cringle.Tracked

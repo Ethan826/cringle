@@ -44,12 +44,14 @@ jobs:
           SOURCE: ${{ inputs.source }}
         run: |
           case $NAME in '' | *[!A-Za-z]*) echo "Bad name"; exit 1 ;; esac
+          [ ! -e "research/laws/tracked/$NAME.lean" ] || { echo "Name is taken"; exit 1; }
           case $MODULES in '' | *[!A-Za-z\ ]*) echo "Bad modules"; exit 1 ;; esac
           printf '%s' "$SOURCE" | base64 --decode | gunzip \
             > "research/laws/tracked/$NAME.lean"
           wc -l "research/laws/tracked/$NAME.lean"
-      - name: Keep the Lean archive between runs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # A draft can run code, so this job only reads the shared cache.
+      - name: Take the Lean archive from the cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/lean.tar.zst
           key: lean-linux-${{ env.LEAN_SHA256 }}

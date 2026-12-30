@@ -2,7 +2,13 @@
 // draft model printed. These cases say what it accepts.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -112,7 +118,7 @@ test("lean parts: refuses lists that lost an entry", () => {
   const searches = whole.searches.slice(1);
   const comparisons = whole.comparisons.slice(1);
   assert.deepEqual(checkPlan({ mutants, searches, comparisons }), [
-    "89 mutants, expected 90",
+    "90 mutants, expected 91",
     "14 searches, expected 15",
     "8 comparisons, expected 9",
   ]);
@@ -120,7 +126,7 @@ test("lean parts: refuses lists that lost an entry", () => {
 test("lean parts: refuses a mutant that is listed twice", () => {
   const mutants = [...whole.mutants.slice(1), whole.mutants[1]];
   assert.deepEqual(checkPlan({ ...whole, mutants }), [
-    "89 mutants, expected 90",
+    "90 mutants, expected 91",
   ]);
 });
 test("lean parts: the workflow starts exactly the listed parts", () => {
@@ -191,6 +197,7 @@ const unpackStep = workflowOf("proof.yml").jobs.draft.steps.find(
 const unpack = ({ name = "Draft", modules = "Program", text = "-- a\n" }) => {
   const folder = mkdtempSync(join(tmpdir(), "cringle-draft-"));
   mkdirSync(join(folder, "research/laws/tracked"), { recursive: true });
+  writeFileSync(join(folder, "research/laws/tracked/Step.lean"), "-- b\n");
   const SOURCE = gzipSync(text).toString("base64");
   const env = { ...process.env, NAME: name, MODULES: modules, SOURCE };
   const { status } = spawnSync("bash", ["-e", "-c", unpackStep.run], {
@@ -208,6 +215,7 @@ test("proof workflow: it unpacks a draft, and refuses other names", () => {
   assert.equal(unpack({ name: "../Draft" }), undefined);
   assert.equal(unpack({ modules: "Program;ls" }), undefined);
   assert.equal(unpack({ modules: "" }), undefined);
+  assert.equal(unpack({ name: "Step" }), undefined);
 });
 test("proof workflow: it uses the Lean of the other workflow", () => {
   const digests = ["proof.yml", "lean.yml"].map(

@@ -12,7 +12,7 @@ The proofs in the folder above are about an older model.
 | [Step.lean](Step.lean) | What each step does to that state |
 | [Meaning.lean](Meaning.lean) | What a program means, for C0 |
 | [ClaimOfMeaning.lean](ClaimOfMeaning.lean) | C0: a run does what its program says |
-| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: a run records what the caller, the host and the runner did. It has no proof yet. |
+| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: each step records the first cancellation, the awaited answer and a failure of the runner that counts. It has no proof yet. |
 | [Reading.lean](Reading.lean) | The reader of a trace. Before each event it knows what is under way and which blocks are open. |
 | [Announce.lean](Announce.lean) | Programs with extra lines that say what comes next |
 | [Ending.lean](Ending.lean) | C1d and C1e, about when a run ends |
@@ -39,10 +39,11 @@ The proofs in the folder above are about an older model.
 C0 says that the events of a run are the ones its program asks for. Most of the other claims are
 about the events alone. One reader (`follow` in [Reading.lean](Reading.lean)) goes through them
 once, and a claim is a question about one event and the state before it. So read `Way`, `Layer`
-and `Now` there first. Three groups of claims need more than the events:
+and `Now` there first. Four groups of claims need more than the events:
 
 - C1d and C1e say when a run ends. C1d is about a program that loops and has no plain `finally`
   around or in the loop.
+- C0b compares the events with what the caller, the host and the runner did.
 - C2b also counts the releases that are still on the machine's stack.
 - Parts of C1a, C4 and C5 are about a program with extra lines in it. The events alone cannot
   show that a cleanup did nothing, since that is the right run of a program with an empty
@@ -59,7 +60,7 @@ bun tools/lean-parts.mjs run mutants-0     # a quarter of the planted mistakes, 
 comparison and all four quarters on each push. [searches.txt](searches.txt) lists the searches,
 and [comparisons.txt](compare/comparisons.txt) the comparisons. Each line of
 [mutants.txt](mutants.txt) changes the model or a claim, and names the claims that must then be
-false for some run. The check fails if other claims are false, or fewer. The list has 89 planted
+false for some run. The check fails if other claims are false, or fewer. The list has 90 planted
 mistakes, and one line that adds only a space, as a control. 15 of the lines plant the same
 mistake in the machine and in the reader of C0, or in the programs that both read. For 14 of
 these, C0 stays true, so another claim has to be false. For one line, a loop that stalls, no
@@ -108,7 +109,8 @@ claim is false (see Limits).
   In some of these the prototype and the model list the error in different places, which rule 5
   allows ([F44, F57](../../../docs/findings.md)).
 
-Several agents have attacked each claim. After the third attack, Ethan asked for a simpler form
+Agents have attacked each claim. After the third attack, Ethan asked for a simpler form
 of the claims, and these files have that form ([decision 85](../../../docs/decisions.md)). After
 the fourth, C1c and C3 got stricter. Ethan reads each claim by itself once it has passed an
-attack.
+attack. C0b changed after its first attack. Ethan approved the new form before the second attack, which
+found no run that breaks it and one more limit.
