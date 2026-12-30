@@ -1,5 +1,6 @@
 import Program
-/-! What a program means, read from its own text. Nothing here knows the machine.
+/-! What a program means, read from its own text. This file does not import the machine, but the
+order of the events, their numbers and the places where a cancellation can come follow its steps.
 
 `reads` goes through a program as a person would and takes each event that the design
 asks for from the front of a recorded trace. The trace supplies only what the program
@@ -40,7 +41,8 @@ inductive Halt
 abbrev Read := StateT Page (Except Halt)
 
 /-- The caller may cancel here. Only the first time counts. The machine hears a cancellation at
-the start of each of its steps, so the reader listens there too, and nowhere else. -/
+the start of each of its steps. The reader listens before the first event of a step, and never
+between two events of one step. -/
 def hear : Read Unit := modify fun page =>
   match page.left, page.canceled with
   | .cancel reason :: rest, none => { page with left := rest, canceled := some reason }
@@ -55,7 +57,7 @@ def take : Read Event := do
 def atOnce (e : Event) : Read Unit := do
   unless (← take) = e do throw .wrong
 
-/-- The first event of a step. The others of that step follow `atOnce`. -/
+/-- An event that comes first in its step. The others of that step follow `atOnce`. -/
 def event (e : Event) : Read Unit := do hear; atOnce e
 
 /-- Every block, step and error gets the next number. -/

@@ -72,10 +72,12 @@ claim is false (see Limits).
   mistakes that we planted, another claim is false. An attack found eight more, and for six of
   them our searches found no false claim. In one, both files replace every program by one that
   does nothing. In others, a loop runs one round, or a request goes to the nearest handler of
-  any key. C1a to C5 are about the runs of every program, so they cannot tell that the machine
-  runs a different one. A person has to compare the reader with the design.
-- No claim compares a trace with what the caller and the host did. If the machine recorded another
-  answer, or took a rejection for a value, every claim would stay true.
+  any key. For a seventh, the search reported a fault, but C1d does not cover that program. Most
+  parts of C1a to C5 look only at the trace. Some look at the program, or at extra lines in it,
+  and catch some of these mistakes. A person has to compare the reader with the design.
+- No claim compares a trace with what the caller and the host did. If the machine recorded
+  another answer and went on with it, or recorded a rejection as a value, every claim would stay
+  true. If it ignored a cancellation, only C1d would be false.
 - A run may stop moving and break no claim, if its program loops and nobody cancels. C0 accepts
   the start of a run, C1e is about programs without a loop, and C1d needs a cancellation. So a
   server that hangs after eight events satisfies every claim.

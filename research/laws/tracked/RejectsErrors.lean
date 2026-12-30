@@ -289,7 +289,7 @@ def cancelBeforeReplacement (middle : List Event) : Trace :=
 def replacesOnce : Prog := .recover (fun _ => .takes) (.stop .none) fun _ => .code 7
 #guard rejectedFor replacesOnce (cancelBeforeReplacement []) = []
 #guard rejectedFor replacesOnce (cancelBeforeReplacement [.cancel reason]) = ["C0", "C1a"]
-/-- A cancellation comes between the end of a scope's body and its first release. -/
+/-- A cancellation comes after the cleanup of a scope has started and before its first release. -/
 def cancelBeforeRelease (middle : List Event) : Trace :=
   [.start, .enter 0 .scope, .owned 1 0, .clean 0 .scope (.returned 0)] ++ middle ++ [.release 1 0]
 def releasesOnce : Prog := .scoped (.finalizer (.code 1))
@@ -302,5 +302,17 @@ def cancelBeforeNote (middle : List Event) : Trace :=
 def asksWhileClosing : Prog := .tryFinally (.stop .none) .host .falls
 #guard rejectedFor asksWhileClosing (cancelBeforeNote []) = []
 #guard rejectedFor asksWhileClosing (cancelBeforeNote [.cancel reason]) = ["C0"]
+/-- A cancellation comes between the start and the end of a cleanup that has nothing to release. -/
+def cancelBeforeLeft (middle after : List Event) : Trace :=
+  [.start, .enter 0 .scope, .clean 0 .scope (.returned 0)] ++ middle ++
+    [.left 0 .scope .finished] ++ after
+def releasesNothing : Prog := .scoped (.ret 0)
+#guard rejectedFor releasesNothing (cancelBeforeLeft [] []) = []
+#guard rejectedFor releasesNothing (cancelBeforeLeft [.cancel reason] [.seen]) = ["C0"]
+/-- A cancellation comes between the end of a step that failed and the throw of its error. -/
+def cancelBeforeThrow (middle : List Event) : Trace :=
+  [.start, .began 0 false false, .ended 0 (.fail boom)] ++ middle ++ [.raised 1 boom .host]
+#guard rejectedFor .host (cancelBeforeThrow []) = []
+#guard rejectedFor .host (cancelBeforeThrow [.cancel reason]) = ["C0", "C5"]
 
 end Cringle.Tracked.Rejects

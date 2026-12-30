@@ -427,3 +427,12 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      complete. "Yes."
 112. 2026-12-29. The coordinator may commit the repairs of C0 locally, push that commit to the throwaway
      branch `check/c0`, and delete the branch after reading its runs. "Yes."
+113. 2026-12-29. (1) A fresh agent reads the commit with the repairs of C0, `35b3aa7`, for an estimated 80,000
+     to 120,000 tokens. (2) `AGENTS.md` asks for a search for changed rules when older prepared text is merged.
+     "Yes."
+114. 2026-12-29. (1) `AGENTS.md` asks for a program or trace against each sentence that says what a claim
+     accepts, refuses or misses, and for a fresh reader before a push that changes words around a claim or a
+     theorem. (2) The coordinator may commit the corrected words of C0 and two guards locally, push that commit
+     to the throwaway branch `check/c0-words`, and delete the branch after reading its runs. (3) It may push
+     `check/c0-old-reader`, with one commit that puts back the old reader and never goes to `main`, cancel its
+     Check and Search runs, and delete it after reading the Lean run. "Yes."

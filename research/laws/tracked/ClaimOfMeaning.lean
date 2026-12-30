@@ -186,19 +186,21 @@ def isRunOf (fuel : Nat) (p : Prog) (t : Trace) : Bool :=
 release, error and result in the trace is the next one that `reads` finds in the program.
 
 The trace itself says when the caller canceled, what each step answered and whether the runner
-failed. C0 does not compare that with `world`, so a machine that records another answer, or no
-cancellation at all, satisfies it.
+failed. C0 does not compare that with `world`. So a machine that records another answer and goes on
+with it, or that ignores a cancellation and records none, can satisfy it.
 
 Limits: a trace that stops early is accepted as the start of a run. C1d and C1e
 say when a run has to end. No claim says that a loop goes on if nobody cancels. What the host
 does inside a step is not in the trace.
 
 C0 does not show a mistake that `reads` and the machine share, and the other claims show only
-some of them. C1a to C5 hold for the runs of every program. So none of them has to fail if both
-files change the program in the same way before they run it. A person has to read `reads` for
-that. If cleanup code catches the error of a block and throws it again, `reads` lists it as a new
-error. Rule 5 promises no place for an error value that is thrown twice, so there `reads` asks for
-more than the design (F44, F57). -/
+some of them. Most parts of C1a to C5 look only at the trace. Some look at the program, or at extra
+lines in it, and catch some of these mistakes. If both files replaced every program by `ret 0`, no
+claim would be false. A person has to read `reads` for that.
+
+If cleanup code catches the error of a block and throws it again, `reads` lists it as a new error.
+Rule 5 promises no place for an error value that is thrown twice, so there `reads` asks for more
+than the design (F44, F57). -/
 def C0 : Prop :=
   ∀ (p : Prog) (world : List Input), ∃ fuel, isRunOf fuel p (run p world).trace
 

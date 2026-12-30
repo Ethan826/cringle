@@ -26,6 +26,13 @@ study has its own install and runs by hand. Its README has the commands.
 When a commit changes a rule or a finding, search every page for its number, such
 as "rule 1" or F39, and read each match before you run `verify`.
 
+When you merge text that was prepared before a rule or a finding changed, search the merged files for
+its number too, and read each match. Git can merge a stale sentence without a conflict.
+
+Before you commit words that say what a claim accepts, refuses or misses, write one small program or
+trace for each such sentence, and try to break the sentence with it. Before a push that changes words
+around a claim or a theorem, a fresh reader compares them with the Lean code.
+
 Before you choose a fix for a defect, take the expected result of its test from a rule in the
 design, and give the rule's number in the test. If no rule covers the case, ask Ethan.
 

@@ -35,8 +35,9 @@ approved. The Lean model of the design has eleven claims, C0 to C5. Ten of them 
 ## Resume here
 
 **State on 2026-12-29.** `main` on GitHub is at `2906aa3` ([decision 111](docs/decisions.md)). All three
-workflows passed on that commit before the push. The commit after it has the repairs of C0 (step 1). The
-drafts in `docs/tasks` that Git does not know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
+workflows passed on that commit before the push. After it come `35b3aa7`, with the repairs of C0, and a
+commit that corrects its words (step 1). The drafts in `docs/tasks` that Git does not know stay out. `R`
+stands for `~/Desktop/projects/cringle-runs`.
 
 Of the eleven claims, all but C0 have a proof for the Lean model.
 
@@ -49,11 +50,13 @@ build, search or planted mistake runs on the Mac, even a small one, and
 Do these in order.
 
 1. **The repairs of C0** ([decision 98](docs/decisions.md)). An attack found no run that C0 refuses, and
-   wanted four changes (`R/attack-c0/report.md`). The commit after `2906aa3` makes the changes to the reader
-   and to the words. `reads` now listens for a cancellation only where a step of the machine starts. Before,
-   it accepted 1,319 traces that the machine cannot have, in a sample of 696,288. In that sample it now
-   accepts none, and still accepts the same 18,945 real runs. That was measured before the merge with
-   `main`. Run the commit on a throwaway branch, and read each job.
+   wanted four changes (`R/attack-c0/report.md`). `35b3aa7` makes the changes to the reader and to the
+   words, and passed all three workflows. `reads` now listens for a cancellation only where a step of the
+   machine starts. Before, it accepted 1,319 traces that the machine cannot have, in a sample of 696,288. In
+   that sample it now accepts none, and still accepts the same 18,945 real runs. That was measured before
+   the merge with `main`. A second reader found the code right, and two passages about C0 false or too
+   strong (`R/second-reader-c0/account.md`). The commit after `35b3aa7` corrects them and adds two guards.
+   Run it on a throwaway branch, and read each job. Then ask Ethan for the push to `main`.
 2. **C0b, a new claim.** It ties a trace to what the caller, the host and the runner did. The draft is
    `R/c0-world/ClaimOfWorld.lean`. Nobody has compiled it, and Ethan has not read it. It should refuse the
    planted mistakes A1, A2, A3 and A5 of the attack.
@@ -127,8 +130,7 @@ Nothing blocks the work. The coordinator has these proposals from its retrospect
 3. `bun run prose` also lints the comments of the Lean files.
 4. The hook for commits asks for a record of `verify`, or of the green runs on GitHub, for the tree.
 5. A better verdict for the timings, before the alpha ([backlog](docs/backlog.md)).
-6. A fresh reader compares each comment on a theorem with its statement before a push that adds proofs.
-7. When a rule needs a second exception, first look for a rule that needs none.
+6. When a rule needs a second exception, first look for a rule that needs none.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a
