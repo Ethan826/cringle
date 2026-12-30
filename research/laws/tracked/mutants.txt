@@ -88,4 +88,4 @@ Step.lean|(s.hear i.cancel).answer id opens i.reply|(s.answer id opens i.reply).
 Step.lean|  ~ _, _, true, some e => (s.throw e .runner).leave (.defect s.fresh e)|  ~ _, _, true, some _ => s|the machine waits while the runner fails|C0b,C1e
 Step.lean|  ~ .pending => s|  ~ .pending => s.emit [.ended step .pending]|the machine records an answer that has not come|C0b
 Step.lean|  ~ _, _, true, some e => (s.throw e .runner).leave (.defect s.fresh e)|  ~ _, _, true, some _ => (s.throw (.unreadable 0) .runner).leave (.defect s.fresh (.unreadable 0))|the machine records another error of the runner|C0b
-Step.lean|  ~ _, some _, true, _ => s.look (.value 0)\n|  ~ _, some _, true, none => s.look (.value 0)\n|a failure of the runner counts after a cancellation|C0,C0b,C3
+Step.lean|  ~ _, some _, true, _ => s.look (.value 0)\n|  ~ _, some _, true, none => s.look (.value 0)\n|a failure of the runner counts after a cancellation|C0,C0b,C3|20000|values 4 77
