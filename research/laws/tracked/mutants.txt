@@ -46,7 +46,7 @@ Step.lean|    ~ f :: k => { s with stack := k }.pass o f|    ~ f :: k => if (mat
 Step.lean|if isAbortOf e reason then .cancelled reason else .defect no e\n      ~ none|.defect no e\n      ~ none|decision 59: the abort reason thrown by plain code is a defect|C0,C5
 Step.lean|  ~ .throws e, _, _, _ => (s.throw e .code).endBlock (.thrown s.fresh e)|  ~ .throws _, _, _, _ => s.look (.value 0)|F26: the error of reading a tag is lost|C0,C1a|4|errors
 Step.lean|(s.throw e .runner).leave (.defect s.fresh e)|(s.throw e .runner).go [] (.out (.leave (.defect s.fresh e)))|F21: a failure of the runner leaves the program open|C0,C1a,C2b
-Step.lean|[.began s.fresh opens.isSome !free]|[.began s.fresh opens.isSome false]|a step in cleanup gets the aborted signal|C0,C3
+Step.lean|[.began s.fresh opens.isSome !free]|[.began s.fresh opens.isSome false]|a step in cleanup gets the aborted signal|C0,C0b,C3
 Step.lean|    stack := own scope ⟨s.fresh, cleanup⟩ s.stack }|    stack := s.stack }|addFinalizer forgets its cleanup|C0,C2b|4|errors
 Reading.lean|    ~ _, _, _ => { now with layers := rest }|    ~ _, _, _ => { now with layers := match closedBy rest with\n      ~ some x => closeCallers x rest\n      ~ none => rest }|FIRST WORDING A1: a helper that jumps closes the generator that goes on|C1b,C1c,C3|4|restarts
 Reading.lean|    ~ .finished, _, _ => { now with layers := rest, way := .after out }|    ~ .finished, .thrown no e, _ => { now with layers := rest, way := if (closedBy rest).isSome then .held no e else .throws no e }\n    ~ .finished, _, _ => { now with layers := rest, way := .after out }|FIRST WORDING A2: an error from before the stop has no catch|C1b,C1c,C4|4|restarts

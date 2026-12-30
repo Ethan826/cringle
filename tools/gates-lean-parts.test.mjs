@@ -140,3 +140,41 @@ test("lean parts: one push starts at most ten jobs at once", () => {
     part.strategy["max-parallel"] + model.strategy["max-parallel"] + 2;
   assert.ok(most <= 10, `${most} jobs`);
 });
+
+const model = join(root, "research/laws/tracked");
+/** The modules that a script compiles, in order. */
+const modulesOf = script => {
+  const text = readFileSync(join(model, script), "utf8");
+  const found = /^ *for module in (?:\$\{\*:-)?([\w ]+)\}?; do$/m.exec(text);
+  assert.ok(found, `${script} has no list of modules`);
+  return found[1].split(" ");
+};
+/** Each module that a listed one imports, but that is not listed before it. */
+const missingFrom = modules =>
+  modules.flatMap((name, index) => {
+    const text = readFileSync(join(model, `${name}.lean`), "utf8");
+    const imports = [...text.matchAll(/^import (\w+)$/gm)];
+    const earlier = modules.slice(0, index);
+    return imports
+      .map(([, imported]) => imported)
+      .filter(imported => !earlier.includes(imported))
+      .map(imported => `${name} needs ${imported}`);
+  });
+
+test("lean modules: a list with a missing or late module is found", () => {
+  assert.deepEqual(missingFrom(["Program", "Reading"]), []);
+  assert.deepEqual(missingFrom(["Reading"]), ["Reading needs Program"]);
+  assert.deepEqual(missingFrom(["Reading", "Program"]), [
+    "Reading needs Program",
+  ]);
+});
+for (const script of [
+  "build.sh",
+  "run.sh",
+  "searches.sh",
+  "compare/compare.sh",
+]) {
+  test(`lean modules: ${script} compiles each import first`, () => {
+    assert.deepEqual(missingFrom(modulesOf(script)), []);
+  });
+}
