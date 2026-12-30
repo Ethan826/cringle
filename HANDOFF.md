@@ -49,10 +49,11 @@ build, search or planted mistake runs on the Mac, even a small one, and
 Do these in order.
 
 1. **C0b, a new claim.** It compares a trace with what the caller, the host and the runner did. The draft is
-   [ClaimOfWorld.lean](research/laws/tracked/ClaimOfWorld.lean). The searches check it, and four planted
-   mistakes (A1, A2, A3 and A5) are for it. Run it on a throwaway branch. Some older planted mistakes may
-   now break C0b too, so read each line that says WRONG before you change what it names. Then an agent
-   attacks C0b, and Ethan reads it.
+   [ClaimOfWorld.lean](research/laws/tracked/ClaimOfWorld.lean), on the local branch `c0b`. Its first form
+   passed on GitHub (`7e81894`). Then an attack found no run that breaks it, and three mistakes of the
+   machine that it let through (`R/attack-c0b/report.md`). The second form refuses them, by hand. It needs
+   a run on a throwaway branch. Nine planted mistakes are for C0b. Then Ethan reads it. A proof costs an
+   estimated 80,000 to 150,000 tokens.
 2. **C0** ([decision 98](docs/decisions.md)). An attack found no run that it refuses. Its reader and its words
    are repaired, and a second reader has checked them (`R/second-reader-c0/account.md`). Ethan has not
    approved the claim. Bring it to Ethan by itself.

@@ -440,3 +440,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 116. 2026-12-29. The coordinator may commit the draft of C0b on a local branch, `c0b`, push it to the
      throwaway branch `check/c0b`, commit and push corrections there until its runs are green, and then
      delete `check/c0b`. Nothing goes to `main` without another question. "Yes."
+117. 2026-12-29. Once the runs of the draft of C0b are green, a fresh agent attacks the claim before Ethan reads
+     it. "That step is pre-approved."
+118. 2026-12-29. The coordinator may commit the second form of C0b on the local branch `c0b`, push it to
+     `check/c0b`, commit and push corrections there until its runs are green, and then delete `check/c0b`.
+     Nothing goes to `main`. "yes"

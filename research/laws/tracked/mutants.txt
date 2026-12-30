@@ -83,3 +83,8 @@ Step.lean|  ~ .ok v =>\n    let s := s.emit [.ended step (.ok v)]|  ~ .ok answer
 Step.lean|  ~ none, some reason => { s with aborted := some reason }.emit [.cancel reason]|  ~ none, some _ => s|A2: the machine ignores a cancellation|C0b
 Step.lean|  ~ .fail e =>\n    let s := s.emit [.ended step (.fail e)]|  ~ .fail e => if opens.isNone then (s.emit [.ended step (.ok 0)]).look (.value 0) else\n    let s := s.emit [.ended step (.fail e)]|A3: a rejected step gives the program a value|C0b
 Step.lean|  ~ none, some reason => { s with aborted := some reason }.emit [.cancel reason]|  ~ none, some cause =>\n    let reason := Err.abortError cause\n    { s with aborted := some reason }.emit [.cancel reason]|A5: the machine changes the reason of a cancellation|C0b
+Step.lean|def start (p : Prog) : State := { mode := .ready p }|def start (p : Prog) : State := step { cancel := some (.user 1) } { mode := .ready p }|a run starts as if the caller had canceled|C0b
+Step.lean|(s.hear i.cancel).answer id opens i.reply|(s.answer id opens i.reply).hear i.cancel|the machine hears a cancellation after the answer|C0b
+Step.lean|  ~ _, _, true, some e => (s.throw e .runner).leave (.defect s.fresh e)|  ~ _, _, true, some _ => s|the machine waits while the runner fails|C0b,C1e
+Step.lean|  ~ .pending => s|  ~ .pending => s.emit [.ended step .pending]|the machine records an answer that has not come|C0b
+Step.lean|  ~ _, _, true, some e => (s.throw e .runner).leave (.defect s.fresh e)|  ~ _, _, true, some _ => (s.throw (.unreadable 0) .runner).leave (.defect s.fresh (.unreadable 0))|the machine records another error of the runner|C0b

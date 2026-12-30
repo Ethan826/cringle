@@ -59,7 +59,7 @@ bun tools/lean-parts.mjs run mutants-0     # a quarter of the planted mistakes, 
 comparison and all four quarters on each push. [searches.txt](searches.txt) lists the searches,
 and [comparisons.txt](compare/comparisons.txt) the comparisons. Each line of
 [mutants.txt](mutants.txt) changes the model or a claim, and names the claims that must then be
-false for some run. The check fails if other claims are false, or fewer. The list has 84 planted
+false for some run. The check fails if other claims are false, or fewer. The list has 89 planted
 mistakes, and one line that adds only a space, as a control. 15 of the lines plant the same
 mistake in the machine and in the reader of C0, or in the programs that both read. For 14 of
 these, C0 stays true, so another claim has to be false. For one line, a loop that stalls, no

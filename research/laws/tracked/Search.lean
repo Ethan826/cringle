@@ -49,9 +49,10 @@ def playWith (p : Prog) (moment : Moment) (fuel : Nat) (values : Bool) :
 def play (p : Prog) (moment : Moment) (fuel := 400) (values := false) : State :=
   (playWith p moment fuel values).1
 
-/-- C0b for this run. -/
-def worldFaults (p : Prog) (world : Array Input) (most := world.size) : List String :=
-  if recordsWorld p (fun n => world[n]?.getD {}) most then [] else ["C0b"]
+/-- C0b for this run, and for the same program in a world with more variety. -/
+def worldFaults (p : Prog) (inputs : Array Input) (most := inputs.size) : List String :=
+  let world (n : Nat) := inputs[n]?.getD {}
+  if recordsWorld p world most && recordsWorld p (varied world) most then [] else ["C0b"]
 
 /-- The claims about a trace alone, each with its verdict. -/
 def verdicts (t : Trace) : List (String × Bool) :=
