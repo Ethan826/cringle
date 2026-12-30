@@ -132,8 +132,9 @@ a model of the design in Lean:
   moment its owner has it ([proof](research/laws/tracked/OwnsAtOnce.lean)).
 - When the owner ends, it has started each release once, the newest resource first
   ([proof](research/laws/tracked/Balance.lean)).
-- The record has the first cancellation, each answer that the runner waited for, and a failure of the
-  runner where a step would start outside the cleanup of the library
+- The record of a run has the first cancellation, unless the run was already over, each answer that
+  the runner waited for, and a failure of the runner where a step would start outside the cleanup
+  of the library
   ([proof](research/laws/tracked/TellsWorld.lean)).
 
 The [evidence page](docs/evidence.md) lists each claim with its gaps, and the

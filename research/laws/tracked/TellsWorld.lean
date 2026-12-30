@@ -21,7 +21,8 @@ def isWait : Mode → Bool
   | .wait .. => true
   | _ => false
 
-/-- Events that say nothing about the world, and neither start a step nor end the run. -/
+/-- Every event but a cancellation, an answer, the start of a step, a failure of the runner and the
+end of the run. -/
 def isMute : Event → Bool
   | .cancel _ | .ended .. | .began .. | .raised _ _ .runner | .settled .. => false
   | _ => true
@@ -31,7 +32,8 @@ def failureOf : Event → Option Err
   | .raised _ e .runner => some e
   | _ => none
 
-/-- What may follow after the news of a step. -/
+/-- The check of each single event after the news of a step (`told`). `Fine` also counts the
+failures of the runner. -/
 def isAllowed (breaks : Option Err) : Event → Bool
   | .cancel _ | .ended .. => false
   | .began _ _ false => breaks.isNone
@@ -64,7 +66,7 @@ theorem fine_mute {breaks : Option Err} {more : Trace} (h : more.all isMute = tr
     · rw [List.any_cons, end_, ends]; rfl
     · rw [List.any_cons, began, begins]; rfl
 
-/-! ## Rules that record nothing about the world -/
+/-! ## Rules that record only mute events -/
 
 namespace State
 
@@ -401,7 +403,8 @@ theorem reads_waits {now : Now} (h : isWaiting now.way = false) {more : Trace}
 
 /-! ## The trace and the state between two steps -/
 
-/-- What the trace alone says about the state. -/
+/-- Three facts about the state that the trace shows: the cancellation, whether the run is over, and
+that the machine waits if the reader does. -/
 structure Known (s : State) : Prop where
   canceled : canceledBy s.trace = s.aborted
   over : s.trace.any isEnd = true ↔ s.mode = .settled
@@ -671,8 +674,8 @@ theorem follows {past rest calm : Trace} {i : Input} (fine : Fine i.breaks rest 
     decide_eq_true fine.1, List.isPrefixOf_iff_prefix.mpr (List.prefix_append _ _)]
   rfl
 
-/-- **C0b. Each step records the first cancellation, the awaited answer and a failure of the runner
-that counts.** ClaimOfWorld.lean has the limits. -/
+/-- **C0b. Each step records the first cancellation, if the run is not over, the awaited answer and
+a failure of the runner that counts.** ClaimOfWorld.lean says which ones count. -/
 theorem recordsWorld_always : C0b := by
   refine fun p => ⟨rfl, fun world i => ?_⟩
   have last (i : Input) : run p (world ++ [i]) = step i (run p world) := by

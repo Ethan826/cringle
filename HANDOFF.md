@@ -34,9 +34,9 @@ approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of th
 
 ## Resume here
 
-**State on 2026-12-29.** `main` on GitHub is at `33d33ec` ([decision 120](docs/decisions.md)), with C0b. All three
-workflows passed on that commit before the push. The proof of C0b is on the local branch `c0b`. The
-drafts in `docs/tasks` that Git does not know stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
+**State on 2026-12-29.** `main` on GitHub has the proof of C0b ([decision 122](docs/decisions.md)). All three
+workflows passed on it before the push. The drafts in `docs/tasks` that Git does not know stay out. `R`
+stands for `~/Desktop/projects/cringle-runs`.
 
 Of the twelve claims, all but C0 have a proof for the Lean model.
 
