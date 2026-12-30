@@ -50,8 +50,9 @@ Do these in order.
 
 1. **C0b is proved** in [TellsWorld.lean](research/laws/tracked/TellsWorld.lean). Two agents attacked the
    statement (`R/attack-c0b/report.md`, `R/reader-c0b/report.md`), and Ethan approved it with its limits
-   ([decision 121](docs/decisions.md)). For the next proof, `R/prove-c0b/try.sh` sends a draft to
-   [proof.yml](.github/workflows/proof.yml) and prints the errors. One try takes less than a minute.
+   ([decision 121](docs/decisions.md)). For the next proof, `R/prove-c0b/whole/try.sh` sends a draft to
+   [proof.yml](.github/workflows/proof.yml) and prints the errors. One try takes one to two minutes. Let the
+   last draft import what `Axioms.lean` imports, or a clash of names with another proof stays hidden.
 2. **C0** ([decision 98](docs/decisions.md)). An attack found no run that it refuses. Its reader and its words
    are repaired, and a second reader has checked them (`R/second-reader-c0/account.md`). Ethan has not
    approved the claim. Bring it to Ethan by itself.

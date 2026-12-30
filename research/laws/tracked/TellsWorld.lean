@@ -5,7 +5,7 @@ import AfterCancel
 
 Most rules of the machine record only events of their own, and `State.Mute` says so. The rest are
 few: `hear` records a cancellation, `answer` an answer, `start` the start of a step or a failure of
-the runner, and `settle` the end. `Known` ties the trace to the state between two steps. -/
+the runner, and `settle` the end. `TraceAgrees` ties the trace to the state between two steps. -/
 namespace Cringle.Tracked
 
 /-! ## Kinds of events -/
@@ -32,7 +32,7 @@ def failureOf : Event → Option Err
   | .raised _ e .runner => some e
   | _ => none
 
-/-- The check of each single event after the news of a step (`told`). `Fine` also counts the
+/-- The check of each single event after the news of a step (`told`). `RestFits` also counts the
 failures of the runner. -/
 def isAllowed (breaks : Option Err) : Event → Bool
   | .cancel _ | .ended .. => false
@@ -40,7 +40,7 @@ def isAllowed (breaks : Option Err) : Event → Bool
   | _ => true
 
 /-- What `followsWorld` asks of the events after the news. -/
-def Fine (breaks : Option Err) (rest calm : Trace) : Prop :=
+def RestFits (breaks : Option Err) (rest calm : Trace) : Prop :=
   rest.filterMap failureOf = (if calm.any isFreeStep = true then breaks.toList else []) ∧
     rest.all (isAllowed breaks) = true
 
@@ -53,7 +53,7 @@ theorem mute_event {breaks : Option Err} {e : Event} (h : isMute e = true) :
   | _ => first | exact ⟨rfl, rfl, rfl, rfl, rfl⟩ | exact Bool.noConfusion h
 
 theorem fine_mute {breaks : Option Err} {more : Trace} (h : more.all isMute = true) :
-    Fine breaks more more ∧ more.any isEnd = false ∧ more.any isBegan = false := by
+    RestFits breaks more more ∧ more.any isEnd = false ∧ more.any isBegan = false := by
   induction more with
   | nil => exact ⟨⟨rfl, rfl⟩, rfl, rfl⟩
   | cons e es ih =>
@@ -405,7 +405,7 @@ theorem reads_waits {now : Now} (h : isWaiting now.way = false) {more : Trace}
 
 /-- Three facts about the state that the trace shows: the cancellation, whether the run is over, and
 that the machine waits if the reader does. -/
-structure Known (s : State) : Prop where
+structure TraceAgrees (s : State) : Prop where
   canceled : canceledBy s.trace = s.aborted
   over : s.trace.any isEnd = true ↔ s.mode = .settled
   waits : isWaiting (read s.trace).way = true → isWait s.mode = true
@@ -421,8 +421,9 @@ theorem told_eq (past : Trace) (i : Input) : told past i =
       else i.cancel.toList.map Event.cancel) ++ repliesTo (read past).way i := rfl
 
 /-- The news of a step begins with the cancellation that the machine hears. -/
-theorem Known.told_going {s : State} (known : Known s) (going : s.mode ≠ .settled) (i : Input) :
-    told s.trace i = (if s.aborted.isSome = true then [] else i.cancel.toList.map Event.cancel) ++
+theorem TraceAgrees.told_going {s : State} (known : TraceAgrees s) (going : s.mode ≠ .settled)
+    (i : Input) : told s.trace i =
+      (if s.aborted.isSome = true then [] else i.cancel.toList.map Event.cancel) ++
       repliesTo (read s.trace).way i := by
   have open_ : s.trace.any isEnd = false := by
     cases ends : s.trace.any isEnd with
@@ -434,25 +435,25 @@ theorem repliesTo_calm {way : Way} (h : isWaiting way = false) (i : Input) :
     repliesTo way i = [] := by
   cases way <;> first | rfl | exact Bool.noConfusion h
 
-theorem Known.calm {s : State} (known : Known s) (other : isWait s.mode = false) :
+theorem TraceAgrees.calm {s : State} (known : TraceAgrees s) (other : isWait s.mode = false) :
     isWaiting (read s.trace).way = false := by
   cases way : isWaiting (read s.trace).way with
   | false => rfl
   | true => rw [known.waits way] at other; exact other
 
 /-- What one step records: the news, and then the rest. -/
-structure Records (s : State) (i : Input) (rest calm : Trace) : Prop where
+structure StepTells (s : State) (i : Input) (rest calm : Trace) : Prop where
   trace : (step i s).trace = s.trace ++ (told s.trace i ++ rest)
   calmly : (step { i with breaks := none } s).trace = s.trace ++ (told s.trace i ++ calm)
-  fine : Fine i.breaks rest calm
+  fine : RestFits i.breaks rest calm
   over : rest.any isEnd = true ↔ (step i s).mode = .settled
   waits : rest.any isBegan = true → isWait (step i s).mode = true
 
 /-- A step whose rule is mute after the news. -/
-theorem Records.of_mute {s s' : State} {i : Input} {heard : State}
+theorem StepTells.of_mute {s s' : State} {i : Input} {heard : State}
     (news : heard.trace = s.trace ++ told s.trace i) (going : heard.mode ≠ .settled)
     (mute : heard.Mute s') (rule : step i s = s')
-    (calmly : step { i with breaks := none } s = s') : ∃ rest calm, Records s i rest calm := by
+    (calmly : step { i with breaks := none } s = s') : ∃ rest calm, StepTells s i rest calm := by
   obtain ⟨⟨more, trace, all⟩, goes⟩ := mute
   obtain ⟨fine, ends, begins⟩ := fine_mute (breaks := i.breaks) all
   have grown : s'.trace = s.trace ++ (told s.trace i ++ more) := by
@@ -463,8 +464,8 @@ theorem Records.of_mute {s s' : State} {i : Input} {heard : State}
   · rw [begins]
     exact fun h => Bool.noConfusion h
 
-theorem records {s : State} (inStep : InStep s) (known : Known s) (going : s.mode ≠ .settled)
-    (i : Input) : ∃ rest calm, Records s i rest calm := by
+theorem records {s : State} (inStep : InStep s) (known : TraceAgrees s) (going : s.mode ≠ .settled)
+    (i : Input) : ∃ rest calm, StepTells s i rest calm := by
   have heard := s.trace_hear i.cancel
   obtain ⟨sameMode, sameStack, _⟩ := State.hear_same s i.cancel
   have goes : (s.hear i.cancel).mode ≠ .settled := by rw [sameMode]; exact going
@@ -478,7 +479,7 @@ theorem records {s : State} (inStep : InStep s) (known : Known s) (going : s.mod
     have news := news (by rw [mode]; rfl)
     cases aborted : (s.hear i.cancel).aborted with
     | some reason =>
-      exact Records.of_mute news goes (State.mute_look _ (.value 0))
+      exact StepTells.of_mute news goes (State.mute_look _ (.value 0))
         (by simp only [step, mode, aborted]) (by simp only [step, mode, aborted])
     | none =>
       have same : s.hear i.cancel = s := by
@@ -488,7 +489,7 @@ theorem records {s : State} (inStep : InStep s) (known : Known s) (going : s.mod
           simp [none_, some_, State.emit] at aborted
         · rfl
       rw [same] at news goes
-      exact Records.of_mute (s' := { s with mode := .run p }.emit [.start]) news goes
+      exact StepTells.of_mute (s' := { s with mode := .run p }.emit [.start]) news goes
         (.one .start) (by simp only [step, mode, aborted]) (by simp only [step, mode, aborted])
   | run p =>
     have news := news (by rw [mode]; rfl)
@@ -501,7 +502,7 @@ theorem records {s : State} (inStep : InStep s) (known : Known s) (going : s.mod
     rcases outcome with
       ⟨s', mute, same⟩ | ⟨⟨no, opens, begins⟩, waits, fails⟩ |
         ⟨s', ⟨no, opens, begins⟩, waits, same⟩
-    · exact Records.of_mute news goes mute (own.trans (same _)) ((rule none).trans (same _))
+    · exact StepTells.of_mute news goes mute (own.trans (same _)) ((rule none).trans (same _))
     · have calmly : (step { i with breaks := none } s).trace =
           s.trace ++ (told s.trace i ++ [.began no opens false]) := by
         rw [rule none, begins, news, List.append_assoc]
@@ -543,9 +544,9 @@ theorem records {s : State} (inStep : InStep s) (known : Known s) (going : s.mod
         rw [told_]; simp [repliesTo, came]
       have still (breaks : Option Err) : step { i with breaks } s = s.hear i.cancel := by
         rw [rule, came]; rfl
-      exact Records.of_mute (s' := s.hear i.cancel) (by rw [quiet]; exact heard) goes
+      exact StepTells.of_mute (s' := s.hear i.cancel) (by rw [quiet]; exact heard) goes
         (.none rfl fun h => h) (still i.breaks) (still none)
-    · refine Records.of_mute (heard := (s.hear i.cancel).emit [.ended id i.reply]) ?_ goes
+    · refine StepTells.of_mute (heard := (s.hear i.cancel).emit [.ended id i.reply]) ?_ goes
         (State.mute_answer _ id opens came) (rule i.breaks) (rule none)
       rw [told_]
       simp only [State.emit, heard, repliesTo, ite_eq_right came, List.append_assoc]
@@ -554,7 +555,7 @@ theorem records {s : State} (inStep : InStep s) (known : Known s) (going : s.mod
     cases stack : (s.hear i.cancel).stack with
     | cons f k =>
       have mute := State.mute_pass { s.hear i.cancel with stack := k } o f
-      exact Records.of_mute (heard := { s.hear i.cancel with stack := k }) news goes mute
+      exact StepTells.of_mute (heard := { s.hear i.cancel with stack := k }) news goes mute
         (by simp only [step, mode, stack]) (by simp only [step, mode, stack])
     | nil =>
       have rule (breaks : Option Err) : step { i with breaks } s =
@@ -601,8 +602,8 @@ theorem told_events (past : Trace) (i : Input) : (told past i).any isEnd = false
   · exact ⟨rfl, rfl, rfl⟩
   · cases i.cancel <;> exact ⟨rfl, rfl, rfl⟩
 
-theorem Known.step {s : State} (inStep : InStep s) (known : Known s) (i : Input) :
-    Known (step i s) := by
+theorem TraceAgrees.step {s : State} (inStep : InStep s) (known : TraceAgrees s) (i : Input) :
+    TraceAgrees (step i s) := by
   by_cases going : s.mode = .settled
   · rw [Canceled.settled_step (by simp [IsSettled, going])]
     exact known
@@ -652,8 +653,9 @@ theorem Known.step {s : State} (inStep : InStep s) (known : Known s) (i : Input)
               exact Bool.noConfusion waits
           | _ => rw [mode] at wait; exact Bool.noConfusion wait
 
-theorem known_run (p : Prog) (world : List Input) : Known (run p world) := by
-  have from_ : ∀ s, InStep s → Known s → Known (world.foldl (fun s i => step i s) s) := by
+theorem known_run (p : Prog) (world : List Input) : TraceAgrees (run p world) := by
+  have from_ : ∀ s, InStep s → TraceAgrees s →
+      TraceAgrees (world.foldl (fun s i => step i s) s) := by
     induction world with
     | nil => exact fun _ _ known => known
     | cons i rest ih =>
@@ -663,7 +665,7 @@ theorem known_run (p : Prog) (world : List Input) : Known (run p world) := by
 
 /-! ## C0b -/
 
-theorem follows {past rest calm : Trace} {i : Input} (fine : Fine i.breaks rest calm) :
+theorem follows {past rest calm : Trace} {i : Input} (fine : RestFits i.breaks rest calm) :
     followsWorld past i (told past i ++ rest) (told past i ++ calm) = true := by
   have reads : followsWorld past i (told past i ++ rest) (told past i ++ calm) =
       ((told past i).isPrefixOf (told past i ++ rest) &&
