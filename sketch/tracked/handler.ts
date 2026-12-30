@@ -19,37 +19,28 @@ export interface Operation<K extends string, In, Out> {
   readonly [variance]?: (types: [K, In, Out]) => [K, In, Out];
 }
 
-// Two operations with one key would answer each other's requests. Keys are
-// strings, since a literal type and its value cannot differ. The type of a
-// unique symbol belongs to its declaration, which can run more than once.
-const usedKeys = new Set<string>();
-export const claim = <const K extends string>(key: K & Single<K>): K => {
-  if (usedKeys.has(key)) throw Error(`The key ${key} already has an operation`);
-  usedKeys.add(key);
-  return key;
-};
-
-/** Ask for an answer. Prefer operation, which also claims the key. */
-export const ask = <K extends string, In, Out>(
-  key: K,
-  input: In,
-): Program<Out, Request<K, In, Out>> =>
-  gen(function* () {
-    const answers: Out[] = [];
-    const resume = (answer: Out): void => {
-      answers.push(answer);
-    };
-    yield request(key, input, resume);
-    for (const answer of answers) return answer;
-    throw Error(`No handler answered ${key}`);
-  });
-
-/** Declare an operation. Its key is one string literal, used nowhere else. */
+/**
+ * Declare an operation. Its key is one string literal. Each call makes another
+ * operation, also with a key that is in use, and only its own handlers answer
+ * it (rule 10). Keys are strings, since a literal type and its value cannot
+ * differ. The type of a unique symbol belongs to its declaration, which can run
+ * more than once.
+ */
 export const operation =
   <In, Out>() =>
   <const K extends string>(key: K & Single<K>): Operation<K, In, Out> => {
-    const own: K = claim<K>(key);
-    const call = (input: In) => ask<K, In, Out>(own, input);
+    const own: K = key;
+    const declared = Error(`${own} was declared here`);
+    const call = (input: In): Program<Out, Request<K, In, Out>> =>
+      gen(function* () {
+        const answers: Out[] = [];
+        const resume = (answer: Out): void => {
+          answers.push(answer);
+        };
+        yield request(own, call, declared, input, resume);
+        for (const answer of answers) return answer;
+        throw Error(`No handler answered ${own}`);
+      });
     return Object.assign(call, { key: own });
   };
 
@@ -62,14 +53,15 @@ export interface Handler<In, Out, S, A, B> {
 /** Handle one operation. Each run calls make, so its state starts fresh. */
 export const handleWith =
   <K extends string, In, Out, S2, A, B>(
-    { key }: Operation<K, In, Out> & IfSingle<K>,
+    operation: Operation<K, In, Out> & IfSingle<K>,
     make: () => Handler<In, Out, S2, A, B>,
   ) =>
   <S>(
     source: Program<A, S>,
   ): Program<B, Exclude<S, Request<K, In, Out>> | S2> => {
     type Asked = Request<K, In, Out>;
-    const isAsked = (signal: unknown): signal is Asked => asksFor(signal, key);
+    const isAsked = (signal: unknown): signal is Asked =>
+      asksFor(signal, operation);
     const isRest = (signal: S): signal is Exclude<S, Asked> => !isAsked(signal);
     return gen(function* () {
       const { answer, result } = make();

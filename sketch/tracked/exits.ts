@@ -13,10 +13,10 @@ import {
   whileClosing,
   withMore,
   withoutLeaving,
+  type Ask,
   type Caught,
   type Leaving,
   type Marker,
-  type Request,
 } from "./signals.ts";
 
 export type Reply<S, S2> = (signal: S) => Steps<S2, void>;
@@ -198,7 +198,7 @@ const noting = <S>(program: Program<unknown, S>, note: Note) =>
 
 /** Run cleanup on every exit. The compiler rejects cleanup that can stop. */
 export const ensuring =
-  <C extends Request>(cleanup: Program<unknown, C>) =>
+  <C extends Ask>(cleanup: Program<unknown, C>) =>
   <A, S>(body: Program<A, S>): Program<A, S | C> =>
     guard(
       gen(() => drive(body[Symbol.iterator](), forward)),

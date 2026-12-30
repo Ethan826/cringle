@@ -459,3 +459,28 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      until its runs are green. (2) A fresh agent compares the new words with the Lean, for an estimated 60,000 to
      100,000 tokens. (3) The coordinator may then push to `main`, once the findings are fixed. If one affects the
      claim, Ethan decides first. "Yes."
+123. 2026-12-30. (1) The coordinator may run the attack on C0 again, on its stricter reader, with `proof.yml`, as
+     often as it needs. (2) `AGENTS.md` asks to check a summary of a claim against each condition of its Lean
+     definition. (3) Once C0 is settled, the coordinator may update the vendored skills to v8.0.0, in a local
+     commit of its own. "Yes."
+124. 2026-12-30. The backlog gets a lint rule for users that warns about one `run` for each item of a loop. It
+     is built with the rule for a plain `finally`. Ethan asked: "Can we add this to a lint we can offer users of
+     this tool?", and then "Yes."
+125. 2026-12-30. (1) Cringle has the four layers of [layers.md](layers.md), with the interpreter in Program and
+     `Exit` in Data. (2) The folders and the gate for imports come right after task 2, before the alpha.
+     "1 and 3 yes". The state at the top of modules is still open. Ethan asked: "what alternatives should we
+     consider? Or should Program allow this?"
+126. 2026-12-30. After an outside review of the identity of operations: (1) a handler answers only its own operation and
+     passes every other request outward. If nobody answers, the run is a `Defect` that names the key. `IO`,
+     `Async` and `Scope` get tags of their own. There is no `Pending` entry in the types, so two operations with one
+     name and the same types can compile and end in that `Defect`. The coordinator brings the wording of rule 10.
+     (2) The counter of errors and the flag for closing go, once a replacement passes our tests. Until then they
+     stay (F59). (3) `AGENTS.md` asks for a program that tries to break a special case or shared state before
+     anyone proposes it. "Approved."
+127. 2026-12-30. The new wording of rule 10 is approved, and the coordinator changes the prototype to follow it, with
+     tests that fail first. "Yes." Ethan also asked: "Is there anything we can recover from that loss?" That is about
+     the error when a second operation takes a key.
+128. 2026-12-30. (1) The backlog gets the lint rule for keys: no key twice in a project, and each key starts with the
+     name of its package. (2) The error of an unanswered request says where its operation was declared. (3) After the
+     retrospective, the coordinator may commit this work locally, push that commit to the throwaway branch
+     `check/rule-10` for the full runs, and then delete the branch. "Yes."

@@ -34,25 +34,84 @@ export const isStop = <S>(signal: S): signal is Extract<S, Stop> =>
 
 // Requests ask a handler for an answer.
 
-/** The key identifies the operation, in the types and at run time. */
+/**
+ * The key identifies the operation in the types. At run time, the operation
+ * itself does, since two operations may have one key (rule 10).
+ */
 export interface Request<K extends string = string, In = unknown, Out = never> {
   readonly _tag: "Request";
   readonly key: K;
+  readonly operation: object;
+  /** Made where the operation was declared, for its stack trace. */
+  readonly declared: Error;
   readonly input: In;
   readonly resume: (answer: Out) => void;
 }
 
 export const request = <K extends string, In, Out>(
   key: K,
+  operation: object,
+  declared: Error,
   input: In,
   resume: (answer: Out) => void,
-): Request<K, In, Out> => ({ _tag: "Request", key, input, resume });
+): Request<K, In, Out> => ({
+  _tag: "Request",
+  key,
+  operation,
+  declared,
+  input,
+  resume,
+});
 
 const isRequest = (signal: unknown): signal is Request =>
   isTagged(signal, "Request");
-/** Whether a signal asks for the operation with this key. */
-export const asksFor = (signal: unknown, key: string): boolean =>
-  isRequest(signal) && signal.key === key;
+/** Whether a signal asks for this very operation. */
+export const asksFor = (signal: unknown, operation: object): boolean =>
+  isRequest(signal) && signal.operation === operation;
+
+/** The error for a signal that no handler and no runner answers. */
+export const unanswered = (signal: unknown): Error =>
+  isRequest(signal)
+    ? Error(`No handler for a request: ${signal.key}`, {
+        cause: signal.declared,
+      })
+    : Error("No handler for a request");
+
+// What the library supplies. Each has a tag of its own, as a stop has, so no
+// operation of a program can be taken for it.
+
+type Work = () => void;
+type Wait = (signal: AbortSignal) => Promise<void>;
+
+/** The program does synchronous work outside itself. */
+export interface IO {
+  readonly _tag: "IO";
+  readonly work: Work;
+}
+/** The program waits for a promise. */
+export interface Async {
+  readonly _tag: "Async";
+  readonly wait: Wait;
+}
+/** The program needs a scope, which hands over a way to register a release. */
+export interface Reservation<Commit> {
+  readonly _tag: "Reservation";
+  readonly resume: (commit: Commit) => void;
+}
+export const io = (work: Work): IO => ({ _tag: "IO", work });
+export const async = (wait: Wait): Async => ({ _tag: "Async", wait });
+export const reservation = <Commit>(
+  resume: (commit: Commit) => void,
+): Reservation<Commit> => ({ _tag: "Reservation", resume });
+
+export const isIO = (signal: unknown): signal is IO => isTagged(signal, "IO");
+export const isAsync = (signal: unknown): signal is Async =>
+  isTagged(signal, "Async");
+export const isReservation = (signal: unknown): boolean =>
+  isTagged(signal, "Reservation");
+
+/** What cleanup may ask for. It may not stop (rule 3). */
+export type Ask = Request | IO | Async | Reservation<never>;
 
 // Markers are notes from the library to whoever runs or closes a program. They
 // never appear in a program's list of effects.

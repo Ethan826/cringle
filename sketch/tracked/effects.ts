@@ -1,28 +1,19 @@
 // The three effects the library supplies: IO, waiting and open scopes.
 import { fail, type Failure } from "../do/result.ts";
 import { drive, guard, type Note } from "./exits.ts";
-import { ask, claim, operation } from "./handler.ts";
 import { gen, type Program, type Steps } from "./program.ts";
-import { asksFor, type Request } from "./signals.ts";
+import {
+  async,
+  io,
+  isReservation,
+  reservation,
+  type Ask,
+  type Async,
+  type IO,
+  type Reservation,
+} from "./signals.ts";
 
-const ioKey = "cringle/IO";
-const asyncKey = "cringle/Async";
-const scopeKey = claim("cringle/Scope");
-type Work = () => void;
-type Wait = (signal: AbortSignal) => Promise<void>;
-
-/** The program does synchronous work outside itself. */
-export type IO = Request<typeof ioKey, Work, void>;
-/** The program waits for a promise. */
-export type Async = Request<typeof asyncKey, Wait, void>;
-
-const makeIO = operation<Work, void>();
-const makeAsync = operation<Wait, void>();
-const performIO = makeIO(ioKey);
-const performAsync = makeAsync(asyncKey);
-export const isIO = (signal: unknown): signal is IO => asksFor(signal, ioKey);
-export const isAsync = (signal: unknown): signal is Async =>
-  asksFor(signal, asyncKey);
+export type { Async, IO } from "./signals.ts";
 
 type Take<A> = (value: A) => void;
 const stepToken = Symbol("step");
@@ -58,7 +49,7 @@ export const sync = <A>(work: () => A): Step<A, IO> =>
   step(take =>
     gen(function* () {
       let result: { value: A } | undefined;
-      yield* performIO(() => {
+      yield io(() => {
         result = { value: work() };
         take(result.value);
       });
@@ -74,7 +65,7 @@ export const promise = <A>(
   step(take =>
     gen(function* () {
       let result: { value: A } | undefined;
-      yield* performAsync(async signal => {
+      yield async(async signal => {
         result = { value: await start(signal) };
         take(result.value);
       });
@@ -118,17 +109,23 @@ type Release<C> = () => Program<unknown, C>;
 /** Takes over the release of something that has just been opened. */
 type Commit<C> = (release: Release<C>) => void;
 /** The program opened something whose release has effects C. */
-export type Scope<C> = Request<typeof scopeKey, void, Commit<C>>;
-type Releases<S> =
-  S extends Request<typeof scopeKey, void, Commit<infer C>> ? C : never;
-type WithoutScope<S> = S extends { readonly key: typeof scopeKey } ? never : S;
+export type Scope<C> = Reservation<Commit<C>>;
+type Releases<S> = S extends Reservation<Commit<infer C>> ? C : never;
+type WithoutScope<S> = Exclude<S, Scope<unknown>>;
 
 // Finds the scope that will own a resource, before the resource is opened.
 const reserve = <C>(): Program<Commit<C>, Scope<C>> =>
-  ask<typeof scopeKey, void, Commit<C>>(scopeKey, undefined);
+  gen(function* () {
+    const commits: Commit<C>[] = [];
+    yield reservation<Commit<C>>(commit => {
+      commits.push(commit);
+    });
+    for (const commit of commits) return commit;
+    throw Error("No scope around the request");
+  });
 
 /** Release this when the nearest scope ends. */
-export const addFinalizer = <C extends Request>(
+export const addFinalizer = <C extends Ask>(
   release: Program<unknown, C>,
 ): Program<void, Scope<C>> =>
   gen(function* () {
@@ -141,7 +138,7 @@ export const addFinalizer = <C extends Request>(
  * scope is known before the open and owns the result before the step is over,
  * so a cancellation cannot come between the two.
  */
-export const acquireRelease = <A, S, C extends Request>(
+export const acquireRelease = <A, S, C extends Ask>(
   open: Step<A, S>,
   release: (value: A) => Program<unknown, C>,
 ): Program<A, S | Scope<C>> =>
@@ -168,7 +165,7 @@ export const scoped = <A, S>(
 ): Program<A, WithoutScope<S> | Releases<S>> => {
   type Rest = WithoutScope<S>;
   const isScope = (signal: unknown): signal is Scope<Releases<S>> =>
-    asksFor(signal, scopeKey);
+    isReservation(signal);
   const isRest = (signal: unknown): signal is Rest => !isScope(signal);
   return gen(function* () {
     const releases: Release<Releases<S>>[] = [];

@@ -3,6 +3,36 @@
 Reviews of the sketch, newest first. Each finding stays here until a commit
 fixes it or Ethan decides against a fix.
 
+## 2026-12-30, found while drafting the layers
+
+### F59. Blocks from two loaded copies of the library disagree. Open.
+
+An outside review found this, and we reproduced both cases on fresh copies of the prototype on Bun and Node.
+
+- Each copy numbers the errors that it catches. A program has an inner cleanup from one copy and an outer one
+  from another, and both throw. The exit lists `first` and `second`. After five other runs in the first copy, the
+  same program lists `second` and `first`. Rule 5 asks for the order in which they were caught. With one
+  copy the order is right.
+- Each copy has its own flag for closing. A handler from the second copy, in a plain `finally` that closes, ends that
+  `finally` early.
+
+The coordinator had written that other runs do not change the order of two numbers. That holds only for one counter.
+
+### F58. The check for a taken key can miss a duplicate, and can refuse a reloaded module. Fixed.
+
+`operation` throws if its key is taken (rule 10 of the [design](design.md)). The set of taken keys belongs to
+one loaded copy of the library. We ran two cases on Node and Bun:
+
+- With a second copy of `handler.ts` loaded, both copies accept `"shop/Price"`. A handler for the first
+  operation then answers a request of the second, and nothing reports it.
+- If the module that declares an operation runs again and the library does not, as with hot reload,
+  `operation` throws, although nobody uses the old operation any more.
+
+The prototype has no such set now. A request names its operation, and a handler passes on a request of another
+one, as rule 10 says since [decision 127](decisions.md). The first case then ends as a `Defect` that names the key, and the
+second case works. The tests are in [operations.mjs](../sketch/tracked/operations.mjs). A second operation with a taken
+key is no longer refused where it is declared.
+
 ## 2026-12-29, found by the reader of the fixes of F53 to F55
 
 ### F57. An error that a recovery throws anew can take the place of the same error on its way out. Fixed in the design.
@@ -340,7 +370,7 @@ changes. We reproduced both findings first.
 
 | ID | What happened | Now |
 | --- | --- | --- |
-| F33 | A function that declared a unique symbol and made an operation from it gave two operations with one type and different keys. A handler for one removed the other from the type and did not answer it. | Keys are string literals. The second call of such a function throws. |
+| F33 | A function that declared a unique symbol and made an operation from it gave two operations with one type and different keys. A handler for one removed the other from the type and did not answer it. | Keys are string literals. Since F58, a handler for one passes the request of the other outward, and the types still cannot tell them apart. |
 | F34 | JavaScript could reach the constructor of a step through any step and make one that never registers its release. | The constructor needs a token that only the library has. |
 
 The review suggested keeping symbols, with a rule and a lint check that operations
@@ -410,7 +440,7 @@ the [design](design.md#rules).
 | F13 (B4) | After a cancellation, an open could still start, a second wait could start, and an outer open could receive an inner resource. | A canceled program starts nothing new. |
 | F14 (B5) | If building a release threw, the open resource had no release. | The release is built when it is due, and a throw is a failed release. |
 | F15 | The recovery callback ran before cleanup. | It runs after cleanup. |
-| F16 | Two operations could share one symbol and answer each other. | `operation` throws on the second. |
+| F16 | Two operations could share one symbol and answer each other. | `operation` threw on the second. Since F58, each handler answers only its own operation. |
 | F17 | If an error's own tag was a union, `catchTag` gave its callback a value of type `never`. We found this while testing F10. | The callback gets the error with the tag that matched. |
 
 All of these had passed our tests before. The tests checked exits more often

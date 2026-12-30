@@ -1,4 +1,3 @@
-import { isAsync, isIO, type Async, type IO } from "./effects.ts";
 import {
   cancelled,
   defect,
@@ -12,7 +11,9 @@ import { close, watched, type Source } from "./exits.ts";
 import type { Program, Steps } from "./program.ts";
 import {
   cleanupChange,
+  isAsync,
   isClosing,
+  isIO,
   isMarker,
   isReport,
   isStop,
@@ -20,8 +21,11 @@ import {
   isTrue,
   matchLeaving,
   thrownAgain,
+  unanswered,
   whileRunning,
+  type Async,
   type Caught,
+  type IO,
   type Stop,
 } from "./signals.ts";
 
@@ -105,7 +109,6 @@ function* interpret<A, S>(
         if (isAborted()) return cancelled(reason());
         try {
           yield { request, shielded: !isFree() };
-          request.resume();
         } catch (error) {
           // After an abort the program stops here. An unrelated error stays
           // visible as the defect.
@@ -114,7 +117,13 @@ function* interpret<A, S>(
           places?.delete(error);
           move = () => source.throw(error);
         }
-      } else move = () => source.throw(Error("No handler for a request"));
+      } else {
+        const error = unanswered(request);
+        // The types allow this if two operations have one key. No catch in the
+        // program may hide it, except in cleanup (rule 10).
+        if (isFree()) return isAborted() ? cancelled(reason()) : defect(error);
+        move = () => source.throw(error);
+      }
       if (isAborted() && !isClosing(request))
         return matchLeaving(
           request,
@@ -159,7 +168,7 @@ function finish<A, S>(program: Program<A, S>): Exit<A, S> {
     const { request } = step.value;
     try {
       if (!isIO(request)) throw Error("This runner cannot wait");
-      request.input();
+      request.work();
     } catch (error) {
       step = machine.throw(error);
       continue;
@@ -189,8 +198,8 @@ export const runPromiseExit = async <A, S extends Stop | IO | Async>(
   while (!step.done) {
     const { request, shielded } = step.value;
     try {
-      if (isIO(request)) request.input();
-      else await request.input(shielded ? shield : signal);
+      if (isIO(request)) request.work();
+      else await request.wait(shielded ? shield : signal);
     } catch (error) {
       step = machine.throw(error);
       continue;

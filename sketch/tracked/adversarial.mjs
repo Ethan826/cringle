@@ -297,17 +297,6 @@ test("F32: an error survives an abort from the program itself", async () => {
   }
 });
 
-test("F16 and F33: one key has one operation", () => {
-  const make = operation();
-  const channel = () => make("channel");
-  const first = channel();
-  const answer = handle(first, () => succeed(1));
-  assert.deepEqual(runSyncExit(answer(first("A"))), done(1));
-  assert.throws(channel, /already has an operation/);
-  for (const key of ["cringle/IO", "cringle/Async", "cringle/Scope"])
-    assert.throws(() => make(key), /already has an operation/);
-});
-
 test("F34: nobody can build a step through its constructor", () => {
   const genuine = sync(() => assert.fail("it opened"));
   const { constructor: Reached } = genuine;

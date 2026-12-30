@@ -210,3 +210,27 @@ declaring anything. Greater precision has to be demonstrated per example.
 **Decision so far.** Generic map and local do work together. Neither alone
 justifies a new library. The decisive comparison is how much changes in
 one module as an external operation is added, handled, and removed again.
+
+## How others tell operations apart
+
+Read on 2026-12-30, for [F58](../docs/findings.md) and the proposal in [layers](../docs/layers.md).
+
+| System | What identifies an operation or a service | Two declarations with one name |
+| --- | --- | --- |
+| [Effect 4](https://github.com/Effect-TS/effect/blob/main/packages/effect/src/Context.ts) | The text of its key | They share one slot. The documentation warns about it. An editor check, [deterministicKeys](https://github.com/Effect-TS/language-service/blob/main/packages/language-service/src/diagnostics/deterministicKeys.ts), can ask for keys made from the package, the path and the name. |
+| [Effection](https://github.com/thefrontside/effection/blob/HEAD/lib/scope-internal.ts) | The text of its name | They share one slot. |
+| [React](https://react.dev/reference/react/useContext) context | The object, compared with `===` | They are separate. A module that is loaded twice breaks the connection. |
+| OCaml 5 | The declaration | They are separate. On OCaml 5.5.1, a handler for one did not catch the other, and the program ended with `Unhandled`. |
+| [Protobuf for Go](https://protobuf.dev/reference/go/faq/) | An absolute name in a global registry | Depending on the version, the program panics at the start or drops the conflict. |
+| [Custom elements](https://github.com/WICG/webcomponents/blob/gh-pages/proposals/Scoped-Custom-Element-Registries.md) | A tag name in a global registry | The second definition throws. The proposal for scoped registries names several versions of one library as a common cause. |
+
+Research on effect handlers goes further than one identity for each declaration.
+[Biernacki and others](https://ii.uni.wroc.pl/~ppolesiuk/papers/popl20.pdf) give each handler a fresh
+label when the program runs, and compare that with exceptions in SML. The [named handlers of
+Koka](https://xnning.github.io/papers/oopsla22namedh.pdf) and
+[Lexa](https://cs.uwaterloo.ca/~yizhou/papers/lexa-oopsla2024.pdf) also give each handler a fresh label. The
+request then goes to one chosen handler. In Cringle it goes to the nearest handler for its operation, so
+this would be another design.
+
+The proposal combines a key for the types with the identity of the declaration at run time. We found no
+library that does the same. The search was six web queries and the sources above, so that says little.

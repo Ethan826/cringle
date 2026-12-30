@@ -46,6 +46,15 @@ read each job, and delete the branch. Green runs count as `verify`. They take ab
 build, search or planted mistake runs on the Mac, even a small one, and
 [a hook](tools/heavy-hook.py) refuses them. Give agents the same rule.
 
+**On 2026-12-30** the full-size attack on C0 ran on the stricter reader ([decision 123](docs/decisions.md)), in
+nine runs of `proof.yml`. C0 refused none of 1,161,896 traces from 368,000 programs. Of 9,247,155 traces
+with one altered event it accepted 248,717. Of those, 248,288 are runs of the program, 429 end inside a step,
+and none is anything else. The old reader had 16,668 such traces. The results are in
+`R/attack-c0-again/full.txt`. The separate tests of nesting, cut traces and events after the end were not
+repeated. The next step for C0 is to bring it to Ethan. Rule 10 has new words, and the prototype follows them
+([decision 127](docs/decisions.md)). It is on the local branch `rule-10`. Its full runs go to
+`check/rule-10` ([decision 128](docs/decisions.md)). It needs a second reader and a prose review before `main`.
+
 Do these in order.
 
 1. **C0b is proved** in [TellsWorld.lean](research/laws/tracked/TellsWorld.lean). Two agents attacked the
@@ -57,15 +66,16 @@ Do these in order.
    are repaired, and a second reader has checked them (`R/second-reader-c0/account.md`). Ethan has not
    approved the claim. Bring it to Ethan by itself.
 3. **Still open for C0:**
-   - A temporary workflow for GitHub, which Ethan sees first: the full-size attack on the stricter reader
-     (`R/c0-repairs/attack.sh`), and `R/attack-c0/cmpplants.py` for B1 to B8. Add plant (e) of C1d, a plain
+   - A temporary workflow for GitHub, which Ethan sees first: `R/attack-c0/cmpplants.py` for B1 to B8. Add plant (e) of C1d, a plain
      `finally` in `Stoppable`, with a control. The agent's log for that plant is empty.
    - Nobody but the coordinator has read the last change in `exits.ts`, in `reportCut`. The reader of F56
      proposed it (`R/read-f56/report.md`, part 3).
    - The prose of F57 and of decision 110 has only been through the linter.
    - A proof of C0 costs an estimated 450,000 to 700,000 tokens, in two sessions.
 4. **The dossier.** When C0 is settled, write the one that the proof-dossier skill describes, for
-   Ethan's second approval of the proofs.
+   Ethan's second approval of the proofs. First update the vendored skills to v8.0.0, if Ethan agrees.
+   That release changes proof-dossier and retrospective, and proof-dossier now needs the new skill
+   pyramid-of-proof.
 5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
    the trial is in `R/task2`. A fresh agent attacked both, and its report is
    `R/task2-attack/report.md`. The worst finding was that the trial lost the tag of an error written
@@ -81,9 +91,9 @@ Do these in order.
    `ensuring` blocks can be stacked before the call stack runs out. At `48b9571` it was about 4,000.
    The minimum in rule 11 is 500. On Bun, a program with no
    block got about 1.2 times slower since `48b9571`, and one run is all the evidence for that.
-8. **Draft the page with the layers** ([decision 47](docs/decisions.md)), with the rule that data
-   types never import programs, and small modules ([decision 64](docs/decisions.md)). The coordinator told
-   Ethan on 2026-12-29 that it would start this, and has not started.
+8. **The layers** are approved ([decision 125](docs/decisions.md)), in [docs/layers.md](docs/layers.md), on the
+   branch `rule-10`. The folders and the gate come right after task 2. F58 is fixed, and F59 waits for a replacement of the counter and the flag. An outside review is in `R/review-identity`, and the trials are in `R/forward-trial`: `tags` is the
+   proposal, and `frame` is the review's version, which fails two tests. The page has had no second reader.
 9. **After the session of task 2,** send the Skills session the proposal about work before a
    session. The first `Option` session had 9 findings in its first review and 3 corrections, for
    $4.96. `Result` had 3 findings and 2 corrections, for $6.08. The first wave used about 1.2
@@ -106,7 +116,7 @@ Agents prepared this work outside tarlatan ([decision 45](docs/decisions.md)). T
 are in `~/Desktop/projects/cringle-runs/wave1`.
 
 1. **Stages 2 and 3, the claims and their proofs.** Steps 1 to 4 above have the state. C6 and C7 come
-   after C0 to C5. They need the premise that one key type means one operation.
+   after C0 to C5. C7 needs new words since decision 127, because two operations may have one key.
 2. **`Option` and `Result` with one call style, and `pipe`.** The page is
    `docs/tasks/2026-12-28-one-call-style.md` and is not committed. It replaces
    `2026-12-28-option-unions.md`. The trial of all its changes and the 191 programs are in

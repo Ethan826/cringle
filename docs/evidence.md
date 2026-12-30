@@ -57,8 +57,8 @@ Required layers come first. "None" marks a gap.
 C6 rests on TypeScript, and most of our later defects were there. Its premise is
 that a value has the type TypeScript gives it. That is false after a cast, for
 `any`, and for a number in a numeric enum. The library cannot repair it, so the
-design says so. It also needs one key to mean one operation, which rule 10 of the
-design provides.
+design says so. It also needs that no two operations have one key and the same types.
+Rule 10 of the design asks this of the programmer, and nothing checks it.
 
 Rule 4 has six notes, [below](#what-the-design-borrows). C6 and C7 still need one, about Koka's
 handlers. Rule 5 applies to three parts of the design: the markers that close a generator safely

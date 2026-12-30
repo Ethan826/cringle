@@ -33,6 +33,9 @@ Before you commit words that say what a claim accepts, refuses or misses, write 
 trace for each such sentence, and try to break the sentence with it. Before a push that changes words
 around a claim or a theorem, a fresh reader compares them with the Lean code.
 
+When a page sums up a claim, go through the conditions in its Lean definition one by one. For each
+condition that the summary drops, write the trace that breaks it.
+
 Before you choose a fix for a defect, take the expected result of its test from a rule in the
 design, and give the rule's number in the test. If no rule covers the case, ask Ethan.
 
@@ -56,6 +59,9 @@ which are done.
 
 When a change makes a check accept more, say so in the request to Ethan: how many
 runs it silences, one example, and the reason.
+
+Before you propose a special case or state that outlives a run, write a program that tries to break
+it, with two loaded copies and with other runs in between.
 
 Before you ask Ethan to give up a guarantee or a feature, try to keep it. List what each option
 keeps, and try to combine them. The request says what you tried and why each attempt failed. It

@@ -254,22 +254,24 @@ and the cleanup errors in the order in which the library caught them.
    cleanup. The same happens if the tag changes, so that `catchTag` finds no match at first and one when
    it reads the tag again: an error that says so is thrown after cleanup. Whatever goes
    wrong in the runner itself, a program that is still open gets closed.
-10. **One key has one operation.** The key is one string literal, such as
-    `"shop/Price"`, and it is also the operation's name.
+10. **A handler answers only its own operation.** An operation has a key, which is one string
+    literal, such as `"shop/Price"`. The key is its name in types and messages. Each call of
+    `operation` makes a new operation, even if the key is already in use
+    ([decisions 126 and 127](decisions.md)).
 
     ```ts
     const price = operation<string, number>()("shop/Price")
     ```
 
-    A literal type has one value, so the types and the running program always
-    agree on which operation a request is for. A unique symbol does not have this
-    property. Its type belongs to the declaration, and a declaration inside a
-    function makes a new symbol on every call.
-
-    `operation` throws if the key already has an operation, since two would
-    answer each other's requests. So declare operations once, at the top of a
-    module, and put the package's name in the key. An operation's input and
-    answer types are exact, so it cannot be widened later.
+    - The nearest handler for the operation that made a request answers it. Every other handler
+      passes the request outward, including one whose operation has the same key.
+    - If no handler answers, the program ends as a `Defect` that names the key and says where the
+      operation was declared, and its cleanup runs. No `catch` in the program sees this. During cleanup it is a cleanup error, so a
+      `catch` there can take it.
+    - Two operations with the same key and the same types look the same to TypeScript. A handler for
+      one then removes both from the type, and the program can compile and end in that `Defect`. So
+      declare an operation once, at the top of a module, and start its key with the package's name.
+    - An operation's input and answer types are exact, so it cannot be widened later.
 11. **Programs may nest 500 deep.** That is 500 wrappers in total around one
     step. Tests cover each kind alone and one repeating mixture of blocks,
     handlers, recovery, scopes and `ensuring`, with the default stack. They do
@@ -355,8 +357,9 @@ F11, F23 to F28 and F33 all happened there, so [compiler tests](../sketch/tracke
 boundary. The existing [handler proof](../research/laws/README.md) has the
 same limit.
 
-The handler model needs one premise about TypeScript: two operations with the same
-key type are the same operation. Rule 10 is there to make it true.
+The handler model needs new words. It assumes that two operations with the same key type are the same
+operation, and since decision 126 they need not be. A request gets its answer from a handler of its own
+operation. What the types promise holds only for a program in which no two operations have one key and the same types.
 
 For the other groups, tests compare the model with the code on generated
 programs. The proofs say nothing about code that calls `fetch` directly, loops
