@@ -105,10 +105,11 @@ claim is false (see Limits).
   recorded twice, or code runs in the cleanup of a scope before its first release.
 - The model does not cover the stack limit of rule 11 or the state of `handleWith`.
 - On 2026-12-31 we compared the prototype with the model on ten bounded sets of programs,
-  108,281 runs on Node, with values, errors and loops. They agreed on every run. In the tenth set,
+  113,127 runs on Node, with values, errors, and loops. They agreed on every run. In the tenth set,
   some requests have no handler, and some resources have no scope. The old model threw an exception
-  there, which a `catch` or a plain `finally` of the program could see. With that model, 577 of its
-  4,412 runs of that set differed, and the other nine sets still agreed. The comparison
+  there, which a `catch` or a plain `finally` of the program could see. With that model, 577 of
+  4,412 runs differed in an earlier and smaller form of that set, and the other nine sets still
+  agreed. The comparison
   leaves out failures of the runner, and all but a few programs that throw one error value twice.
   In some of these the prototype and the model list the error in different places, which rule 5
   allows ([F44, F57](../../../docs/findings.md)).

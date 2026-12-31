@@ -35,7 +35,7 @@ approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of th
 ## Resume here
 
 **State on 2026-12-31.** `main` is at `db24460`, with the proof of C0b, and all its runs passed. The work since then is on
-the local branch `rule-10`. The last commit that passed all runs is `400ed42`. Nothing of it is on `main`. The drafts in `docs/tasks` that Git does not know
+the local branch `rule-10`. The last commit that passed all runs is `79c1328`. Nothing of it is on `main`. The drafts in `docs/tasks` that Git does not know
 stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 **Do these first**, in this order.
@@ -53,8 +53,11 @@ stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
      trace said `By.runner`. C0b has its earlier rule back, and C0 says where the new source must and must not appear. The trial is in `R/repair-c0b`.
    - The search set `unanswered` in `Small.lean` now has clauses that ask, a `catch` in cleanup, and a `finally` that an
      exception entered. `mutants.txt` has six more mistakes.
-   - Next: push to `check/unanswered`, read each job, put the number of compared runs in the README of the model, and delete
-     the branch. No agent has attacked this form of C0b.
+   - All runs passed on `79c1328`, and the branch `check/unanswered` is deleted. The prototype and the model agree on
+     113,127 runs, 9,098 of them from the set `unanswered`. For each of the 99 planted
+     mistakes, exactly the claims that its line names were false.
+   - No agent has attacked this form of C0b, and only the coordinator has reviewed the new prose.
+   - The large attack on C0, described below, ran before these changes to the model and to the reader of C0. Repeat it before Ethan reads C0.
 4. Bring Ethan the wording of C7 and then C0, one at a time.
 5. Before the push to `main`: the full runs, a reader for the changed words and statements, and Ethan's OK. The prose of
    `docs/layers.md` was rewritten from one audit, and nobody has read the rewrite.
