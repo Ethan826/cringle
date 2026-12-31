@@ -190,7 +190,7 @@ any other. Outside cleanup the runner fails there, unless it sees a cancellation
 def unanswered (around : List Around) : Read Out := do
   unless isOpen (← here around) do return ← throws .unhandled .library
   if (← get).canceled.isSome then return ← look around (.value 0)
-  return .leave (.defect (← raised .unhandled .runner) .unhandled)
+  return .leave (.defect (← raised .unhandled .unanswered) .unhandled)
 
 /-- Who takes a stop (rules 3 and 6). -/
 inductive Taker

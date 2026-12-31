@@ -99,8 +99,8 @@ theorem aborted_pass (s : State) (o : Out) (f : Frame) : SameCancel s (s.pass o 
     | _ => rfl
   | _ => cases o <;> rfl
 
-theorem aborted_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog))) :
-    SameCancel s (s.start breaks opens) := by
+theorem aborted_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog)))
+    {by_ : By} : SameCancel s (s.start breaks opens by_) := by
   unfold State.start
   split
   · exact aborted_report s _ _
@@ -255,8 +255,8 @@ theorem finish_leaves {s : State} (canceled : s.aborted.isSome) (free : isFree s
 
 /-- In a canceled run, no step and no open starts outside cleanup and closing. An exit goes on. -/
 theorem start_leaves {s : State} (canceled : s.aborted.isSome) (free : isFree s.stack = true)
-    (breaks : Option Err) (opens : Option (Id × (Val → Prog))) :
-    Leaves (s.start breaks opens) := by
+    (breaks : Option Err) (opens : Option (Id × (Val → Prog))) {by_ : By} :
+    Leaves (s.start breaks opens by_) := by
   obtain ⟨reason, aborted⟩ := Option.isSome_iff_exists.mp canceled
   unfold State.start
   rw [aborted, free]

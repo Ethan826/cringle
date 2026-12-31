@@ -176,7 +176,7 @@ def look (now : Now) : Now :=
 
 def throw (now : Now) (no : Nat) (e : Err) (by_ : By) : Now :=
   match by_, e, closedBy now.layers with
-  | .runner, _, _ => { now with way := .leaves (.defect no e) }
+  | .runner, _, _ | .unanswered, _, _ => { now with way := .leaves (.defect no e) }
   | .library, .cleanup _ parts, _ =>
     { now with way := .throws no e, errors := now.errors.filter (!parts.contains ·.1) }
   | _, _, some x =>

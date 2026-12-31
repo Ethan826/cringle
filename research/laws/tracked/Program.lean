@@ -36,6 +36,9 @@ inductive By
   | code | host | library
   /-- The runner itself failed, and that ends the run (rule 9, F21). -/
   | runner
+  /-- Nobody answers a request, or no scope is around it. Outside cleanup that ends the run
+  (rule 10). -/
+  | unanswered
 deriving DecidableEq, Repr
 
 /-- The two typed stops. -/

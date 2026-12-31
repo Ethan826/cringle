@@ -10,7 +10,7 @@ namespace State
 /-- An error is thrown. It is no report of the library that closed code may not go on. If it is a
 `CleanupError`, it stands for its parts from now on. -/
 theorem mid_throw {s : State} {way : Way} {e : Err} {by_ : By} {parts : List Nat}
-    (h : Mid s way parts) (runs : ∀ x, way ≠ .leaves x) (inRun : by_ ≠ .runner)
+    (h : Mid s way parts) (runs : ∀ x, way ≠ .leaves x) (inRun : by_.endsRun = false)
     (plain : isRefusal e by_ = false)
     (parts_ : parts = [] ∧ (∀ v ps, e = .cleanup v ps → by_ ≠ .library) ∨
       by_ = .library ∧ ∃ v, e = .cleanup v parts) :

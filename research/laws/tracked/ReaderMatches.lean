@@ -509,24 +509,26 @@ theorem leaving_refuse {s : State} {x : Exit} {want : Frame → Bool} (h : Mid s
   leaving_report h (by simp) closed down rfl
 
 theorem mid_throw_running {s : State} (h : Mid s .runs []) (e : Err) (by_ : By)
-    (inRun : by_ ≠ .runner) (plain : isRefusal e by_ = false)
+    (inRun : by_.endsRun = false) (plain : isRefusal e by_ = false)
     (single : ∀ v ps, e = .cleanup v ps → by_ ≠ .library) :
     Mid (s.throw e by_) (.throws s.fresh e) [s.fresh] :=
   mid_throw h (by simp) inRun plain (.inl ⟨rfl, single⟩)
 
 theorem inStep_start {s : State} (h : Mid s .runs []) (bare : isBare s.stack = true)
-    (breaks : Option Err) (opens : Option (Id × (Val → Prog))) : InStep (s.start breaks opens) := by
+    (breaks : Option Err) (opens : Option (Id × (Val → Prog))) {by_ : By}
+    (ends : by_.endsRun = true := by rfl) : InStep (s.start breaks opens by_) := by
   have run := run_eq h.at_.1
   unfold start
   split
   · exact leaving_refuse h nothing_isBlock (by assumption)
   · exact inStep_look_value h bare _ (.inl rfl)
   · rename_i e free _ _
-    have mid : Mid (s.throw e .runner) (.leaves (.defect s.fresh e)) [] := by
-      have reads : read (s.throw e .runner).trace =
+    have mid : Mid (s.throw e by_) (.leaves (.defect s.fresh e)) [] := by
+      have reads : read (s.throw e by_).trace =
           { read s.trace with way := .leaves (.defect s.fresh e) } := by
         rw [throw, read_emit]
-        simp [Now.react, Now.before, Now.next, run, Now.throw]
+        rcases By.either ends with rfl | rfl <;>
+          simp [Now.react, Now.before, Now.next, run, Now.throw]
       exact ⟨reads ▸ ⟨rfl, h.at_.2⟩, reads ▸ h.canceled, h.sound, reads ▸ h.tracks.later⟩
     exact (leaving_of_mid mid (goesDown_of_isFree rfl h.sound free)).of
   · refine ⟨?_, bare⟩

@@ -384,13 +384,13 @@ theorem speaks_stop {s : State} (mid : Mid s .runs []) (tells : StackTells s.sta
   · exact ⟨⟨reports _ (.inr (.inl ⟨_, rfl⟩)), tells⟩, trivial⟩
 
 theorem speaks_start {s : State} (h : Honest s) (breaks : Option Err)
-    {opens : Option (Id × (Val → Prog))} (tells : ∀ id, (Mode.wait id opens).tells) :
-    Speaks (s.start breaks opens) := by
+    {opens : Option (Id × (Val → Prog))} {by_ : By} (tells : ∀ id, (Mode.wait id opens).tells) :
+    Speaks (s.start breaks opens by_) := by
   unfold State.start
   split
   · exact ⟨honest_report h _ _, trivial⟩
   · exact speaks_look h _
-  · exact ⟨h.emit (e := .raised s.fresh _ .runner), trivial⟩
+  · exact ⟨h.emit (e := .raised s.fresh _ by_), trivial⟩
   · exact ⟨h.emit (e := .began ..), tells _⟩
 
 theorem speaks_unanswered {s : State} (h : Honest s) : Speaks s.unanswered := by

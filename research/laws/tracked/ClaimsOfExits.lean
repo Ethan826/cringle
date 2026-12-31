@@ -38,7 +38,7 @@ def stopsWhenCanceled (may : Restart) (t : Trace) : Bool :=
     (!before.seen || runsOnlyOpenCode may before e) &&
       match e with
       | .began _ _ shielded => !mustLook before && shielded = !canLook before.layers
-      | .raised _ _ .runner => before.canceled.isNone
+      | .raised _ _ .runner | .raised _ _ .unanswered => before.canceled.isNone
       | .cancel _ => before.way = .runs || future.head? ≠ some .seen
       | _ => !(isCheckpoint e && mustLook after) || (afterRecords e future).head? = some .seen) t
 

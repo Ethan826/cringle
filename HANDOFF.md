@@ -35,7 +35,7 @@ approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of th
 ## Resume here
 
 **State on 2026-12-31.** `main` is at `db24460`, with the proof of C0b, and all its runs passed. The work since then is on
-the local branch `rule-10`. The last commit with code, `400ed42`, passed all runs too. Nothing of it is on `main`. The drafts in `docs/tasks` that Git does not know
+the local branch `rule-10`. The last commit that passed all runs is `400ed42`. Nothing of it is on `main`. The drafts in `docs/tasks` that Git does not know
 stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 **Do these first**, in this order.
@@ -43,17 +43,18 @@ stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 1. Done: the runs of `check/exact` are read, and the branch is deleted. Only the comparison failed, in 720 runs of the set
    `errors`. In the five that it printed, the only difference was the new message for a missing scope. Since `9b9bfbd`,
    `compare/names.mjs` maps that message to the model's name.
-2. Done: Ethan approved the new words of C0b ([decision 133](docs/decisions.md)). No fresh agent has attacked them.
-3. The model is corrected on `rule-10`. Check, Search and Lean passed on `400ed42`,
-   and both throwaway branches are deleted.
-   - The function `unanswered` in `Step.lean` now decides what happens where nobody answers a request or no scope is around it.
-     Outside cleanup it calls `start` with a failure of the runner. So each of the 21 changed proof files could reuse
-     its lemma about `start`. The reader of C0 and the statement of C0b have the same rule.
-   - `R/model-rule10/edits` has the scripts for sending drafts to `proof.yml`.
-   - The new grammar in `Small.lean`, also called `unanswered`, makes programs without a handler or a scope around them. Two
-     operations in it have keys with the same text. The prototype and the
-     corrected model agree on all 4,252 runs of this set. With the old rule put back, 577 runs differed.
-   - Next, a fresh reader attacks the new words of C0b and compares them with the Lean code.
+2. Done: Ethan approved the new words of C0b ([decision 133](docs/decisions.md)). Decision 136 replaced them.
+3. The model follows rule 10 since `400ed42`, and all runs passed on that commit.
+   - `State.unanswered` in `Step.lean` decides what happens where nobody answers a request or no scope is around it.
+     Outside cleanup it calls `start` with a failure, so almost every changed proof reuses its lemma about `start`.
+   - The words of C0b from decision 133 let a wrong machine through. Outside cleanup it starts no step of the host and reports
+     `unhandled` for each one, and no claim refused it. The report is `R/reader-c0b-new/report.md`.
+   - The repair ([decision 136](docs/decisions.md)) records an unanswered request as an error from `By.unanswered`. Before, the
+     trace said `By.runner`. C0b has its earlier rule back, and C0 says where the new source must and must not appear. The trial is in `R/repair-c0b`.
+   - The search set `unanswered` in `Small.lean` now has clauses that ask, a `catch` in cleanup, and a `finally` that an
+     exception entered. `mutants.txt` has six more mistakes.
+   - Next: push to `check/unanswered`, read each job, put the number of compared runs in the README of the model, and delete
+     the branch. No agent has attacked this form of C0b.
 4. Bring Ethan the wording of C7 and then C0, one at a time.
 5. Before the push to `main`: the full runs, a reader for the changed words and statements, and Ethan's OK. The prose of
    `docs/layers.md` was rewritten from one audit, and nobody has read the rewrite.
@@ -78,7 +79,8 @@ outside cleanup sees it. The comparison did not show this, because each of its p
 `AGENTS.md` asks for programs that show the difference, and the coordinator had not added any.
 
 Rule 10 is approved, and the prototype follows it on the local branch `rule-10` ([decision 127](docs/decisions.md)). All runs passed
-on `e4c48bd`, also a search with two operations of one key. The branch is not ready for `main`. Open from the reader's report:
+on `e4c48bd`, also a search with two operations of one key. The branch goes to `main` only after the steps
+above. One item is open from the report on rule 10 (`R/second-reader-rule10`):
 
 - a second round of the prose review, if Ethan wants one.
 

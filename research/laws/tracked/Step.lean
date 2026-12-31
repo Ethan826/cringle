@@ -8,12 +8,13 @@ def enter (s : State) (kind : Kind) (frame : Id → Frame) (body : Prog) : State
   ({ s with fresh := s.fresh + 1 }.emit [.enter s.fresh kind]).push (frame s.fresh) body
 
 /-- Starts a step of the host, unless closing or a cancellation prevents it, or the
-runner fails. Then the program closes, and the error is the defect. -/
-def start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog))) : State :=
+runner fails. Then the program closes, and the error is the defect. `by_` is its source. -/
+def start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog)))
+    (by_ : By := .runner) : State :=
   match seek (fun _ => false) false none s.stack, s.aborted, isFree s.stack, breaks with
   | .refused x, _, _, _ => s.refuse x
   | _, some _, true, _ => s.look (.value 0)
-  | _, _, true, some e => (s.throw e .runner).leave (.defect s.fresh e)
+  | _, _, true, some e => (s.throw e by_).leave (.defect s.fresh e)
   | _, _, free, _ =>
     { s with mode := .wait s.fresh opens, fresh := s.fresh + 1 }.emit
       [.began s.fresh opens.isSome !free]
@@ -22,7 +23,7 @@ def start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog
 run as a failure of the runner does, and no `catch` of the program sees it. In cleanup it is an
 error at the point that asked. -/
 def unanswered (s : State) : State :=
-  if isFree s.stack then s.start (some .unhandled) none else s.throw .unhandled .library
+  if isFree s.stack then s.start (some .unhandled) none .unanswered else s.throw .unhandled .library
 
 /-- A stop goes to the nearest recovery that takes it. In cleanup, only a
 recovery inside that cleanup counts. Otherwise the stop is an error (rule 3). -/

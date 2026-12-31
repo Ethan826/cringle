@@ -315,7 +315,8 @@ theorem sensible_pass {s : State} {o : Out} {f : Frame} {k : Stack} (inStep : In
 /-! ## Code runs, and the host answers -/
 
 theorem sensible_start {s : State} (h : Sensible s) (mid : Mid s .runs []) (breaks : Option Err)
-    (opens : Option (Id × (Val → Prog))) : Sensible (s.start breaks opens) := by
+    (opens : Option (Id × (Val → Prog))) {by_ : By} :
+    Sensible (s.start breaks opens by_) := by
   unfold start
   split
   · exact sensible_refuse h mid nothing_isBlock (by assumption)

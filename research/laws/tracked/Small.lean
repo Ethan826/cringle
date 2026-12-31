@@ -8,7 +8,7 @@ inductive Small
   /-- A step and then a line, in one generator. -/
   | works
   | fails | raise | halt | stop | ask
-  /-- Asks for another operation, whose key has the same text (rule 10). -/
+  /-- Asks for another operation. compare.mjs gives its key the same text (rule 10). -/
   | askOther
   /-- Throws the reason of the abort. -/
   | throwsReason
@@ -189,11 +189,13 @@ def refusals : Grammar where
   unary := [.handle .raise, .handle (.seq .halt .raise)]
   binary := [.seq, .tryCatch, .tryFinally .falls, .ensuring]
 
-/-- Nothing answers a request but what the program has itself, and no scope is around it. Two
-operations have keys with the same text (rule 10). `halt` cancels just before a request. -/
+/-- Nothing answers a request but what the program has itself, and no scope is around it
+(rule 10). A clause may ask too, a `catch` may be in cleanup, and an exception may enter a `finally`
+that asks. `halt` cancels just before a request. -/
 def unanswered : Grammar where
-  leaves := [.ask, .askOther, .io, .halt, .stop, .acquire false]
-  unary := [.scoped, .handle .ret, .handleOther .ret, .finalizer]
+  leaves := [.ask, .askOther, .io, .raise, .halt, .stop, .acquire false]
+  unary := [.scoped, .handle .ret, .handle .askOther, .handleOther .ret, .finalizer,
+    (.tryCatch · .ret)]
   binary := [.seq, .recover, .tryCatch, .tryFinally .falls, .ensuring]
   isBare := true
 

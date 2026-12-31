@@ -235,7 +235,7 @@ theorem quiet_stop (s : State) (reason : Stop) : Quiet s (s.stop reason) := by
   · exact s.quiet_throw _ _
 
 theorem unanswered_free {s : State} (free : isFree s.stack = true) :
-    s.unanswered = s.start (some .unhandled) none := ite_eq_left free
+    s.unanswered = s.start (some .unhandled) none .unanswered := ite_eq_left free
 
 theorem unanswered_inside {s : State} (inside : isFree s.stack = false) :
     s.unanswered = s.throw .unhandled .library := ite_eq_right (by simp [inside])

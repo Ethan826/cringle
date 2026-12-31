@@ -5,8 +5,7 @@ import AfterCancel
 
 Most rules of the machine record only events of their own, and `State.Mute` says so. The rest are
 few: `hear` records a cancellation, `answer` an answer, `start` the start of a step or a failure of
-the runner, `unanswered` a request that nobody answers, and `settle` the end. `TraceAgrees` ties
-the trace to the state between two steps. -/
+the runner, and `settle` the end. `TraceAgrees` ties the trace to the state between two steps. -/
 namespace Cringle.Tracked
 
 /-! ## Kinds of events -/
@@ -42,9 +41,8 @@ def isAllowed (breaks : Option Err) : Event → Bool
 
 /-- What `followsWorld` asks of the events after the news. -/
 def RestFits (breaks : Option Err) (rest calm : Trace) : Prop :=
-  rest.filterMap failureOf =
-      (if calm.any isFreeStep = true then breaks.toList else calm.filterMap failureOf) ∧
-    (calm.filterMap failureOf).all (· = .unhandled) = true ∧ rest.all (isAllowed breaks) = true
+  rest.filterMap failureOf = (if calm.any isFreeStep = true then breaks.toList else []) ∧
+    rest.all (isAllowed breaks) = true
 
 theorem mute_event {breaks : Option Err} {e : Event} (h : isMute e = true) :
     isFreeStep e = false ∧ failureOf e = none ∧ isAllowed breaks e = true ∧ isEnd e = false ∧
@@ -57,14 +55,13 @@ theorem mute_event {breaks : Option Err} {e : Event} (h : isMute e = true) :
 theorem fine_mute {breaks : Option Err} {more : Trace} (h : more.all isMute = true) :
     RestFits breaks more more ∧ more.any isEnd = false ∧ more.any isBegan = false := by
   induction more with
-  | nil => exact ⟨⟨rfl, rfl, rfl⟩, rfl, rfl⟩
+  | nil => exact ⟨⟨rfl, rfl⟩, rfl, rfl⟩
   | cons e es ih =>
     rw [List.all_cons, Bool.and_eq_true] at h
-    obtain ⟨⟨failures, unhandled, allowed⟩, ends, begins⟩ := ih h.2
+    obtain ⟨⟨failures, allowed⟩, ends, begins⟩ := ih h.2
     obtain ⟨free, failure, fits, end_, began⟩ := mute_event (breaks := breaks) h.1
-    refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
     · rw [List.filterMap_cons_none failure, List.any_cons, free, Bool.false_or]; exact failures
-    · rw [List.filterMap_cons_none failure]; exact unhandled
     · rw [List.all_cons, fits, allowed]; rfl
     · rw [List.any_cons, end_, ends]; rfl
     · rw [List.any_cons, began, begins]; rfl
@@ -243,17 +240,14 @@ theorem mute_answer (s : State) (step : Id) (opens : Option (Id × (Val → Prog
 /-! ## The first piece of a program -/
 
 /-- What a rule does with each failure of the runner, or with none. It is mute, or a step of the
-host starts outside the library's cleanup unless the runner fails, or one starts inside it, or
-nobody answers a request outside that cleanup. -/
+host starts outside the library's cleanup unless the runner fails, or one starts inside it. -/
 def Outcome (s : State) (rule : Option Err → State) : Prop :=
   (∃ s', Mute s s' ∧ ∀ breaks, rule breaks = s') ∨
   ((∃ no opens, (rule none).trace = s.trace ++ [.began no opens false]) ∧
     isWait (rule none).mode = true ∧
     ∀ e, (∃ no, (rule (some e)).trace = s.trace ++ [.raised no e .runner]) ∧
       (rule (some e)).mode ≠ .settled) ∨
-  (∃ s', (∃ no opens, s'.trace = s.trace ++ [.began no opens true]) ∧ isWait s'.mode = true ∧
-    ∀ breaks, rule breaks = s') ∨
-  ∃ s', (∃ no, s'.trace = s.trace ++ [.raised no .unhandled .runner]) ∧ s'.mode ≠ .settled ∧
+  ∃ s', (∃ no opens, s'.trace = s.trace ++ [.began no opens true]) ∧ isWait s'.mode = true ∧
     ∀ breaks, rule breaks = s'
 
 theorem start_cases (s : State) (opens : Option (Id × (Val → Prog))) :
@@ -268,9 +262,9 @@ theorem start_cases (s : State) (opens : Option (Id × (Val → Prog))) :
   | _ =>
     cases free with
     | false =>
-      exact .inr (.inr (.inl ⟨State.emit ⟨.wait fresh opens, stack, fresh + 1, aborted, errors,
-        noticed, trace⟩ [.began fresh opens.isSome true], ⟨fresh, opens.isSome, rfl⟩, rfl,
-        fun breaks => by cases aborted <;> cases breaks <;> rfl⟩))
+      exact .inr (.inr ⟨State.emit ⟨.wait fresh opens, stack, fresh + 1, aborted, errors, noticed,
+        trace⟩ [.began fresh opens.isSome true], ⟨fresh, opens.isSome, rfl⟩, rfl,
+        fun breaks => by cases aborted <;> cases breaks <;> rfl⟩)
     | true =>
       cases aborted with
       | some reason =>
@@ -279,70 +273,43 @@ theorem start_cases (s : State) (opens : Option (Id × (Val → Prog))) :
         exact .inr (.inl ⟨⟨fresh, opens.isSome, rfl⟩, rfl,
           fun e => ⟨⟨fresh, rfl⟩, fun h => Mode.noConfusion h⟩⟩)
 
-theorem unanswered_cases (s : State) : Outcome s fun _ => s.unanswered := by
+theorem mute_unanswered (s : State) : Mute s s.unanswered := by
   cases free : isFree s.stack with
-  | false =>
-    rw [unanswered_inside free]
-    exact .inl ⟨_, mute_throw s .unhandled (by_ := .library) (by simp), fun _ => rfl⟩
+  | false => rw [unanswered_inside free]; exact mute_throw s _ (by simp)
   | true =>
     rw [unanswered_free free]
-    have starts := start_cases s none
-    unfold Outcome at starts
-    dsimp only at starts
-    rcases starts with ⟨s', mute, same⟩ | ⟨_, _, fails⟩ | ⟨s', began, waits, same⟩ |
-      ⟨s', raised, open_, same⟩
-    · exact .inl ⟨s', mute, fun _ => same _⟩
-    · obtain ⟨raised, open_⟩ := fails .unhandled
-      exact .inr (.inr (.inr ⟨_, raised, open_, fun _ => rfl⟩))
-    · exact .inr (.inr (.inl ⟨s', began, waits, fun _ => same _⟩))
-    · exact .inr (.inr (.inr ⟨s', raised, open_, fun _ => same _⟩))
+    unfold start
+    split
+    · exact mute_report s _ _
+    · exact mute_look s _
+    · exact (mute_throw s _ (by_ := .unanswered) (by simp)).trans .none
+    · simp_all
 
-theorem reserve_cases (s : State) : (∀ next, s.reserve next = s.unanswered) ∨
+theorem reserve_cases (s : State) :
     (∃ s', Mute s s' ∧ ∀ next, s.reserve next = s') ∨ ∃ id, ∀ next, s.reserve next = next id := by
   unfold reserve
   dsimp only
   generalize seek _ false none s.stack = sought
   cases sought with
-  | refused x => exact .inr (.inl ⟨_, mute_report s .refused x, fun _ => rfl⟩)
-  | nothing _ => exact .inl fun _ => rfl
+  | refused x => exact .inl ⟨_, mute_report s .refused x, fun _ => rfl⟩
+  | nothing _ => exact .inl ⟨_, mute_unanswered s, fun _ => rfl⟩
   | found f _ =>
     cases f with
-    | guard id kind owed => exact .inr (.inr ⟨id, fun _ => rfl⟩)
-    | _ => exact .inl fun _ => rfl
-
-theorem ask_cases (s : State) (key : Nat) (v : Val) :
-    s.ask key v = s.unanswered ∨ Mute s (s.ask key v) := by
-  unfold ask
-  dsimp only
-  generalize seek _ false none s.stack = sought
-  cases sought with
-  | refused x => exact .inr (mute_report s .refused x)
-  | nothing _ => exact .inl rfl
-  | found f _ =>
-    cases f with
-    | handle id key clause => exact .inr (.one (.asked id))
-    | _ => exact .inl rfl
+    | guard id kind owed => exact .inr ⟨id, fun _ => rfl⟩
+    | _ => exact .inl ⟨_, mute_unanswered s, fun _ => rfl⟩
 
 theorem begin_cases (s : State) (p : Prog) : Outcome s fun breaks => s.begin breaks p := by
   cases p with
   | host => exact start_cases s none
   | acquire release =>
-    rcases reserve_cases s with same | ⟨s', mute, same⟩ | ⟨id, same⟩
-    · have rule : (fun breaks => s.begin breaks (.acquire release)) = fun _ => s.unanswered :=
-        funext fun _ => same _
-      rw [rule]
-      exact unanswered_cases s
+    rcases reserve_cases s with ⟨s', mute, same⟩ | ⟨id, same⟩
     · exact .inl ⟨s', mute, fun _ => same _⟩
     · have rule : (fun breaks => s.begin breaks (.acquire release)) =
           fun breaks => s.start breaks (some (id, release)) := funext fun _ => same _
       rw [rule]
       exact start_cases s _
   | finalizer cleanup =>
-    rcases reserve_cases s with same | ⟨s', mute, same⟩ | ⟨id, same⟩
-    · have rule : (fun breaks => s.begin breaks (.finalizer cleanup)) = fun _ => s.unanswered :=
-        funext fun _ => same _
-      rw [rule]
-      exact unanswered_cases s
+    rcases reserve_cases s with ⟨s', mute, same⟩ | ⟨id, same⟩
     · exact .inl ⟨s', mute, fun _ => same _⟩
     · exact .inl ⟨s.finalize cleanup id, .one (.owned s.fresh id), fun _ => same _⟩
   | stop reason =>
@@ -355,11 +322,13 @@ theorem begin_cases (s : State) (p : Prog) : Outcome s fun breaks => s.begin bre
     · exact .one (.stopped reason none)
     · exact mute_throw s _ (by simp)
   | ask key v =>
-    show Outcome s fun _ => s.ask key v
-    rcases ask_cases s key v with same | mute
-    · rw [same]
-      exact unanswered_cases s
-    · exact .inl ⟨_, mute, fun _ => rfl⟩
+    refine .inl ⟨s.ask key v, ?_, fun _ => rfl⟩
+    unfold ask
+    dsimp only
+    split
+    · exact mute_report s _ _
+    · exact .one (.asked _)
+    · exact mute_unanswered s
   | code label => exact .inl ⟨_, .one (.code label), fun _ => rfl⟩
   | raise e => exact .inl ⟨_, mute_throw s e (by_ := .code) (by simp), fun _ => rfl⟩
   | call | handle | recover | tryFinally | ensuring | «scoped» =>
@@ -544,7 +513,7 @@ theorem records {s : State} (inStep : InStep s) (known : TraceAgrees s) (going :
     dsimp only at outcome
     rcases outcome with
       ⟨s', mute, same⟩ | ⟨⟨no, opens, begins⟩, waits, fails⟩ |
-        ⟨s', ⟨no, opens, begins⟩, waits, same⟩ | ⟨s', ⟨no, raised⟩, open_, same⟩
+        ⟨s', ⟨no, opens, begins⟩, waits, same⟩
     · exact StepTells.of_mute news goes mute (own.trans (same _)) ((rule none).trans (same _))
     · have calmly : (step { i with breaks := none } s).trace =
           s.trace ++ (told s.trace i ++ [.began no opens false]) := by
@@ -553,7 +522,7 @@ theorem records {s : State} (inStep : InStep s) (known : TraceAgrees s) (going :
       | none =>
         rw [breaks] at own
         refine ⟨_, _, by rw [own, begins, news, List.append_assoc], calmly,
-          by rw [breaks]; exact ⟨rfl, rfl, rfl⟩, ?_, fun _ => by rw [own]; exact waits⟩
+          by rw [breaks]; exact ⟨rfl, rfl⟩, ?_, fun _ => by rw [own]; exact waits⟩
         rw [own]
         exact ⟨fun h => Bool.noConfusion h,
           fun h => by rw [h] at waits; exact Bool.noConfusion waits⟩
@@ -561,24 +530,17 @@ theorem records {s : State} (inStep : InStep s) (known : TraceAgrees s) (going :
         rw [breaks] at own
         obtain ⟨⟨no', raised⟩, open_⟩ := fails e
         refine ⟨_, _, by rw [own, raised, news, List.append_assoc], calmly,
-          by rw [breaks]; exact ⟨rfl, rfl, rfl⟩, ?_, fun h => Bool.noConfusion h⟩
+          by rw [breaks]; exact ⟨rfl, rfl⟩, ?_, fun h => Bool.noConfusion h⟩
         rw [own]
         exact ⟨fun h => Bool.noConfusion h, fun h => absurd h open_⟩
     · have grown : s'.trace = s.trace ++ (told s.trace i ++ [.began no opens true]) := by
         rw [begins, news, List.append_assoc]
       have mine := own.trans (same _)
-      refine ⟨_, _, by rw [mine, grown], by rw [rule none, same, grown], ⟨rfl, rfl, rfl⟩,
-        ?_, fun _ => by rw [mine]; exact waits⟩
+      refine ⟨_, _, by rw [mine, grown], by rw [rule none, same, grown], ⟨rfl, rfl⟩, ?_,
+        fun _ => by rw [mine]; exact waits⟩
       rw [mine]
       exact ⟨fun h => Bool.noConfusion h,
         fun h => by rw [h] at waits; exact Bool.noConfusion waits⟩
-    · have grown : s'.trace = s.trace ++ (told s.trace i ++ [.raised no .unhandled .runner]) := by
-        rw [raised, news, List.append_assoc]
-      have mine := own.trans (same _)
-      refine ⟨_, _, by rw [mine, grown], by rw [rule none, same, grown], ⟨rfl, rfl, rfl⟩, ?_,
-        fun h => Bool.noConfusion h⟩
-      rw [mine]
-      exact ⟨fun h => Bool.noConfusion h, fun h => absurd h open_⟩
   | wait id opens =>
     have way : (read s.trace).way = .waits id := by
       have at_ := inStep.matches.2
@@ -614,7 +576,7 @@ theorem records {s : State} (inStep : InStep s) (known : TraceAgrees s) (going :
       obtain ⟨primary, ends⟩ : ∃ primary, ((s.hear i.cancel).settle o).trace =
           (s.hear i.cancel).trace ++ [.settled primary (s.hear i.cancel).errors] := ⟨_, rfl⟩
       refine ⟨_, _, by rw [mine, ends, news, List.append_assoc],
-        by rw [rule none, ends, news, List.append_assoc], ⟨rfl, rfl, rfl⟩, ?_,
+        by rw [rule none, ends, news, List.append_assoc], ⟨rfl, rfl⟩, ?_,
         fun h => Bool.noConfusion h⟩
       rw [mine]
       exact ⟨fun _ => rfl, fun _ => rfl⟩
@@ -638,21 +600,19 @@ theorem canceledBy_allowed {breaks : Option Err} {rest : Trace}
 
 theorem repliesTo_events (way : Way) (i : Input) : canceledBy (repliesTo way i) = none ∧
     (repliesTo way i).any isEnd = false ∧ (repliesTo way i).any isBegan = false ∧
-      (repliesTo way i).any isFreeStep = false ∧ (repliesTo way i).filterMap failureOf = [] := by
+      (repliesTo way i).any isFreeStep = false := by
   unfold repliesTo
   split
-  · split <;> exact ⟨rfl, rfl, rfl, rfl, rfl⟩
-  · exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+  · split <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  · exact ⟨rfl, rfl, rfl, rfl⟩
 
 theorem told_events (past : Trace) (i : Input) : (told past i).any isEnd = false ∧
-    (told past i).any isBegan = false ∧ (told past i).any isFreeStep = false ∧
-      (told past i).filterMap failureOf = [] := by
-  obtain ⟨_, ends, begins, free, failures⟩ := repliesTo_events (read past).way i
-  rw [told_eq, List.any_append, List.any_append, List.any_append, List.filterMap_append, ends,
-    begins, free, failures]
+    (told past i).any isBegan = false ∧ (told past i).any isFreeStep = false := by
+  obtain ⟨_, ends, begins, free⟩ := repliesTo_events (read past).way i
+  rw [told_eq, List.any_append, List.any_append, List.any_append, ends, begins, free]
   split
-  · exact ⟨rfl, rfl, rfl, rfl⟩
-  · cases i.cancel <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  · exact ⟨rfl, rfl, rfl⟩
+  · cases i.cancel <;> exact ⟨rfl, rfl, rfl⟩
 
 theorem TraceAgrees.step {s : State} (inStep : InStep s) (known : TraceAgrees s) (i : Input) :
     TraceAgrees (step i s) := by
@@ -668,7 +628,7 @@ theorem TraceAgrees.step {s : State} (inStep : InStep s) (known : TraceAgrees s)
     have open_step : ¬IsSettled s := by simp [IsSettled]
     refine ⟨?_, ?_, fun waits => ?_⟩
     · rw [Canceled.aborted_step i open_step, records.trace, canceledBy_append,
-        canceledBy_append, canceledBy_allowed records.fine.2.2, known.canceled,
+        canceledBy_append, canceledBy_allowed records.fine.2, known.canceled,
         known.told_going going, canceledBy_append, (repliesTo_events _ i).1]
       cases aborted : s.aborted <;> cases cancel : i.cancel <;>
         simp [State.hear, aborted, State.emit, canceledBy]
@@ -722,14 +682,10 @@ theorem follows {past rest calm : Trace} {i : Input} (fine : RestFits i.breaks r
   have reads : followsWorld past i (told past i ++ rest) (told past i ++ calm) =
       ((told past i).isPrefixOf (told past i ++ rest) &&
         decide (((told past i ++ rest).drop (told past i).length).filterMap failureOf =
-          if (told past i ++ calm).any isFreeStep = true then i.breaks.toList
-          else (told past i ++ calm).filterMap failureOf) &&
-        ((told past i ++ calm).filterMap failureOf).all (· = .unhandled) &&
+          if (told past i ++ calm).any isFreeStep = true then i.breaks.toList else []) &&
         ((told past i ++ rest).drop (told past i).length).all (isAllowed i.breaks)) := rfl
-  obtain ⟨_, _, free, failures⟩ := told_events past i
-  rw [reads, List.drop_left, List.any_append, free, Bool.false_or, List.filterMap_append, failures,
-    List.nil_append, fine.2.1, fine.2.2, decide_eq_true fine.1,
-    List.isPrefixOf_iff_prefix.mpr (List.prefix_append _ _)]
+  rw [reads, List.drop_left, List.any_append, (told_events past i).2.2, Bool.false_or, fine.2,
+    decide_eq_true fine.1, List.isPrefixOf_iff_prefix.mpr (List.prefix_append _ _)]
   rfl
 
 /-- **C0b. Each step records the first cancellation, if the run is not over, the awaited answer and
@@ -750,7 +706,7 @@ theorem recordsWorld_always : C0b := by
       rfl
     refine ⟨[], [], by rw [Canceled.settled_step over, List.append_nil],
       by rw [Canceled.settled_step over, List.append_nil], ?_⟩
-    have := follows (past := s.trace) (i := i) (rest := []) (calm := []) ⟨rfl, rfl, rfl⟩
+    have := follows (past := s.trace) (i := i) (rest := []) (calm := []) ⟨rfl, rfl⟩
     rwa [none_] at this
   · obtain ⟨rest, calm, records⟩ := records inStep known going i
     exact ⟨_, _, records.trace, records.calmly, follows records.fine⟩

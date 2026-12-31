@@ -331,8 +331,8 @@ theorem ends_pass (s : State) (o : Out) (f : Frame) (down : ∀ x, o = .leave x 
       | thrown no e => exact ⟨here _ _, by simp [heldExit]⟩
       | leave x => exact ⟨here _ _, goesOn _ rfl rfl⟩
 
-theorem ends_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog))) :
-    Ends s (s.start breaks opens) := by
+theorem ends_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog)))
+    {by_ : By} : Ends s (s.start breaks opens by_) := by
   unfold start
   split
   · exact (s.keeps_report _ _).ends

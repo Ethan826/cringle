@@ -7,6 +7,14 @@ what is true of every stack that a run can reach: where an exit goes, and which 
 closed. All of them are checks that compute, so a search can test them. -/
 namespace Cringle.Tracked
 
+/-- The two sources of an error that ends the run. No `catch` of the program sees it. -/
+@[simp] def By.endsRun : By → Bool
+  | .runner | .unanswered => true
+  | _ => false
+
+theorem By.either {by_ : By} (ends : by_.endsRun = true) : by_ = .runner ∨ by_ = .unanswered := by
+  cases by_ <;> simp_all
+
 /-- The recovery that an exit goes to. Without one, it goes to the end of the run. -/
 def Exit.target : Exit → Option Id
   | .stop _ to => to

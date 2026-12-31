@@ -241,11 +241,12 @@ theorem Told.noteAll {s : State} {errors : List (Nat × Err)} (h : Told s errors
 
 /-! ## An error is thrown -/
 
-theorem throw_way (now : Now) (no : Nat) (e : Err) {by_ : By} (inRun : by_ ≠ .runner) :
+theorem throw_way (now : Now) (no : Nat) (e : Err) {by_ : By} (inRun : by_.endsRun = false) :
     (now.throw no e by_).way = .throws no e ∨ (now.throw no e by_).way = .held no e := by
   unfold Now.throw
   split
-  · exact absurd rfl inRun
+  · exact Bool.noConfusion inRun
+  · exact Bool.noConfusion inRun
   · exact .inl rfl
   · split
     · exact .inr rfl

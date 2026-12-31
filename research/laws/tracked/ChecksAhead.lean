@@ -19,7 +19,7 @@ proves. -/
 def looksWhenDue (before : Now) (e : Event) (after : Now) (future : Trace) : Bool :=
   match e with
   | .began _ _ shielded => !mustLook before && shielded = !canLook before.layers
-  | .raised _ _ .runner => before.canceled.isNone
+  | .raised _ _ .runner | .raised _ _ .unanswered => before.canceled.isNone
   | .cancel _ => before.way = .runs || future.head? ≠ some .seen
   | _ => !(isCheckpoint e && mustLook after) || (afterRecords e future).head? = some .seen
 
@@ -205,7 +205,7 @@ theorem react_noStep {now : Now} {e : Event} (h : ∀ step, now.way ≠ .waits s
 
 /-- An event for which `looksWhenDue` and `isTimely` ask nothing. -/
 def isPlain : Event → Bool
-  | .seen | .began .. | .cancel _ | .raised _ _ .runner => false
+  | .seen | .began .. | .cancel _ | .raised _ _ .runner | .raised _ _ .unanswered => false
   | e => !isCheckpoint e
 
 theorem isAwaited_of_noStep {now : Now} (h : ∀ step, now.way ≠ .waits step) (e : Event) :

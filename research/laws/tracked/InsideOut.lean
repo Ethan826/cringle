@@ -13,13 +13,13 @@ namespace State
 /-! ## The announced program runs, and the host answers -/
 
 theorem follows_start {s : State} (h : Sure s) (breaks : Option Err)
-    {opens : Option (Id × (Val → Prog))} (lined : ∀ id, (Mode.wait id opens).lined) :
-    Follows (s.start breaks opens) := by
+    {opens : Option (Id × (Val → Prog))} {by_ : By} (lined : ∀ id, (Mode.wait id opens).lined) :
+    Follows (s.start breaks opens by_) := by
   unfold start
   split
   · exact follows_report h _ _
   · exact follows_look h _
-  · have thrown := sure_throw h (by assumption) .runner
+  · have thrown := sure_throw h (by assumption) by_
     exact follows_sure ⟨⟨thrown.fine, thrown.known, thrown.guarded⟩, thrown.free⟩ rfl
   · have began (shielded : Bool) :=
       h.toSteady.emit (e := .began s.fresh opens.isSome shielded)

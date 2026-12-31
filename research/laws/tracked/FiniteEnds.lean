@@ -61,14 +61,16 @@ theorem opens (f : Frame) {k : Stack} {p : Prog} {s : State}
 
 /-- A step of the host ends, and an open gives its release to the scope. -/
 theorem getsThrough_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog)))
+    {by_ : By}
     (owns : ∀ scope release, opens = some (scope, release) → ∀ step v,
       Later EndsBelow s.stack (State.own scope ⟨step, release v⟩ s.stack))
-    (distinct : Distinct (namesIn (s.start breaks opens).stack) (s.start breaks opens).fresh) :
-    GetsTo (Returns EndsBelow s.stack) (s.start breaks opens) := by
-  have same := State.same_start s breaks opens
-  by_cases isOut : IsOut (s.start breaks opens)
+    (distinct : Distinct (namesIn (s.start breaks opens by_).stack)
+      (s.start breaks opens by_).fresh) :
+    GetsTo (Returns EndsBelow s.stack) (s.start breaks opens by_) := by
+  have same := State.same_start s breaks opens (by_ := by_)
+  by_cases isOut : IsOut (s.start breaks opens by_)
   · exact getsOut isOut same rfl distinct
-  have waits : (s.start breaks opens).mode = .wait s.fresh opens := by
+  have waits : (s.start breaks opens by_).mode = .wait s.fresh opens := by
     unfold State.start at isOut ⊢
     split at isOut
     · exact absurd (State.isOut_leave _ _) isOut
@@ -77,12 +79,12 @@ theorem getsThrough_start (s : State) (breaks : Option Err) (opens : Option (Id 
     · simp_all [State.emit]
   refine .move fun i answers => .here ?_
   have next := distinct_step distinct i
-  have heard := (State.stack_hear (s.start breaks opens) i.cancel).trans same.stack
-  have rule : step i (s.start breaks opens) =
-      ((s.start breaks opens).hear i.cancel).answer s.fresh opens i.reply := by
+  have heard := (State.stack_hear (s.start breaks opens by_) i.cancel).trans same.stack
+  have rule : step i (s.start breaks opens by_) =
+      ((s.start breaks opens by_).hear i.cancel).answer s.fresh opens i.reply := by
     unfold step; rw [waits]
   rw [rule] at next ⊢
-  generalize (s.start breaks opens).hear i.cancel = s₁ at heard next ⊢
+  generalize (s.start breaks opens by_).hear i.cancel = s₁ at heard next ⊢
   suffices IsOut (s₁.answer s.fresh opens i.reply) ∧
       Later EndsBelow s.stack (s₁.answer s.fresh opens i.reply).stack from
     ⟨this.1, this.2, next⟩

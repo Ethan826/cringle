@@ -511,3 +511,10 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 135. 2026-12-31. (1) The coordinator may commit the evidence page, the README of the tracked model and the handoff page locally on
      `rule-10`, with the results of `400ed42`. (2) A fresh agent attacks the new words of C0b, compares them with the Lean code and
      reads the new prose, for an estimated 100,000 to 150,000 tokens. It may run `proof.yml` as often as it needs. "Yes."
+136. 2026-12-31. (1) C0b gets its rule from before decision 133 back, with the new limit that a request nobody answers, or a
+     resource without a scope, is recorded with a source of its own, `unanswered`, about which C0b says nothing. This replaces the
+     words of decision 133. (2) C0 says where that source must and must not appear, and `By` gets the new case. (3) The grammar
+     `unanswered` gets the four missing cases, and `mutants.txt` the invented failures and the mistake in a clause. (4) The
+     coordinator repairs the wrong sentences that the reader found. It may commit this locally on `rule-10` and push to the
+     throwaway branch `check/unanswered` until its runs are green, and then deletes that branch. It stops to ask at 200,000
+     tokens. "Yes."

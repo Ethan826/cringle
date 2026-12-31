@@ -294,8 +294,9 @@ theorem steady_holds {r : Region} {s : State} (h : Built r s.stack) (o : Out) {f
   | _ => cases o <;> exact ⟨r, h, trivial⟩
 
 theorem steady_start {r : Region} {s : State} (h : Built r s.stack) (breaks : Option Err)
-    {opens : Option (Id × (Val → Prog))}
-    (finite : ∀ step, r.Runs s.stack (.wait step opens)) : Steady (s.start breaks opens) := by
+    {opens : Option (Id × (Val → Prog))} {by_ : By}
+    (finite : ∀ step, r.Runs s.stack (.wait step opens)) :
+    Steady (s.start breaks opens by_) := by
   unfold State.start
   split
   · exact steady_out h (State.same_report s _ _) ⟨_, rfl⟩

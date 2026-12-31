@@ -229,8 +229,9 @@ theorem carries_pass {s : State} (h : WaitsOnly ok last s.stack) (o : Out) {f : 
   | _ => cases o <;> exact ⟨h, trivial⟩
 
 theorem carries_start {s : State} (h : WaitsOnly ok last s.stack) (breaks : Option Err)
-    {opens : Option (Id × (Val → Prog))} (code : ∀ id, (Mode.wait id opens).hasOnly ok) :
-    Carries ok last (s.start breaks opens) := by
+    {opens : Option (Id × (Val → Prog))} {by_ : By}
+    (code : ∀ id, (Mode.wait id opens).hasOnly ok) :
+    Carries ok last (s.start breaks opens by_) := by
   unfold start
   split
   · exact (out_report s _ _).carries h

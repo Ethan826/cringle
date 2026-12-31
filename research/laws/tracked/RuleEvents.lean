@@ -159,13 +159,14 @@ theorem adds_pass (s : State) (o : Out) (f : Frame) : Adds s (s.pass o f) := by
   | callee id => exact .one (.left id .generator .finished)
   | _ => cases o <;> exact .none
 
-theorem adds_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog))) :
-    Adds s (s.start breaks opens) := by
+theorem adds_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog)))
+    {by_ : By} (ends : by_.endsRun = true := by rfl) : Adds s (s.start breaks opens by_) := by
   unfold start
   split
   · exact adds_report s _ _
   · exact adds_look s _
-  · exact (adds_throw s _ (by_ := .runner) (by simp)).trans .none
+  · have other : by_ ≠ .host := by rcases By.either ends with rfl | rfl <;> simp
+    exact (adds_throw s _ other).trans .none
   · exact .one (.began ..)
 
 theorem adds_unanswered (s : State) : Adds s s.unanswered := by

@@ -12,7 +12,7 @@ The proofs in the folder above are about an older model.
 | [Step.lean](Step.lean) | What each step does to that state |
 | [Meaning.lean](Meaning.lean) | What a program means, for C0 |
 | [ClaimOfMeaning.lean](ClaimOfMeaning.lean) | C0: a run does what its program says |
-| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: each step records the first cancellation, if the run is not over, the awaited answer and a failure of the runner that counts, also at a request that nobody answers |
+| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: each step records the first cancellation, if the run is not over, the awaited answer, and a failure of the runner where a step of the host would start outside the library's cleanup |
 | [Reading.lean](Reading.lean) | The reader of a trace. Before each event it knows what is under way and which blocks are open. |
 | [Announce.lean](Announce.lean) | Programs with extra lines that say what comes next |
 | [Ending.lean](Ending.lean) | C1d and C1e, about when a run ends |
@@ -61,7 +61,7 @@ bun tools/lean-parts.mjs run mutants-0     # a quarter of the planted mistakes, 
 comparison and all four quarters on each push. [searches.txt](searches.txt) lists the searches,
 and [comparisons.txt](compare/comparisons.txt) the comparisons. Each line of
 [mutants.txt](mutants.txt) changes the model or a claim, and names the claims that must then be
-false for some run. The check fails if other claims are false, or fewer. The list has 93 planted
+false for some run. The check fails if other claims are false, or fewer. The list has 99 planted
 mistakes, and one line that adds only a space, as a control. 15 of the lines plant the same
 mistake in the machine and in the reader of C0, or in the programs that both read. For 14 of
 these, C0 stays true, so another claim has to be false. For one line, a loop that stalls, no
@@ -106,8 +106,9 @@ claim is false (see Limits).
 - The model does not cover the stack limit of rule 11 or the state of `handleWith`.
 - On 2026-12-31 we compared the prototype with the model on ten bounded sets of programs,
   108,281 runs on Node, with values, errors and loops. They agreed on every run. In the tenth set,
-  some requests have no handler. With the old model, which let a `catch` take that error, 577 runs
-  of that set differed, and the other nine sets still agreed. The comparison
+  some requests have no handler, and some resources have no scope. The old model threw an exception
+  there, which a `catch` or a plain `finally` of the program could see. With that model, 577 of its
+  4,412 runs of that set differed, and the other nine sets still agreed. The comparison
   leaves out failures of the runner, and all but a few programs that throw one error value twice.
   In some of these the prototype and the model list the error in different places, which rule 5
   allows ([F44, F57](../../../docs/findings.md)).
@@ -117,4 +118,8 @@ of the claims, and these files have that form ([decision 85](../../../docs/decis
 the fourth, C1c and C3 got stricter. Ethan reads each claim by itself once it has passed an
 attack. C0b changed after its first attack. Ethan approved the new form before the second attack, which
 found no run that breaks it and one more limit. On 2026-12-30 Ethan approved new words for a request
-that nobody answers. No agent has attacked those yet.
+that nobody answers. An agent then found a wrong machine that they accepted. Outside cleanup it
+starts no step of the host, and reports the error `unhandled` for each one. On 2026-12-31 Ethan
+approved the earlier rule again. If nobody answers a request, the trace now names `unanswered` as the
+source of the error, and only C0 says where that must and must not appear. No agent has attacked this
+form yet.

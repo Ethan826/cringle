@@ -167,8 +167,8 @@ theorem numbered_pass (s : State) (o : Out) (f : Frame) :
 
 /-! ## Code runs -/
 
-theorem same_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog))) :
-    SameStack s (s.start breaks opens) := by
+theorem same_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog)))
+    {by_ : By} : SameStack s (s.start breaks opens by_) := by
   unfold start
   split
   · exact same_report s _ _

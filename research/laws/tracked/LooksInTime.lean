@@ -110,9 +110,9 @@ theorem calm_note {s : State} (h : Calm s.trace) (es : List (Nat × Err)) :
   | nil => exact fun _ h => h
   | cons e es ih => exact fun _ h => ih _ (calm_notice h _)
 
-theorem calm_throw {s : State} (h : Calm s.trace) (e : Err) {by_ : By} (inRun : by_ ≠ .runner) :
-    Calm (s.throw e by_).trace :=
-  h.plain (by cases by_ <;> first | rfl | exact absurd rfl inRun)
+theorem calm_throw {s : State} (h : Calm s.trace) (e : Err) {by_ : By}
+    (inRun : by_.endsRun = false) : Calm (s.throw e by_).trace :=
+  h.plain (by cases by_ <;> first | rfl | exact Bool.noConfusion inRun)
 
 theorem calm_report {s : State} (h : Calm s.trace) (x : Exit) (e : Err) :
     Calm ((({ s with fresh := s.fresh + 1 }.emit [.raised s.fresh e .library]).note
@@ -313,7 +313,8 @@ theorem calm_pass {s : State} {o : Out} {f : Frame} {k : Stack} (inStep : InStep
 
 /-- A step starts only where the runner need not look, and it knows whether it is shielded. -/
 theorem onTime_start {s : State} (h : Calm s.trace) (mid : Mid s .runs []) (breaks : Option Err)
-    (opens : Option (Id × (Val → Prog))) : OnTime (s.start breaks opens) := by
+    (opens : Option (Id × (Val → Prog))) {by_ : By}
+    (ends : by_.endsRun = true := by rfl) : OnTime (s.start breaks opens by_) := by
   have way := mid.at_.1
   have awaited : isAwaited (read s.trace) (.began s.fresh opens.isSome (!isFree s.stack)) = true :=
     isAwaited_of_noStep h.idle _
@@ -327,9 +328,9 @@ theorem onTime_start {s : State} (h : Calm s.trace) (mid : Mid s .runs []) (brea
       cases same : s.aborted with
       | none => rfl
       | some reason => exact (unlooked reason same).elim
-    refine .inr (.inl ⟨h.toTimely.snoc (e := .raised s.fresh e .runner) ?_ ?_ ?_ ?_,
+    refine .inr (.inl ⟨h.toTimely.snoc (e := .raised s.fresh e by_) ?_ ?_ ?_ ?_,
       Awaited.react (.inl h.idle) ?_⟩)
-    · simp [looksWhenDue, Now.before, canceled]
+    · rcases By.either ends with rfl | rfl <;> simp [looksWhenDue, Now.before, canceled]
     · simp [isTimely]
     · exact isAwaited_of_noStep h.idle _
     all_goals simp

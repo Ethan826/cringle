@@ -118,7 +118,7 @@ test("lean parts: refuses lists that lost an entry", () => {
   const searches = whole.searches.slice(1);
   const comparisons = whole.comparisons.slice(1);
   assert.deepEqual(checkPlan({ mutants, searches, comparisons }), [
-    "93 mutants, expected 94",
+    "99 mutants, expected 100",
     "15 searches, expected 16",
     "9 comparisons, expected 10",
   ]);
@@ -126,7 +126,7 @@ test("lean parts: refuses lists that lost an entry", () => {
 test("lean parts: refuses a mutant that is listed twice", () => {
   const mutants = [...whole.mutants.slice(1), whole.mutants[1]];
   assert.deepEqual(checkPlan({ ...whole, mutants }), [
-    "93 mutants, expected 94",
+    "99 mutants, expected 100",
   ]);
 });
 test("lean parts: the workflow starts exactly the listed parts", () => {

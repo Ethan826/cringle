@@ -248,8 +248,8 @@ theorem takes_pass (s : State) (o : Out) (f : Frame) : Takes s (s.pass o f) := b
   | callee id => exact .none [.left id .generator .finished] rfl rfl rfl rfl
   | _ => cases o <;> exact .same
 
-theorem takes_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog))) :
-    Takes s (s.start breaks opens) := by
+theorem takes_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog)))
+    {by_ : By} : Takes s (s.start breaks opens by_) := by
   unfold start
   split
   · exact takes_report s _ _

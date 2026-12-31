@@ -97,7 +97,7 @@ def runsOnlyOpenCode (may : Restart) (before : Now) (e : Event) : Bool :=
   | .owned _ scope => reaches (.body scope .scope)
   | .stopped _ (some b) => reaches (.body b .recovery)
   | .caught _ => (before.way matches .throws ..)
-  | .raised _ _ .runner => isRunning && canLook before.layers
+  | .raised _ _ .runner | .raised _ _ .unanswered => isRunning && canLook before.layers
   | .raised _ .endedEarly .library => (closedBy before.layers).isSome
   | .raised _ .refused .library => isRunning && (closedBy before.layers).isSome
   | .raised _ err by_ => isRunning || before.way = .fails err by_

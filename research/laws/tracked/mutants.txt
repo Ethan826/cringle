@@ -45,7 +45,7 @@ Step.lean|s.reserve fun scope => s.start breaks (some (scope, release))|s.reserv
 Step.lean|    ~ f :: k => { s with stack := k }.pass o f|    ~ f :: k => if (match f, o with ~ .next g, .leave _ => (g 0 matches .forever _) ~ _, _ => false) then s else { s with stack := k }.pass o f|planted neverCloses: a canceled loop never settles|C1d|3|loops
 Step.lean|if isAbortOf e reason then .cancelled reason else .defect no e\n      ~ none|.defect no e\n      ~ none|decision 59: the abort reason thrown by plain code is a defect|C0,C5
 Step.lean|  ~ .throws e, _, _, _ => (s.throw e .code).endBlock (.thrown s.fresh e)|  ~ .throws _, _, _, _ => s.look (.value 0)|F26: the error of reading a tag is lost|C0,C1a|4|errors
-Step.lean|(s.throw e .runner).leave (.defect s.fresh e)|(s.throw e .runner).go [] (.out (.leave (.defect s.fresh e)))|F21: a failure of the runner leaves the program open|C0,C1a,C2b
+Step.lean|(s.throw e by_).leave (.defect s.fresh e)|(s.throw e by_).go [] (.out (.leave (.defect s.fresh e)))|F21: a failure of the runner leaves the program open|C0,C1a,C2b
 Step.lean|[.began s.fresh opens.isSome !free]|[.began s.fresh opens.isSome false]|a step in cleanup gets the aborted signal|C0,C0b,C3
 Step.lean|    stack := own scope ⟨s.fresh, cleanup⟩ s.stack }|    stack := s.stack }|addFinalizer forgets its cleanup|C0,C2b|4|errors
 Reading.lean|    ~ _, _, _ => { now with layers := rest }|    ~ _, _, _ => { now with layers := match closedBy rest with\n      ~ some x => closeCallers x rest\n      ~ none => rest }|FIRST WORDING A1: a helper that jumps closes the generator that goes on|C1b,C1c,C3|4|restarts
@@ -85,10 +85,16 @@ Step.lean|  ~ .fail e =>\n    let s := s.emit [.ended step (.fail e)]|  ~ .fail 
 Step.lean|  ~ none, some reason => { s with aborted := some reason }.emit [.cancel reason]|  ~ none, some cause =>\n    let reason := Err.abortError cause\n    { s with aborted := some reason }.emit [.cancel reason]|A5: the machine changes the reason of a cancellation|C0b
 Step.lean|def start (p : Prog) : State := { mode := .ready p }|def start (p : Prog) : State := step { cancel := some (.user 1) } { mode := .ready p }|a run starts as if the caller had canceled|C0b
 Step.lean|(s.hear i.cancel).answer id opens i.reply|(s.answer id opens i.reply).hear i.cancel|the machine hears a cancellation after the answer|C0b
-Step.lean|  ~ _, _, true, some e => (s.throw e .runner).leave (.defect s.fresh e)|  ~ _, _, true, some _ => s|the machine waits while the runner fails|C0b,C1e
+Step.lean|  ~ _, _, true, some e => (s.throw e by_).leave (.defect s.fresh e)|  ~ _, _, true, some _ => s|the machine waits while the runner fails|C0b,C1e
 Step.lean|  ~ .pending => s|  ~ .pending => s.emit [.ended step .pending]|the machine records an answer that has not come|C0b
-Step.lean|  ~ _, _, true, some e => (s.throw e .runner).leave (.defect s.fresh e)|  ~ _, _, true, some _ => (s.throw (.unreadable 0) .runner).leave (.defect s.fresh (.unreadable 0))|the machine records another error of the runner|C0b
+Step.lean|  ~ _, _, true, some e => (s.throw e by_).leave (.defect s.fresh e)|  ~ _, _, true, some _ => (s.throw (.unreadable 0) .runner).leave (.defect s.fresh (.unreadable 0))|the machine records another error of the runner|C0b
 Step.lean|  ~ _, some _, true, _ => s.look (.value 0)\n|  ~ _, some _, true, none => s.look (.value 0)\n|a failure of the runner counts after a cancellation|C0,C0b,C3|20000|values 4 77
-Step.lean|if isFree s.stack then s.start (some .unhandled) none else s.throw|s.throw|unanswered: the program can catch a request that nobody answers|C0|3|unanswered
-Step.lean|then s.start (some .unhandled) none else|then (s.throw .unhandled .runner).leave (.defect s.fresh .unhandled) else|unanswered: the runner does not look for a cancellation first|C0,C3|3|unanswered
-Step.lean|then s.start (some .unhandled) none else|then s.start (some .refused) none else|unanswered: the failure is recorded with another error|C0,C0b|3|unanswered
+Step.lean|if isFree s.stack then s.start (some .unhandled) none .unanswered else s.throw|s.throw|unanswered: the program can catch a request that nobody answers|C0|3|unanswered
+Step.lean|then s.start (some .unhandled) none .unanswered else|then (s.throw .unhandled .unanswered).leave (.defect s.fresh .unhandled) else|unanswered: the runner does not look for a cancellation first|C0,C3|3|unanswered
+Step.lean|then s.start (some .unhandled) none .unanswered else|then s.start (some .refused) none .unanswered else|unanswered: the failure is recorded with another error|C0|3|unanswered
+Step.lean|then s.start (some .unhandled) none .unanswered else|then s.start (some .unhandled) none else|unanswered: the failure is recorded as one of the runner|C0,C0b|3|unanswered
+Step.lean|if isFree s.stack then s.start (some .unhandled) none .unanswered else s.throw|if isFree s.stack && !s.stack.any (· matches .clause _) then s.start (some .unhandled) none .unanswered else s.throw|unanswered: the program can catch a request that a clause makes and nobody answers|C0|3|unanswered
+Step.lean|  ~ .host => s.start breaks none|  ~ .host => s.start (some .unhandled) none|unanswered: each step of the host fails as if the runner did|C0b|3|unanswered
+Step.lean|  ~ .host => s.start breaks none|  ~ .host => s.start (some .unhandled) none .unanswered|unanswered: each step of the host fails as if nobody answered a request|C0|3|unanswered
+Step.lean|s.start breaks (some (scope, release))|s.start (some .unhandled) (some (scope, release))|unanswered: each open fails as if the runner did|C0b|3|unanswered
+Step.lean|s.start breaks (some (scope, release))|s.start (some .unhandled) (some (scope, release)) .unanswered|unanswered: each open fails as if it had no scope|C0|3|unanswered

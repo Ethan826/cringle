@@ -473,12 +473,13 @@ theorem orderly_pass {s : State} {o : Out} {f : Frame} {k : Stack} (inStep : InS
 /-! ## Code runs, and the host answers -/
 
 theorem orderly_start {s : State} (h : Orderly s) (mid : Mid s .runs []) (breaks : Option Err)
-    (opens : Option (Id × (Val → Prog))) : Orderly (s.start breaks opens) := by
+    (opens : Option (Id × (Val → Prog))) {by_ : By} :
+    Orderly (s.start breaks opens by_) := by
   unfold start
   split
   · exact orderly_report h _ _
   · exact orderly_look h (fun free => by rw [mid.canLook, free]) _ (.inl fun _ => trivial)
-  · exact orderly_apart h (.raised s.fresh _ .runner)
+  · exact orderly_apart h (.raised s.fresh _ by_)
   · exact orderly_apart h (.began s.fresh _ _)
 
 theorem orderly_unanswered {s : State} (h : Orderly s) (mid : Mid s .runs []) :

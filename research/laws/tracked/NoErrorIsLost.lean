@@ -288,16 +288,17 @@ theorem keeps_stop {s : State} (h : Told s []) (quiet : s.isQuiet) (mid : Mid s 
       ⟨rfl, inside⟩) (by simp)
 
 theorem keeps_start {s : State} (h : Told s []) (quiet : s.isQuiet) (mid : Mid s .runs [])
-    (bare : isBare s.stack = true) (breaks : Option Err) (opens : Option (Id × (Val → Prog))) :
-    KeepsErrors (s.start breaks opens) := by
+    (bare : isBare s.stack = true) (breaks : Option Err) (opens : Option (Id × (Val → Prog)))
+    {by_ : By} (ends : by_.endsRun = true := by rfl) : KeepsErrors (s.start breaks opens by_) := by
   have easy := easy_of_way mid.at_.1 (.inl rfl)
   unfold State.start
   split
   · exact keeps_refuse h quiet mid _
   · exact keeps_look (o := .value 0) h ⟨mid, bare⟩ quiet
   · rename_i e _ _ _
-    have told := h.event (e := .raised s.fresh e .runner) (fair_thrown easy _ _ (by simp))
-      ((throw_errors _ _ _ _ (by simp)).trans (run_errors _))
+    have other : by_ ≠ .library := by rcases By.either ends with rfl | rfl <;> simp
+    have told := h.event (e := .raised s.fresh e by_) (fair_thrown easy _ _ other)
+      ((throw_errors _ _ _ _ fun _ _ _ => other).trans (run_errors _))
     exact ⟨told.of (.refl _), quiet_emit quiet⟩
   · exact ⟨(h.easy (e := .began ..) easy rfl).of (.refl _), quiet_emit quiet⟩
 

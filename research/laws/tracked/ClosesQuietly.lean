@@ -75,11 +75,11 @@ theorem quietly_hear {s : State} (h : Quietly s) (cancel : Option Err) :
 /-- Code that runs may throw, and so may a step that failed or a cleanup that failed. -/
 theorem quietly_throw {s : State} {e : Err} {by_ : By} (h : Quietly s)
     (way : (read s.trace).way = .runs ∨ (read s.trace).way = .fails e by_)
-    (inRun : by_ ≠ .runner) (plain : isRefusal e by_ = false) : Quietly (s.throw e by_) := by
+    (inRun : by_.endsRun = false) (plain : isRefusal e by_ = false) : Quietly (s.throw e by_) := by
   refine quietly_emit h ?_
   unfold Allowed runsOnlyOpenCode
   cases by_ with
-  | runner => exact absurd rfl inRun
+  | runner | unanswered => exact Bool.noConfusion inRun
   | library =>
     cases e <;> simp [isRefusal] at plain <;> rcases way with way | way <;>
       simp [Now.before, way]
@@ -403,7 +403,8 @@ theorem quietly_asks {s : State} {e : Event} {b : Id} {kind : Kind} (h : Quietly
   | _ => exact absurd asks id
 
 theorem quietly_start {s : State} (h : Quietly s) (mid : Mid s .runs []) (breaks : Option Err)
-    (opens : Option (Id × (Val → Prog))) : Quietly (s.start breaks opens) := by
+    (opens : Option (Id × (Val → Prog))) {by_ : By}
+    (ends : by_.endsRun = true := by rfl) : Quietly (s.start breaks opens by_) := by
   have way := mid.at_.1
   unfold start
   split
@@ -412,7 +413,8 @@ theorem quietly_start {s : State} (h : Quietly s) (mid : Mid s .runs []) (breaks
   · rename_i e free _ _
     refine quietly_emit (s := { s with fresh := s.fresh + 1 }) h ?_
     have looks : canLook (read s.trace).layers = true := mid.canLook.trans free
-    simp [Allowed, runsOnlyOpenCode, Now.before, way, looks]
+    rcases By.either ends with rfl | rfl <;>
+      simp [Allowed, runsOnlyOpenCode, Now.before, way, looks]
   · rename_i open_ _ _
     refine quietly_emit (s := { s with fresh := s.fresh + 1 }) h ?_
     have none : closedBy (read s.trace).layers = none := by
@@ -424,7 +426,7 @@ theorem quietly_start {s : State} (h : Quietly s) (mid : Mid s .runs []) (breaks
     simp [Allowed, runsOnlyOpenCode, Now.before, way, none]
 
 theorem quietly_throw_running {s : State} (h : Quietly s) (mid : Mid s .runs []) (e : Err)
-    (by_ : By) (inRun : by_ ≠ .runner) (plain : isRefusal e by_ = false) :
+    (by_ : By) (inRun : by_.endsRun = false) (plain : isRefusal e by_ = false) :
     Quietly (s.throw e by_) := quietly_throw h (.inl mid.at_.1) inRun plain
 
 theorem quietly_stop {s : State} (h : Quietly s) (mid : Mid s .runs []) (reason : Stop) :
