@@ -500,3 +500,7 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      coordinator may commit this locally and run it on the throwaway branch `check/exact`. (3) It may start on
      the correction of the Lean model. It brings Ethan the new wording of C0b before it changes that proof, and stops to
      ask if the cost passes 300,000 tokens. "Yes."
+133. 2026-12-30. (1) The new words of C0b are approved as the statement to prove: the runner's failure is also recorded where
+     nobody answers a request, or where a resource has no scope, with the error `unhandled`. The limit is that the machine could
+     record it wrongly, which C0 has to rule out. The draft is `followsWorld` in `cringle-runs/model-rule10`. (2) The coordinator may
+     commit the handoff page and the new message in `compare/names.mjs` locally. "Yes to both."

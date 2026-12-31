@@ -1,4 +1,4 @@
-# Cringle checkpoint, 2026-12-29
+# Cringle checkpoint, 2026-12-30
 
 Read this page first, then the [plan](docs/plan.md) and the
 [design](docs/design.md). If this page disagrees with `git log` or the files,
@@ -34,9 +34,24 @@ approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of th
 
 ## Resume here
 
-**State on 2026-12-29.** `main` on GitHub has the proof of C0b ([decision 122](docs/decisions.md)). All three
-workflows passed on it before the push. The drafts in `docs/tasks` that Git does not know stay out. `R`
-stands for `~/Desktop/projects/cringle-runs`.
+**State on 2026-12-30.** `main` is at `db24460`, with the proof of C0b, and all its runs passed. The work since then is on the
+local branch `rule-10`, in the commits `10ba09c`, `e4c48bd` and `f32ea54` and one more with this page. Nothing of it is on `main`. The drafts in `docs/tasks` that Git does not know
+stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
+
+**Do these first**, in this order.
+
+1. Read the runs of `check/exact` on `f32ea54`. Check passed. The comparison with the model failed, for the reason given
+   below. Search passed. Read the rest of Lean, and then delete the branch.
+2. Done: Ethan approved the new words of C0b ([decision 133](docs/decisions.md)). They are `followsWorld` in
+   `R/model-rule10/ModelTrial.lean`. No fresh agent has attacked them.
+3. Correct the model ([decision 132](docs/decisions.md)), for 150,000 to 300,000 tokens. Stop and ask above that. Change `Step.lean`,
+   `ClaimOfWorld.lean`, the three `.nobody` cases of `ClaimOfMeaning.lean` and the comment on `unhandled` in `Program.lean`. Then
+   repair the proofs that have a case for `ask` or `reserve`, by the example of their case for `start`. Add programs to the comparison
+   without an outer handler and scope, and with two operations of one text key. First run them with only one side fixed, so that a
+   difference shows.
+4. Bring Ethan the wording of C7 and then C0, one at a time.
+5. Before the push to `main`: the full runs, a reader for the changed words and statements, and Ethan's OK. The prose of
+   `docs/layers.md` was rewritten from one audit, and nobody has read the rewrite.
 
 Of the twelve claims, all but C0 have a proof for the Lean model.
 
@@ -51,7 +66,7 @@ nine runs of `proof.yml`. C0 refused none of 1,161,896 traces from 368,000 progr
 with one altered event it accepted 248,717. Of those, 248,288 are runs of the program, 429 end inside a step,
 and none is anything else. The old reader had 16,668 such traces. The results are in
 `R/attack-c0-again/full.txt`. The separate tests of nesting, cut traces and events after the end were not
-repeated. **Do not bring C0 to Ethan yet.** A second
+repeated. **Do not bring C0 to Ethan before the model is corrected.** A second
 reader of `rule-10` found that the Lean model, and C0 with it, let a `catch` in the program take the error of a
 request that nobody answers (`Step.lean`, `ask`, and `ClaimOfMeaning.lean`, `.nobody`). Rule 10 says that no `catch`
 outside cleanup sees it. The comparison did not show this, because each of its programs has a handler and a scope around it.
@@ -61,11 +76,14 @@ Rule 10 is approved, and the prototype follows it on the local branch `rule-10` 
 on `e4c48bd`, also a search with two operations of one key. The branch is not ready for `main`. Open from the reader's report:
 
 - the model, as above. The plan: outside cleanup, `ask` and `reserve` in `Step.lean` end the run as `start` does when the
-  runner fails, with `.raised _ .unhandled .runner`, and look for a cancellation first. The reading of a trace then needs no
-  change. The statement of C0b does, since it says that the runner fails only if the world says so. The draft of C0
+  runner fails, with `.raised _ .unhandled .runner`, and look for a cancellation first. The reading of a trace can then stay as it is. The statement of C0b has to change, since it says that the runner fails only if the world says so. The draft of C0
   changes in its three `.nobody` cases. About twenty files of proofs have a case for it. The key in the model
   is a number for each operation, so the comparison can give two operations one text key;
 - a second round of the prose review, if Ethan wants one.
+- the comparison failed on `f32ea54` in 720 of 17,884 runs of the set `errors`, since a missing scope has a new message. The model
+  has one error for a missing handler and a missing scope. `compare/names.mjs` knows the message now. That has not run on GitHub yet;
+- the draft of the changed model and of C0b is in `R/model-rule10`. `make.py` writes it and `try.sh` compiles it on GitHub. It gives
+  the exits of the prototype in five programs, and the new C0b holds for 3,654 programs in 29 worlds, each in two versions.
 
 Done since the report ([decisions 131 and 132](docs/decisions.md)): the design has the new words, `handle` removes only a request with exactly its
 types, a function with only a key is no operation, and there are tests for two loaded copies and for all three old names.

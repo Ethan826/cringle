@@ -10,7 +10,9 @@ export const nameOf = error => {
   if (/^Unexpected request/.test(error.message)) return "refused";
   if (/^A closing finally ended early/.test(error.message))
     return "ended early";
-  if (/^No handler for/.test(error.message)) return "unhandled";
+  // The model has one error for a missing handler and for a missing scope.
+  if (/^No (handler for|scope around) (a|the) request/.test(error.message))
+    return "unhandled";
   return error.message;
 };
 const codes = {
