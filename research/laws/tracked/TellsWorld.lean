@@ -379,6 +379,7 @@ theorem throw_waits (now : Now) (no : Nat) (e : Err) (by_ : By) :
   split
   · rfl
   · rfl
+  · rfl
   · split <;> rfl
   · rfl
 
