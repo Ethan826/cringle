@@ -60,6 +60,51 @@ test("A stop, with code after it", async () => {
   ]);
 });
 
+test("A clause of the wrong handler, and a body that nobody answers", async () => {
+  const ask = of => ({ type: "ask", of });
+  const handle = (of, body) => ({
+    type: "handle",
+    of,
+    clause: leaf("io"),
+    body,
+  });
+  const real = await run(handle(1, handle(0, ask(1))));
+  assert.deepEqual(problemsIn(real), []);
+  const clause = at(real.events, "clause");
+  const [outer, inner] = real.events[clause].blocks
+    .map(block => /^handle (\d+)/.exec(block)?.[1])
+    .filter(Boolean)
+    .slice(-2)
+    .map(Number);
+  assert.equal(real.events[clause].id, outer);
+  const wrong = real.events.with(clause, { ...real.events[clause], id: inner });
+  assert.deepEqual(problemsIn({ ...real, events: wrong }), [
+    `handler ${inner} answered a request that is not its own`,
+  ]);
+  const lost = await run(ask(1));
+  assert.deepEqual(problemsIn(lost), []);
+  assert.equal(lost.primary, "Defect unanswered");
+  const caught = { kind: "catch", id: 9, region: "body", blocks: [] };
+  const resumed = lost.events.toSpliced(-1, 0, caught);
+  assert.match(
+    problemsIn({ ...lost, events: resumed })[0],
+    /^catch9 ran after/,
+  );
+});
+
+test("A closing finally that gets an answer", async () => {
+  const real = await run({ type: "asking", body: leaf("stop") });
+  assert.deepEqual(problemsIn(real), []);
+  const asked = at(real.events, "request");
+  const { of, blocks } = real.events[asked];
+  const [, id] = /^handle (\d+)/.exec(blocks.at(-1));
+  const place = { of, blocks, region: "body" };
+  const answer = { kind: "clause", id: Number(id), ...place };
+  const answered = real.events.toSpliced(asked + 1, 0, answer);
+  const [problem] = problemsIn({ ...real, events: answered });
+  assert.match(problem ?? "", /^clause\d+ ran after stop/);
+});
+
 test("Two steps at once", async () => {
   const real = await run(seq(leaf("io"), leaf("io")), 0, "promise");
   assert.deepEqual(problemsIn(real), []);

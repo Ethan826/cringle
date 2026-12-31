@@ -145,11 +145,37 @@ const orderProblems = (events, errors) => {
   });
 };
 
+/** The handlers of an operation around a place, from the outside in. */
+const handlersAround = ({ of, blocks }) =>
+  blocks.flatMap(block => {
+    const [, handler, own] = /^handle (\d+) of (\d+)$/.exec(block) ?? [];
+    return Number(own) === of ? [Number(handler)] : [];
+  });
+/**
+ * The clause that runs belongs to the nearest handler of the operation that was
+ * asked (rule 10). If the body asks and there is no such handler, no more of it
+ * runs, in a recovery neither.
+ */
+const answerProblems = events =>
+  events.flatMap((event, index) => {
+    const nearest =
+      event.of === undefined ? [] : handlersAround(event).slice(-1);
+    if (event.kind === "clause" && nearest[0] !== event.id)
+      return [`handler ${event.id} answered a request that is not its own`];
+    if (event.kind !== "request" || event.region !== "body" || nearest.length)
+      return [];
+    const next = withoutRestarts(events.slice(index + 1))
+      .filter(isBody)
+      .find(each => !isEdge(each));
+    return next ? [`${nameOf(next)} ran after ${nameOf(event)}`] : [];
+  });
+
 /** Lists what is wrong with a run. */
 export const problemsIn = ({ events, abortedAt, primary, errors }) => [
   ...overlaps(events),
   ...abortProblems(events, abortedAt, primary),
   ...stopProblems(events),
+  ...answerProblems(events),
   ...ownershipProblems(events),
   ...orderProblems(events, errors),
 ];

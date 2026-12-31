@@ -16,7 +16,8 @@ import { runPromiseExit } from "../run.ts";
 import { isFailure } from "../signals.ts";
 
 const makeAsk = operation();
-const ask = makeAsk("ask");
+/** Two operations with one key. Most programs use only the first. */
+const operations = [makeAsk("ask"), makeAsk("ask")];
 const stop = fail({ _tag: "Stop" });
 
 // Every tag that cannot be read throws this one error, so one program can throw
@@ -42,6 +43,8 @@ const nameOf = error => {
   if (error.message === "Stop during cleanup") return "stop in cleanup";
   if (/^Unexpected request/.test(error.message)) return "refused";
   if (/finally ended early/.test(error.message)) return "ended early";
+  if (/^No handler for a request: ask$/.test(error.message))
+    return "unanswered";
   return error.message;
 };
 const nameOfExit = exit => {
@@ -65,6 +68,7 @@ export const modes = ["sync", "promise", "late", "rejecting"];
 const unseen = new Set([
   ...["start", "end", "enter", "leave"],
   ...["stop", "unread", "raise"],
+  ...["request", "clause"],
 ]);
 /** The events that the oracle also predicts, as text. */
 export const logOf = events =>
@@ -129,6 +133,14 @@ export const actual = async (program, abortAt, mode) => {
     ...place,
     blocks: [...place.blocks, name],
   });
+  // The request says who asked and where, so that a clause can record it.
+  // A plain finally asks in a region of its own, since it may ask after an exit
+  // and be refused (rule 2). What answers it is still in the region of the place.
+  const ask = ({ id, of = 0 }, place, region = place.region) =>
+    gen(function* () {
+      events.push({ kind: "request", id, of, ...place, region });
+      return yield* operations[of]({ ...place, of });
+    });
   const compilers = {
     ret: () => succeed(undefined),
     io: ({ id }, place) => host({ kind: "io", id, ...place }),
@@ -167,7 +179,7 @@ export const actual = async (program, abortAt, mode) => {
         events.push({ kind: "unread", id, ...place });
         return yield* stopWithTag(1);
       }),
-    ask: (_, place) => ask(place),
+    ask: (node, place) => ask(node, place),
     acquire: ({ id, how }, place) => {
       const event = { kind: "opening", id, ...place };
       return acquireRelease(host(event, { resource: true }), release(id, how));
@@ -186,12 +198,14 @@ export const actual = async (program, abortAt, mode) => {
       }),
     // A clause runs in the region that asked and owns things where it stands.
     // Its errors go to the code that asked, so they may leave that finally.
-    handle: ({ id, clause, body }, place) => {
-      const answer = handle(ask, ({ region, leaves }) => {
+    handle: ({ id, of = 0, clause, body }, place) => {
+      const answer = handle(operations[of], asked => {
+        events.push({ kind: "clause", id, ...asked });
+        const { region, leaves } = asked;
         const inside = { ...place, region, leaves };
         return compile(clause, inBlock(inside, `clause ${fresh()}`));
       });
-      return answer(compile(body, inBlock(place, `handle ${id}`)));
+      return answer(compile(body, inBlock(place, `handle ${id} of ${of}`)));
     },
     recover: ({ id, body, next }, place) => {
       const recovery = catchTag("Stop", () => {
@@ -237,7 +251,7 @@ export const actual = async (program, abortAt, mode) => {
           return yield* compile(body, place);
         } finally {
           events.push({ kind: "finally", id, ...place });
-          yield* ask(place);
+          yield* ask({ id }, place, `finally of ${id}`);
           events.push({ kind: "asked", id, ...place });
         }
       }),

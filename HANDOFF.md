@@ -52,8 +52,9 @@ with one altered event it accepted 248,717. Of those, 248,288 are runs of the pr
 and none is anything else. The old reader had 16,668 such traces. The results are in
 `R/attack-c0-again/full.txt`. The separate tests of nesting, cut traces and events after the end were not
 repeated. The next step for C0 is to bring it to Ethan. Rule 10 has new words, and the prototype follows them
-([decision 127](docs/decisions.md)). It is on the local branch `rule-10`. Its full runs go to
-`check/rule-10` ([decision 128](docs/decisions.md)). It needs a second reader and a prose review before `main`.
+([decision 127](docs/decisions.md)). It is on the local branch `rule-10`. Its first commit, `10ba09c`, passed every
+run. A search with two operations of one key follows on `check/same-key`, and then a second reader and a prose review
+([decision 130](docs/decisions.md)). The push to `main` needs Ethan's OK. C7 and the Lean model need new words for rule 10.
 
 Do these in order.
 

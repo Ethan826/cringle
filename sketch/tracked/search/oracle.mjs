@@ -137,9 +137,23 @@ export const expected = (program, abortAt, isRejecting = false) => {
     const isCleanup = ({ kind }) => kind === "cleanup";
     return [...inside.filter(isCleanup), ...outer.frames];
   };
-  const ask = env => {
-    const { clause, outer } = env.handler;
-    if (env.closing?.handler === env.handler && env.closing) return refuse();
+  // Nobody answers (rule 10). In cleanup it is an error at the step that asked.
+  // Elsewhere it ends the run, and no catch sees it.
+  const unanswered = env => {
+    if (env.shielded) return thrown("unanswered");
+    return aborted ? canceled : fatal("unanswered");
+  };
+  // The nearest handler of the same operation answers. A handler of another one
+  // changes nothing, also if both operations have the same key.
+  const ask = (env, of = 0) => {
+    const isOutside = handler =>
+      env.closing !== undefined && handler === env.closing.handler;
+    let { handler } = env;
+    while (handler && !isOutside(handler) && handler.of !== of)
+      handler = handler.outer.handler;
+    if (isOutside(handler)) return refuse();
+    if (!handler) return unanswered(env);
+    const { clause, outer } = handler;
     const { shielded } = env;
     const frames = framesFor(env, outer);
     const closing = env.closing && outer.closing;
@@ -164,7 +178,7 @@ export const expected = (program, abortAt, isRejecting = false) => {
     // Only a recovery reads the tag. Without one, this is a stop like any other.
     unread: (_, env) => ({ ...stop(env), isUnread: true }),
     changes: (_, env) => ({ ...stop(env), isUnread: true }),
-    ask: (_, env) => ask(env),
+    ask: ({ of }, env) => ask(env, of),
     acquire: ({ id, how }, env) => {
       const own = () => {
         log.push(`open${id}`);
@@ -184,8 +198,8 @@ export const expected = (program, abortAt, isRejecting = false) => {
       log.push(`then${id}`);
       return evaluate(second, env);
     },
-    handle: ({ clause, body }, env) =>
-      inBlock(body, { ...env, handler: { clause, outer: env } }),
+    handle: ({ of = 0, clause, body }, env) =>
+      inBlock(body, { ...env, handler: { of, clause, outer: env } }),
     recover: ({ id, body, next }, env) => {
       const frame = { kind: "recover" };
       const frames = [frame, ...env.frames];

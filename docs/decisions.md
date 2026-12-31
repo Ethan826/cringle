@@ -484,3 +484,9 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      name of its package. (2) The error of an unanswered request says where its operation was declared. (3) After the
      retrospective, the coordinator may commit this work locally, push that commit to the throwaway branch
      `check/rule-10` for the full runs, and then delete the branch. "Yes."
+129. 2026-12-30. The rule in `AGENTS.md` about the ways in which a step can end also covers a design that Ethan is
+     asked to approve. It asks for planted mistakes against new tests. "Yes."
+130. 2026-12-30. (1) The coordinator may extend the search to two operations with one key, commit that locally with the
+     change of `AGENTS.md`, and run it on the throwaway branch `check/same-key`. (2) Once those runs are green, it may
+     start the second reader, for an estimated 100,000 to 140,000 tokens, and the prose review, for an estimated 100,000
+     to 150,000. "Okay."

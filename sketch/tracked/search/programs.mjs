@@ -3,6 +3,8 @@
 
 const leaf = type => ({ type });
 const acquire = how => ({ type: "acquire", how });
+/** A request of one of two operations that have the same key (rule 10). */
+const askOf = of => ({ type: "ask", of });
 const clauses = {
   works: leaf("io"),
   // Answers without a step, so only the answer itself is a checkpoint (F46).
@@ -38,12 +40,15 @@ const recovered = body => join.recover(body, leaf("ret"));
 const caught = body => join.catch(body, leaf("ret"));
 const finalizer = how => ({ type: "finalizer", how });
 const { failsLast, ...plainClauses } = clauses;
+const handleOf = (of, clause) => body => ({ type: "handle", of, clause, body });
 
 /**
  * Wide has every kind of node but five. Deep has few, so it reaches larger
  * programs. Closing has those three: a program inside a plain finally, a
  * release without an open, and a throw of the abort reason. Tags has the other
  * two: a stop whose tag throws, and one whose tag throws at the second read.
+ * Operations has requests of two operations with one key. The handler around
+ * every program answers only the first, so a request of the second may have none.
  */
 export const grammars = {
   wide: {
@@ -82,6 +87,15 @@ export const grammars = {
     leaves: ["ret", "io", "raise", "stop", "unread", "changes"].map(leaf),
     unary: [wrap.scoped, recovered, caught],
     binary: [last, join.seq, join.ensuring],
+  },
+  operations: {
+    leaves: [...["ret", "io", "halt", "stop"].map(leaf), askOf(0), askOf(1)],
+    // A clause takes a step, or asks for the other operation.
+    unary: [
+      ...[0, 1].map(of => handleOf(of, clauses.works)),
+      ...[0, 1].map(of => handleOf(of, askOf(1 - of))),
+    ],
+    binary: [last, join.seq, join.catch, join.ensuring],
   },
 };
 

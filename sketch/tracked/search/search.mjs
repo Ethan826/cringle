@@ -25,6 +25,7 @@ const programsFor = {
   closing: () => programsUpTo(grammars.closing, limit),
   random: () => randomPrograms(grammars.wide, limit, seed),
   tags: () => programsUpTo(grammars.tags, limit),
+  operations: () => programsUpTo(grammars.operations, limit),
   randomtags: () => randomPrograms(grammars.tags, limit, seed),
 };
 const show = node => {

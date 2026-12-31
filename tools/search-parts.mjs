@@ -27,6 +27,7 @@ export const parts = [
   part("closing-2", "bun", "closing", "6", shown, "2/4"),
   part("closing-3", "bun", "closing", "6", shown, "3/4"),
   part("tags", "bun", "tags", "6", shown),
+  part("operations", "bun", "operations", "6", shown),
   part("random-tags", "bun", "randomtags", "90000", shown),
   part("random-bun", "bun", "random", "90000", shown),
   part("random-node", "node", "random", "20000", shown),
@@ -38,6 +39,7 @@ export const programCounts = {
   deep: 33_390,
   closing: 788_200,
   tags: 100_464,
+  operations: 261_198,
 };
 
 /** The search, limit and share that a report names, and its programs. */

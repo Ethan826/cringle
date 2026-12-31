@@ -15,6 +15,8 @@ run from its events alone:
 - after a stop, the body goes on only in a recovery;
 - a scope that is open owns each resource, releases it once and newest first,
   does nothing else while it releases, and owes nothing when it ends;
+- a clause runs only for its own operation, and only if no nearer handler has that operation. If the
+  body asks and has no such handler around it, no more of the body runs;
 - if the exit lists the error of an `ensuring` body and an error from its cleanup, the body's
   error comes first.
 
@@ -26,7 +28,7 @@ Only the oracle checks those.
 The events record where each step ran, and which scope owns the resource that a step opened. The
 code of the invariants uses neither the program, the library nor the oracle. They exist because
 the library and the oracle once shared a mistake ([F19](../../../docs/findings.md)).
-[invariants.test.mjs](invariants.test.mjs) breaks real runs in sixteen ways and requires a
+[invariants.test.mjs](invariants.test.mjs) breaks real runs in nineteen ways and requires a
 complaint about each.
 
 Every program runs without an abort, and with an abort at each step in four ways:
@@ -38,7 +40,7 @@ bun run search        # part of bun run check
 bun run search:full   # part of bun run verify, about ten minutes
 ```
 
-GitHub Actions also runs `search:full` on each push, in ten parts. A last job checks that the
+GitHub Actions also runs `search:full` on each push, in eleven parts. A last job checks that the
 parts together ran as many programs as the table below says. The parts are listed in
 [tools/search-parts.mjs](../../../tools/search-parts.mjs).
 
@@ -54,6 +56,7 @@ Every program also has an outer scope and an outer handler.
 | closing: programs inside a plain `finally`, up to size 6 | 788,200 | 4,299,728 |
 | closing on Node, up to size 5 | 63,208 | 332,408 |
 | tags: stops whose tag throws or changes, up to size 6 | 100,464 | 331,868 |
+| operations: two operations with one key, up to size 6 | 261,198 | not counted yet |
 | random tags: the same kinds, sizes 6 to 15, a fixed seed | 90,000 | 343,212 |
 | random: every kind of node in wide, sizes 6 to 15, a fixed seed | 90,000 | 821,720 |
 | random on Node | 20,000 | 183,336 |
@@ -74,14 +77,20 @@ throw of the abort reason, a handler that answers without a step, one that throw
 and one whose clause throws in its own `finally`. It leaves out `acquireRelease` and code that
 cancels its own run.
 
+The operations search has requests of two operations that have the same key ([rule
+10](../../../docs/design.md#rules)). Its handlers are for one or the other, and a clause takes a step or asks for the
+other operation. The handler around every program answers only the first, so a request of the second may have
+no answer. Its other kinds are return, a working step, a stop, plain code that cancels the run, `seq`, `catch`,
+`ensuring`, and a plain `finally` that runs a program.
+
 The tags search has a stop whose tag throws when it is read, and one whose tag throws at the
 second read. Both throw the same error, so a program can throw it twice. Its other kinds are
 return, a working step, a plain `throw`, a stop, `scoped`, `seq`, `ensuring`, and a plain
 `finally` that runs a program. A `catch` or a `catchTag` that goes on with nothing counts as one
 there.
 
-[oracle.test.mjs](oracle.test.mjs) runs the shapes of F53 to F56 one by one, since some have a size of more than 6. On the code before the
-fix of F53, seven of its eight tests fail. The other one is no example of F55, which needs a tag that
+[oracle.test.mjs](oracle.test.mjs) runs fourteen shapes for rule 10, and the shapes of F53 to F56 one by one, since some have a size of more than 6. On the code before the
+fix of F53, seven of the eight tests for F53 to F56 fail. The other one is no example of F55, which needs a tag that
 changes.
 
 ## The monad laws
@@ -110,7 +119,7 @@ throws without a step.
   F49](../../../docs/findings.md)).
 - An endless loop. [ending.mjs](../ending.mjs) has those.
 - The values that steps return and handlers answer.
-- More than one operation or tag, `None`, `handleWith` and loops.
+- More than two operations, two operations with one key outside the operations search, more than one tag, `None`, `handleWith` and loops.
 
 Tests in [tracked.mjs](../tracked.mjs) and [adversarial.mjs](../adversarial.mjs)
 cover some of these with examples.

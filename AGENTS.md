@@ -42,8 +42,9 @@ design, and give the rule's number in the test. If no rule covers the case, ask 
 When you fix a defect, run the new test and read why it fails. Apply the fix in
 a later command.
 
-For each fix, list the ways in which a step, a clause, a cleanup and a recovery can end, and run
-the fix with each one.
+For each fix, and for each design before you ask Ethan to approve it, list the ways in which a step,
+a clause, a cleanup and a recovery can end, and run it with each one. Include a program that catches
+the error. When you write new tests, plant mistakes in the code one at a time, and see a test fail for each.
 
 After a fix of the runner, compare it with the Lean model while only one side has the fix. The
 comparison has to report a difference. If it reports none, add programs that show one.

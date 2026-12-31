@@ -30,7 +30,8 @@ one loaded copy of the library. We ran two cases on Node and Bun:
 
 The prototype has no such set now. A request names its operation, and a handler passes on a request of another
 one, as rule 10 says since [decision 127](decisions.md). The first case then ends as a `Defect` that names the key, and the
-second case works. The tests are in [operations.mjs](../sketch/tracked/operations.mjs). A second operation with a taken
+second case works. The tests are in [operations.mjs](../sketch/tracked/operations.mjs), and the operations
+[search](../sketch/tracked/search/README.md) has two operations with one key. A second operation with a taken
 key is no longer refused where it is declared.
 
 ## 2026-12-29, found by the reader of the fixes of F53 to F55

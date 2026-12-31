@@ -28,6 +28,7 @@ jobs:
           - closing-2
           - closing-3
           - tags
+          - operations
           - random-tags
           - random-bun
           - random-node
