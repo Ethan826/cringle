@@ -150,3 +150,25 @@ make(free);
 const generic = <K extends string>(key: K) =>
   // @ts-expect-error nor is a type parameter, which may be a union
   make(key);
+
+// Rule 10: a handler removes only requests with exactly its types. Before this,
+// a narrower input or a wider answer was enough.
+const exact = operation<string, number>()("exact");
+const narrower = operation<"tea", number>()("exact");
+const wider = operation<string, number | string>()("exact");
+const answerExact = handle(exact, () => succeed(1));
+export const handledExact: Program<number, never> = answerExact(exact("tea"));
+// @ts-expect-error an operation with a narrower input is another one
+export const leftNarrower: Program<number, never> = answerExact(
+  narrower("tea"),
+);
+// @ts-expect-error an operation with a wider answer is another one
+export const leftWider: Program<number | string, never> = answerExact(
+  wider("tea"),
+);
+// Only the library makes an operation. This wrapper lacks what identifies it.
+const bare = Object.assign((input: string) => exact(input), { key: exact.key });
+// @ts-expect-error a function with a key is not an operation
+export const pretended: Operation<"exact", string, number> = bare;
+const whole = Object.assign((input: string) => exact(input), exact);
+export const wrapped: Operation<"exact", string, number> = whole;

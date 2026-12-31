@@ -213,7 +213,8 @@ one module as an external operation is added, handled, and removed again.
 
 ## How others tell operations apart
 
-Read on 2026-12-30, for [F58](../docs/findings.md) and the proposal in [layers](../docs/layers.md).
+We read these sources on 2026-12-30, for [F58](../docs/findings.md) and rule 10 of the
+[design](../docs/design.md).
 
 | System | What identifies an operation or a service | Two declarations with one name |
 | --- | --- | --- |
@@ -229,8 +230,8 @@ Research on effect handlers goes further than one identity for each declaration.
 label when the program runs, and compare that with exceptions in SML. The [named handlers of
 Koka](https://xnning.github.io/papers/oopsla22namedh.pdf) and
 [Lexa](https://cs.uwaterloo.ca/~yizhou/papers/lexa-oopsla2024.pdf) also give each handler a fresh label. The
-request then goes to one chosen handler. In Cringle it goes to the nearest handler for its operation, so
-this would be another design.
+request then goes to one chosen handler. In Cringle it goes to the nearest handler for its operation, so a fresh label for
+each handler would be another design.
 
-The proposal combines a key for the types with the identity of the declaration at run time. We found no
-library that does the same. The search was six web queries and the sources above, so that says little.
+Cringle combines a key for the types with the identity of the declaration at run time. We found no library that
+does the same, but we made only six web queries and read the sources above, so there may be one.

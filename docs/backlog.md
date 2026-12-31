@@ -44,19 +44,20 @@ holds what came before it, for reference.
 - Write the lint rule for a plain `finally` in a program ([decision 67](decisions.md)). It
   forbids `yield*`, `throw`, `return`, `break` and `continue` there. It cannot see a plain
   function that throws.
-- With it, write a rule for users that warns about one `run` for each item ([decision
-  124](decisions.md)). It finds `run` and `runSyncExit`, by their import from Cringle, inside a loop or
+- With the rule for `finally`, write a rule for users that warns if a loop calls `run` once for each item
+  ([decision 124](decisions.md)). It finds calls of `run` and `runSyncExit` that were imported from Cringle, in a loop or
   in a callback of a method such as `map` or `forEach`. The message points to
   [the front page](../README.md#run-once-outside-the-loop).
   - It is a warning that a user can turn off, since a result for every item needs a run for each.
   - It leaves `runPromiseExit` alone at first. A server may need one run for each request.
   - It misses a `run` inside a helper that the loop calls.
-  - Before that, search for prior art, such as the tools of Effect. Then ask Ethan how to ship the
+  - Before writing the rule, search for prior art, such as the tools of Effect. Then ask Ethan how to ship the
     rules, and whether ESLint may be a dev dependency for their tests. The `finally` rule comes first,
     because it prevents wrong behavior.
-- With them, write a rule for the keys of operations ([decision 128](decisions.md)). It reports two operations with one
+- With those two lint rules, write one for the keys of operations ([decision 128](decisions.md)). It reports two operations with one
   key, a key that does not start with the name of its package, and a call of `operation` inside a function (rule 10 of the
-  design). A trial found the first and the third, by the import and the type of the key. The rule sees only the files
+  design). A trial found duplicate keys and calls inside a function, by the import and
+  the type of the key. It did not try the name of the package. The rule sees only the files
   that it reads, so it cannot see a clash between two packages.
 - Later, consider schemas for decoding unknown input. Decide which
   conversions lose information before choosing round-trip laws.

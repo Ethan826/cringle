@@ -9,7 +9,8 @@ more changes on the same day, in [decisions 46, 50, 57, 59, 60 and 67](decisions
 ## The main idea
 
 A program's type lists its effects. The list is an upper bound on the declared
-effects: a run may meet any of them, and meets no other declared effect. Every
+effects: a run may meet any of them, and meets no other declared
+effect if no two operations in it have the same key and the same types (rule 10). Every
 supported way to stop, to reach the outside world, to wait or to hold something
 open adds an entry. A handler removes an entry and adds whatever it needs
 itself. A runner accepts a program only if it can perform every entry left.
@@ -153,7 +154,7 @@ and the cleanup errors in the order in which the library caught them.
      ordinary code, before anyone knows whether a `catch` will handle the exception. The
      `finally` may make requests. If one of them throws, that error replaces the exception. The
      exception is also lost if the `finally` leaves by `break`, `continue` or `return`, if it
-     stops, as with `yield* fail(...)`, or if the run is canceled there. JavaScript drops the
+     stops, as with `yield* fail(...)`, if it makes a request that no handler answers, or if the run is canceled there. JavaScript drops the
      exception before the library can see it.
    - The program is being closed, after a stop or a cancellation. Requests are
      refused and reported. An `ensuring`, a `scoped` or a recovery may run there, but the
@@ -218,8 +219,8 @@ and the cleanup errors in the order in which the library caught them.
 8. **Once the runner sees a cancellation, the program never resumes.** Only its cleanup runs.
    Rule 1 has the one exception. If the caller cancels before the run starts, no code of the
    program runs, and the exit is `Cancelled`. The runner looks before each step, after each
-   step, after the clause of a handler answers or throws, and when `ensuring`, `scoped` or a
-   recovery ends its cleanup. These are the checkpoints. While a recovery closes its
+   step, after the clause of a handler answers or throws, at a request that no handler answers, and when `ensuring`,
+   `scoped` or a recovery ends its cleanup. These are the checkpoints. While a recovery closes its
    program, the runner does not look. It looks once the program has closed, before the replacement
    starts. JavaScript cannot
    interrupt plain code between them, so code that is already running goes on until it returns or
@@ -266,8 +267,9 @@ and the cleanup errors in the order in which the library caught them.
     - The nearest handler for the operation that made a request answers it. Every other handler
       passes the request outward, including one whose operation has the same key.
     - If no handler answers, the program ends as a `Defect` that names the key and says where the
-      operation was declared, and its cleanup runs. No `catch` in the program sees this. During cleanup it is a cleanup error, so a
-      `catch` there can take it.
+      operation was declared, and the program's cleanup runs. No `catch` outside cleanup sees this
+      error. If the run was canceled before the request, the exit is `Cancelled`. If the request was
+      made during cleanup, it is a cleanup error, so a `catch` there can take it.
     - Two operations with the same key and the same types look the same to TypeScript. A handler for
       one then removes both from the type, and the program can compile and end in that `Defect`. So
       declare an operation once, at the top of a module, and start its key with the package's name.
@@ -357,7 +359,7 @@ F11, F23 to F28 and F33 all happened there, so [compiler tests](../sketch/tracke
 boundary. The existing [handler proof](../research/laws/README.md) has the
 same limit.
 
-The handler model needs new words. It assumes that two operations with the same key type are the same
+The handler model no longer matches rule 10. It assumes that two operations with the same key type are the same
 operation, and since decision 126 they need not be. A request gets its answer from a handler of its own
 operation. What the types promise holds only for a program in which no two operations have one key and the same types.
 

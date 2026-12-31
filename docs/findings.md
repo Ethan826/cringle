@@ -9,30 +9,31 @@ fixes it or Ethan decides against a fix.
 
 An outside review found this, and we reproduced both cases on fresh copies of the prototype on Bun and Node.
 
-- Each copy numbers the errors that it catches. A program has an inner cleanup from one copy and an outer one
-  from another, and both throw. The exit lists `first` and `second`. After five other runs in the first copy, the
-  same program lists `second` and `first`. Rule 5 asks for the order in which they were caught. With one
+- Each copy numbers the errors that it catches with a counter of its own. A program has an inner cleanup from one
+  copy and an outer one from another, and both throw. The exit lists the inner error first, as it should. After five
+  other runs with the copy of the inner cleanup, the same program lists the outer error first. Rule 5 asks for the order in which they were caught. With one
   copy the order is right.
-- Each copy has its own flag for closing. A handler from the second copy, in a plain `finally` that closes, ends that
-  `finally` early.
+- Each copy has its own flag that says that a program is being closed. In a plain `finally` of such a program, a
+  handler from the other copy ends the `finally` early.
 
-The coordinator had written that other runs do not change the order of two numbers. That holds only for one counter.
+The coordinator had written that other runs cannot change the order of two errors. That is true only if one counter
+numbers both.
 
 ### F58. The check for a taken key can miss a duplicate, and can refuse a reloaded module. Fixed.
 
-`operation` throws if its key is taken (rule 10 of the [design](design.md)). The set of taken keys belongs to
-one loaded copy of the library. We ran two cases on Node and Bun:
+`operation` threw if its key was taken, as rule 10 of the [design](design.md) then said. Each loaded copy of the
+library had its own set of taken keys. We ran two cases on Node and Bun:
 
-- With a second copy of `handler.ts` loaded, both copies accept `"shop/Price"`. A handler for the first
-  operation then answers a request of the second, and nothing reports it.
-- If the module that declares an operation runs again and the library does not, as with hot reload,
-  `operation` throws, although nobody uses the old operation any more.
+- With a second copy of `handler.ts` loaded, both copies accepted `"shop/Price"`. A handler for the first
+  operation then answered a request of the second, and nothing reported it.
+- If the module that declares an operation ran again and the library did not, as with hot reload, `operation`
+  threw, although nobody used the old operation any more.
 
 The prototype has no such set now. A request names its operation, and a handler passes on a request of another
 one, as rule 10 says since [decision 127](decisions.md). The first case then ends as a `Defect` that names the key, and the
 second case works. The tests are in [operations.mjs](../sketch/tracked/operations.mjs), and the operations
-[search](../sketch/tracked/search/README.md) has two operations with one key. A second operation with a taken
-key is no longer refused where it is declared.
+[search](../sketch/tracked/search/README.md) has two operations with one key. The cost is that a second operation
+with a taken key is no longer refused where it is declared.
 
 ## 2026-12-29, found by the reader of the fixes of F53 to F55
 

@@ -490,3 +490,13 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      change of `AGENTS.md`, and run it on the throwaway branch `check/same-key`. (2) Once those runs are green, it may
      start the second reader, for an estimated 100,000 to 140,000 tokens, and the prose review, for an estimated 100,000
      to 150,000. "Okay."
+131. 2026-12-30. After the report of the second reader: (1) the coordinator puts the exact types of `handle` and the
+     stricter `Operation` into the prototype, with tests that fail first, and adds the missing tests. (2) It works out
+     what a correction of the Lean model involves, and brings Ethan the plan and its cost. C0 waits until then.
+     (3) `AGENTS.md` asks for the layers of evidence with each change of a rule, and for a program on which the old
+     model and the new code differ. "Yes."
+132. 2026-12-30. (1) The design gets the new words of rule 10 for a request that no handler answers, and mentions such a
+     request in rules 2 and 8. "The main idea" has the condition about two operations with the same key and types. (2) The
+     coordinator may commit this locally and run it on the throwaway branch `check/exact`. (3) It may start on
+     the correction of the Lean model. It brings Ethan the new wording of C0b before it changes that proof, and stops to
+     ask if the cost passes 300,000 tokens. "Yes."

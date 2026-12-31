@@ -10,13 +10,24 @@ import {
 } from "./signals.ts";
 import type { IfSingle, Single } from "./single.ts";
 
-declare const variance: unique symbol;
+/**
+ * The signals without this very request. Exclude would also drop a request with
+ * a narrower input or a wider answer, which another operation made (rule 10).
+ */
+type Without<S, R> = S extends R ? ([R] extends [S] ? never : S) : S;
 
-/** Its three types are exact. A wider one would cover other requests. */
+/**
+ * Its three types are exact. A wider one would cover other requests. A wrapper
+ * that copies all its fields is the same operation. The fields have names and
+ * no symbol, since each loaded copy of the library would have its own (F58).
+ */
 export interface Operation<K extends string, In, Out> {
   (input: In): Program<Out, Request<K, In, Out>>;
   readonly key: K;
-  readonly [variance]?: (types: [K, In, Out]) => [K, In, Out];
+  /** What identifies it. It is an error only for its stack trace. */
+  readonly declaration: Error;
+  /** Never there. It makes the types exact. */
+  readonly types?: (types: [K, In, Out]) => [K, In, Out];
 }
 
 /**
@@ -30,18 +41,18 @@ export const operation =
   <In, Out>() =>
   <const K extends string>(key: K & Single<K>): Operation<K, In, Out> => {
     const own: K = key;
-    const declared = Error(`${own} was declared here`);
+    const declaration = Error(`${own} was declared here`);
     const call = (input: In): Program<Out, Request<K, In, Out>> =>
       gen(function* () {
         const answers: Out[] = [];
         const resume = (answer: Out): void => {
           answers.push(answer);
         };
-        yield request(own, call, declared, input, resume);
+        yield request(own, declaration, input, resume);
         for (const answer of answers) return answer;
         throw Error(`No handler answered ${own}`);
       });
-    return Object.assign(call, { key: own });
+    return Object.assign(call, { key: own, declaration });
   };
 
 /** What a handler does with each request, and with the final value. */
@@ -58,14 +69,14 @@ export const handleWith =
   ) =>
   <S>(
     source: Program<A, S>,
-  ): Program<B, Exclude<S, Request<K, In, Out>> | S2> => {
+  ): Program<B, Without<S, Request<K, In, Out>> | S2> => {
     type Asked = Request<K, In, Out>;
     const isAsked = (signal: unknown): signal is Asked =>
-      asksFor(signal, operation);
-    const isRest = (signal: S): signal is Exclude<S, Asked> => !isAsked(signal);
+      asksFor(signal, operation.declaration);
+    const isRest = (signal: S): signal is Without<S, Asked> => !isAsked(signal);
     return gen(function* () {
       const { answer, result } = make();
-      type Rest = Exclude<S, Asked> | S2;
+      type Rest = Without<S, Asked> | S2;
       function* reply(signal: S): Steps<Rest, void> {
         if (isRest(signal)) yield signal;
         // Under drive, a clause that throws while it closes leaves the
@@ -100,7 +111,7 @@ export const handle =
   ) =>
   <A, S>(
     source: Program<A, S>,
-  ): Program<A, Exclude<S, Request<K, In, Out>> | S2> => {
+  ): Program<A, Without<S, Request<K, In, Out>> | S2> => {
     const same = (value: A) => value;
     return handleWith<K, In, Out, S2, A, A>(operation, () => ({
       answer,

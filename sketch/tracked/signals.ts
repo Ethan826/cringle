@@ -35,47 +35,46 @@ export const isStop = <S>(signal: S): signal is Extract<S, Stop> =>
 // Requests ask a handler for an answer.
 
 /**
- * The key identifies the operation in the types. At run time, the operation
- * itself does, since two operations may have one key (rule 10).
+ * The key identifies the operation in the types. At run time, its declaration
+ * does, since two operations may have one key (rule 10).
  */
 export interface Request<K extends string = string, In = unknown, Out = never> {
   readonly _tag: "Request";
   readonly key: K;
-  readonly operation: object;
-  /** Made where the operation was declared, for its stack trace. */
-  readonly declared: Error;
+  /** Compared by identity. It is an error only for its stack trace. */
+  readonly declaration: Error;
   readonly input: In;
   readonly resume: (answer: Out) => void;
 }
 
 export const request = <K extends string, In, Out>(
   key: K,
-  operation: object,
-  declared: Error,
+  declaration: Error,
   input: In,
   resume: (answer: Out) => void,
 ): Request<K, In, Out> => ({
   _tag: "Request",
   key,
-  operation,
-  declared,
+  declaration,
   input,
   resume,
 });
 
 const isRequest = (signal: unknown): signal is Request =>
   isTagged(signal, "Request");
-/** Whether a signal asks for this very operation. */
-export const asksFor = (signal: unknown, operation: object): boolean =>
-  isRequest(signal) && signal.operation === operation;
+/** Whether a signal asks for the operation with this declaration. */
+export const asksFor = (signal: unknown, declaration: Error): boolean =>
+  isRequest(signal) && signal.declaration === declaration;
 
 /** The error for a signal that no handler and no runner answers. */
-export const unanswered = (signal: unknown): Error =>
-  isRequest(signal)
+export const unanswered = (signal: unknown): Error => {
+  if (isReservation(signal)) return Error("No scope around the request");
+  return isRequest(signal)
     ? Error(`No handler for a request: ${signal.key}`, {
-        cause: signal.declared,
+        cause: signal.declaration,
       })
     : Error("No handler for a request");
+};
 
 // What the library supplies. Each has a tag of its own, as a stop has, so no
 // operation of a program can be taken for it.

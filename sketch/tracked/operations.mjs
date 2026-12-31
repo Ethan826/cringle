@@ -1,6 +1,10 @@
 // Rule 10 of docs/design.md: a handler answers only its own operation. See F16,
 // F33 and F58 in docs/findings.md.
 import assert from "node:assert/strict";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
 import { promise, scoped, sync, addFinalizer } from "./effects.ts";
 import { cancelled, done, isDefect } from "./exit.ts";
@@ -104,10 +108,10 @@ test("F33: a function that makes an operation twice gives two operations", () =>
 });
 
 test("rule 10: no key reaches what the library supplies", async () => {
-  const taken = ["cringle/IO", "cringle/Async", "cringle/Scope"].map(name =>
-    never(operation()(name)),
-  );
-  const shut = program => taken.reduce((inner, wrap) => wrap(inner), program);
+  const taken = ["cringle/IO", "cringle/Async", "cringle/Scope"];
+  const handlers = taken.map(name => never(operation()(name)));
+  const shut = program =>
+    handlers.reduce((inner, wrap) => wrap(inner), program);
   let closed = 0;
   const program = gen(function* () {
     yield* addFinalizer(sync(() => (closed += 1)));
@@ -115,10 +119,13 @@ test("rule 10: no key reaches what the library supplies", async () => {
   });
   assert.deepEqual(await runPromiseExit(scoped(shut(program))), done(3));
   assert.equal(closed, 1);
-  const mine = operation()("cringle/IO");
-  const asked = mine(() => assert.fail("the runner did the work"));
-  const { error } = runSyncExit(asked);
-  assert.match(error.message, /No handler for a request: cringle\/IO/);
+  for (const name of taken) {
+    const asked = operation()(name)(() => assert.fail("the runner did it"));
+    for (const exit of [runSyncExit(asked), await runPromiseExit(asked)]) {
+      assert.ok(isDefect(exit));
+      assert.equal(exit.error.message, `No handler for a request: ${name}`);
+    }
+  }
 });
 
 test("rule 10: the error says where the operation was declared", () => {
@@ -127,4 +134,51 @@ test("rule 10: the error says where the operation was declared", () => {
   assert.match(error.message, unanswered);
   assert.match(error.cause.message, /shop\/Price was declared here/);
   assert.match(error.cause.stack, /operations\.mjs:\d+/);
+});
+
+test("rule 10: a wrapper with all that an operation has is that operation", () => {
+  const price = make();
+  const wrapper = Object.assign(input => price(input), price);
+  assert.deepEqual(runSyncExit(answering(wrapper, 7)(wrapper("tea"))), done(7));
+  assert.deepEqual(runSyncExit(answering(price, 7)(wrapper("tea"))), done(7));
+});
+
+test("rule 7: the error of a missing scope says so", () => {
+  const { error } = runSyncExit(addFinalizer(succeed(0)));
+  assert.match(error.message, /No scope/);
+});
+
+test("F58: two loaded copies of the library", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "cringle-copy-"));
+  try {
+    cpSync(fileURLToPath(new URL("..", import.meta.url)), folder, {
+      recursive: true,
+    });
+    const load = name =>
+      import(pathToFileURL(join(folder, "tracked", name)).href);
+    const other = await load("handler.ts");
+    const effects = await load("effects.ts");
+    assert.notEqual(other.operation, operation);
+    const [mine, theirs] = [make(), other.operation()(key)];
+    const answer = asked => other.handle(asked, () => succeed(11));
+    // A clash ends the run, and no handler answers for the other operation.
+    refused(runSyncExit(never(mine)(theirs("tea"))));
+    refused(runSyncExit(answer(theirs)(mine("tea"))));
+    const both = gen(function* () {
+      return [yield* mine("tea"), yield* theirs("tea")];
+    });
+    const handled = answering(mine, 7)(answer(theirs)(both));
+    assert.deepEqual(runSyncExit(handled), done([7, 11]));
+    // Either copy handles an operation of the other, and runs its steps.
+    assert.deepEqual(runSyncExit(answer(mine)(mine("tea"))), done(11));
+    assert.deepEqual(runSyncExit(answering(theirs, 7)(theirs("tea"))), done(7));
+    const work = effects.promise(async () => 5);
+    assert.deepEqual(await runPromiseExit(work), done(5));
+    let closed = 0;
+    const finalizer = effects.addFinalizer(effects.sync(() => (closed += 1)));
+    assert.deepEqual(runSyncExit(scoped(finalizer)), done(undefined));
+    assert.equal(closed, 1);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 });

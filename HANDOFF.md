@@ -51,10 +51,24 @@ nine runs of `proof.yml`. C0 refused none of 1,161,896 traces from 368,000 progr
 with one altered event it accepted 248,717. Of those, 248,288 are runs of the program, 429 end inside a step,
 and none is anything else. The old reader had 16,668 such traces. The results are in
 `R/attack-c0-again/full.txt`. The separate tests of nesting, cut traces and events after the end were not
-repeated. The next step for C0 is to bring it to Ethan. Rule 10 has new words, and the prototype follows them
-([decision 127](docs/decisions.md)). It is on the local branch `rule-10`. Its first commit, `10ba09c`, passed every
-run. A search with two operations of one key follows on `check/same-key`, and then a second reader and a prose review
-([decision 130](docs/decisions.md)). The push to `main` needs Ethan's OK. C7 and the Lean model need new words for rule 10.
+repeated. **Do not bring C0 to Ethan yet.** A second
+reader of `rule-10` found that the Lean model, and C0 with it, let a `catch` in the program take the error of a
+request that nobody answers (`Step.lean`, `ask`, and `ClaimOfMeaning.lean`, `.nobody`). Rule 10 says that no `catch`
+outside cleanup sees it. The comparison did not show this, because each of its programs has a handler and a scope around it.
+`AGENTS.md` asks for programs that show the difference, and the coordinator had not added any.
+
+Rule 10 is approved, and the prototype follows it on the local branch `rule-10` ([decision 127](docs/decisions.md)). All runs passed
+on `e4c48bd`, also a search with two operations of one key. The branch is not ready for `main`. Open from the reader's report:
+
+- the model, as above. The plan: outside cleanup, `ask` and `reserve` in `Step.lean` end the run as `start` does when the
+  runner fails, with `.raised _ .unhandled .runner`, and look for a cancellation first. The reading of a trace then needs no
+  change. The statement of C0b does, since it says that the runner fails only if the world says so. The draft of C0
+  changes in its three `.nobody` cases. About twenty files of proofs have a case for it. The key in the model
+  is a number for each operation, so the comparison can give two operations one text key;
+- a second round of the prose review, if Ethan wants one.
+
+Done since the report ([decisions 131 and 132](docs/decisions.md)): the design has the new words, `handle` removes only a request with exactly its
+types, a function with only a key is no operation, and there are tests for two loaded copies and for all three old names.
 
 Do these in order.
 

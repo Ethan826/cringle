@@ -61,6 +61,10 @@ which are done.
 When a change makes a check accept more, say so in the request to Ethan: how many
 runs it silences, one example, and the reason.
 
+When a rule of the design changes, the request to Ethan lists each layer of evidence that the rule
+needs, and says which are missing. Search the Lean definitions for the case that the rule changes, and
+name a program on which the old model and the new code differ.
+
 Before you propose a special case or state that outlives a run, write a program that tries to break
 it, with two loaded copies and with other runs in between.
 
