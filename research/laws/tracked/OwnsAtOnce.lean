@@ -234,13 +234,32 @@ theorem quiet_stop (s : State) (reason : Stop) : Quiet s (s.stop reason) := by
   · exact (s.quiet_emit rfl).trans (quiet_leave _ _)
   · exact s.quiet_throw _ _
 
+theorem unanswered_free {s : State} (free : isFree s.stack = true) :
+    s.unanswered = s.start (some .unhandled) none := ite_eq_left free
+
+theorem unanswered_inside {s : State} (inside : isFree s.stack = false) :
+    s.unanswered = s.throw .unhandled .library := ite_eq_right (by simp [inside])
+
+/-- A request without an answer starts no step. -/
+theorem quiet_unanswered (s : State) : Quiet s s.unanswered := by
+  cases free : isFree s.stack with
+  | false => rw [unanswered_inside free]; exact s.quiet_throw _ _
+  | true =>
+    rw [unanswered_free free]
+    unfold start
+    split
+    · exact s.quiet_refuse _
+    · exact s.quiet_look _
+    · exact (s.quiet_throw _ _).trans (quiet_leave _ _)
+    · simp_all
+
 theorem quiet_ask (s : State) (key : Nat) (v : Val) : Quiet s (s.ask key v) := by
   unfold ask
   dsimp only
   split
   · exact s.quiet_refuse _
   · exact (s.quiet_emit rfl).trans (quiet_push _ _ _)
-  · exact s.quiet_throw _ _
+  · exact s.quiet_unanswered
 
 theorem quiet_finalize (s : State) (cleanup : Prog) (scope : Id) :
     Quiet s (s.finalize cleanup scope) :=
@@ -441,7 +460,7 @@ theorem good_reserve {s : State} (h : Good s) (idle : Idle s) {next : Id → Sta
   split
   · exact h.quiet idle (s.quiet_refuse _)
   · exact hn _
-  · exact h.quiet idle (s.quiet_throw _ _)
+  · exact h.quiet idle s.quiet_unanswered
 
 theorem good_begin {s : State} (h : Good s) (idle : Idle s) (breaks : Option Err) (p : Prog) :
     Good (s.begin breaks p) := by

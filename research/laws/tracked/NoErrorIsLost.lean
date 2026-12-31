@@ -301,15 +301,23 @@ theorem keeps_start {s : State} (h : Told s []) (quiet : s.isQuiet) (mid : Mid s
     exact ⟨told.of (.refl _), quiet_emit quiet⟩
   · exact ⟨(h.easy (e := .began ..) easy rfl).of (.refl _), quiet_emit quiet⟩
 
+theorem keeps_unanswered {s : State} (h : Told s []) (quiet : s.isQuiet) (mid : Mid s .runs [])
+    (bare : isBare s.stack = true) : KeepsErrors s.unanswered := by
+  unfold State.unanswered
+  split
+  · exact keeps_start h quiet mid bare _ none
+  · exact keeps_throw h quiet mid _ _ (fair_of (isPassed_easy
+      (easy_of_way mid.at_.1 (.inl rfl)) (by simp) (by simp))) (by simp)
+
 theorem keeps_reserve {s : State} (h : Told s []) (quiet : s.isQuiet) (mid : Mid s .runs [])
-    {next : Id → State} (goes : ∀ id, KeepsErrors (next id)) : KeepsErrors (s.reserve next) := by
+    (bare : isBare s.stack = true) {next : Id → State} (goes : ∀ id, KeepsErrors (next id)) :
+    KeepsErrors (s.reserve next) := by
   unfold State.reserve
   dsimp only
   split
   · exact keeps_refuse h quiet mid _
   · exact goes _
-  · exact keeps_throw h quiet mid _ _ (fair_of (isPassed_easy
-      (easy_of_way mid.at_.1 (.inl rfl)) (by simp) (by simp))) (by simp)
+  · exact keeps_unanswered h quiet mid bare
 
 theorem keeps_begin {s : State} (h : Told s []) (quiet : s.isQuiet) (mid : Mid s .runs [])
     (bare : isBare s.stack = true) (breaks : Option Err) (p : Prog) :
@@ -323,10 +331,10 @@ theorem keeps_begin {s : State} (h : Told s []) (quiet : s.isQuiet) (mid : Mid s
   | raise e => exact keeps_throw h quiet mid _ _ (fair_thrown easy _ _ (by simp)) (by simp)
   | stop reason => exact keeps_stop h quiet mid reason
   | host => exact keeps_start h quiet mid bare _ _
-  | acquire => exact keeps_reserve h quiet mid fun _ => keeps_start h quiet mid bare _ _
+  | acquire => exact keeps_reserve h quiet mid bare fun _ => keeps_start h quiet mid bare _ _
   | finalizer =>
-    refine keeps_reserve h quiet mid fun _ => ⟨(h.easy (e := .owned ..) easy rfl).of (.of_eq ?_),
-      quiet_emit quiet⟩
+    refine keeps_reserve h quiet mid bare fun _ =>
+      ⟨(h.easy (e := .owned ..) easy rfl).of (.of_eq ?_), quiet_emit quiet⟩
     exact (waitingIn_own _ _ _).symm
   | ask key v =>
     show KeepsErrors (s.ask key v)
@@ -335,8 +343,7 @@ theorem keeps_begin {s : State} (h : Told s []) (quiet : s.isQuiet) (mid : Mid s
     split
     · exact keeps_refuse h quiet mid _
     · exact ⟨(h.easy (e := .asked _) easy rfl).of (.refl _), quiet_emit quiet⟩
-    · exact keeps_throw h quiet mid _ _ (fair_of (isPassed_easy easy (by simp) (by simp)))
-        (by simp)
+    · exact keeps_unanswered h quiet mid bare
 
 /-- The host answers. An error of the host is thrown at the step, or it is the abort. -/
 theorem keeps_answer {s : State} {step : Id} {opens : Option (Id × (Val → Prog))}

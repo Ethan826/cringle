@@ -8,6 +8,8 @@ inductive Small
   /-- A step and then a line, in one generator. -/
   | works
   | fails | raise | halt | stop | ask
+  /-- Asks for another operation, whose key has the same text (rule 10). -/
+  | askOther
   /-- Throws the reason of the abort. -/
   | throwsReason
   /-- Throws a value that looks like the library's own report. -/
@@ -27,12 +29,14 @@ inductive Small
   | seq (a b : Small) | recover (a b : Small) | tryCatch (a b : Small)
   | tryFinally (tail : Tail) (a b : Small) | ensuring (a b : Small)
   | scoped (a : Small) | handle (clause a : Small)
+  /-- Handles the other operation. -/
+  | handleOther (clause a : Small)
 deriving Inhabited
 
 def Small.size : Small → Nat
   | .unread a b | .goesOn _ a b | .seq a b | .recover a b | .tryCatch a b | .tryFinally _ a b
   | .ensuring a b => a.size + b.size + 1
-  | .scoped a | .handle _ a | .finalizer a | .loop a | .early a => a.size + 1
+  | .scoped a | .handle _ a | .handleOther _ a | .finalizer a | .loop a | .early a => a.size + 1
   | _ => 1
 
 /-- Labels say what the line is, and which node it belongs to. -/
@@ -74,6 +78,7 @@ def Small.prog (n : Nat) : Small → Prog
   | .halt => .code (haltLabel + n)
   | .stop => .stop (.failure (.user n))
   | .ask => .ask 0 n
+  | .askOther => .ask 1 n
   | .acquire isBroken =>
     let label := if isBroken then failLabel else stepLabel
     lineThen (stepLabel + n) 
@@ -98,6 +103,8 @@ def Small.prog (n : Nat) : Small → Prog
   | .scoped a => .scoped (a.prog (n + 1))
   | .handle clause a =>
     .handle 0 (fun v => lineThen (got v n) (clause.prog (n + 500))) (a.prog (n + 1))
+  | .handleOther clause a =>
+    .handle 1 (fun v => lineThen (got v n) (clause.prog (n + 500))) (a.prog (n + 1))
 where second (a b : Small) := .call (b.prog (n + 1 + a.size))
 
 /-- A handler and a scope around the program, as in the search. The handler takes no step. -/
@@ -108,6 +115,11 @@ structure Grammar where
   leaves : List Small
   unary : List (Small → Small)
   binary : List (Small → Small → Small)
+  /-- Whether the programs run without the handler and the scope of `closed`. -/
+  isBare : Bool := false
+
+/-- The whole program that runs for one of these. -/
+def Grammar.whole (g : Grammar) (p : Small) : Prog := if g.isBare then p.prog 1 else p.closed
 
 /-- Every kind of node. -/
 def wide : Grammar where
@@ -177,11 +189,19 @@ def refusals : Grammar where
   unary := [.handle .raise, .handle (.seq .halt .raise)]
   binary := [.seq, .tryCatch, .tryFinally .falls, .ensuring]
 
+/-- Nothing answers a request but what the program has itself, and no scope is around it. Two
+operations have keys with the same text (rule 10). `halt` cancels just before a request. -/
+def unanswered : Grammar where
+  leaves := [.ask, .askOther, .io, .halt, .stop, .acquire false]
+  unary := [.scoped, .handle .ret, .handleOther .ret, .finalizer]
+  binary := [.seq, .recover, .tryCatch, .tryFinally .falls, .ensuring]
+  isBare := true
+
 def Small.hasLoop : Small → Bool
   | .loop _ => true
   | .unread a b | .goesOn _ a b | .seq a b | .recover a b | .tryCatch a b | .tryFinally _ a b
   | .ensuring a b
-  | .handle a b => a.hasLoop || b.hasLoop
+  | .handle a b | .handleOther a b => a.hasLoop || b.hasLoop
   | .scoped a | .finalizer a | .early a => a.hasLoop
   | _ => false
 
@@ -194,17 +214,19 @@ def Small.isCalm (mayThrow : Bool) : Small → Bool
   | .finalizer a => !a.hasLoop
   | .tryCatch a b => a.isCalm true && b.isCalm mayThrow
   | .ensuring a b => a.isCalm mayThrow && !b.hasLoop
-  | .unread a b | .seq a b | .recover a b | .handle a b | .tryFinally .falls a b =>
+  | .unread a b | .seq a b | .recover a b | .handle a b | .handleOther a b
+  | .tryFinally .falls a b =>
     a.isCalm mayThrow && b.isCalm mayThrow
   | .scoped a => a.isCalm mayThrow
   | _ => true
 
 /-- `Looks`, for the programs of this file. `asks` counts an answer as a look. -/
 def Small.looks (asks : Bool) : Small → Bool
-  | .ask => asks
+  | .ask | .askOther => asks
   | .seq a b => a.looks asks || b.looks asks
   | .tryCatch a b => a.looks asks && b.looks asks
-  | .recover a _ | .unread a _ | .handle _ a | .tryFinally .falls a _ => a.looks asks
+  | .recover a _ | .unread a _ | .handle _ a | .handleOther _ a | .tryFinally .falls a _ =>
+    a.looks asks
   | .ret | .halt | .finalizer _ | .goesOn .. | .early _ | .tryFinally .jumps .. => false
   | _ => true
 
@@ -218,7 +240,7 @@ def Small.isStoppable (asks inLoop : Bool) : Small → Bool
   | .tryFinally tail a b => a.isStoppable asks inLoop &&
     ((!asks && !inLoop && !b.hasLoop) || (tail = .falls && b.isCalm false))
   | .ensuring a b => a.isStoppable asks inLoop && !b.hasLoop
-  | .handle c a => !c.hasLoop && a.isStoppable asks inLoop
+  | .handle c a | .handleOther c a => !c.hasLoop && a.isStoppable asks inLoop
   | .finalizer a => !a.hasLoop
   | .scoped a => a.isStoppable asks inLoop
   | .unread a b | .seq a b | .recover a b | .tryCatch a b =>
@@ -244,6 +266,7 @@ def grammarNamed : Option String → Grammar
   | some "loops" => loops
   | some "answers" => answers
   | some "refusals" => refusals
+  | some "unanswered" => unanswered
   | _ => wide
 
 end Cringle.Tracked

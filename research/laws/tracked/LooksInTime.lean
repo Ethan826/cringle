@@ -344,21 +344,28 @@ theorem onTime_start {s : State} (h : Calm s.trace) (mid : Mid s .runs []) (brea
         exact (unlooked reason aborted free).elim
     simp [looksWhenDue, Now.before, blind, mid.canLook]
 
-theorem onTime_reserve {s : State} (h : Calm s.trace) {next : Id → State}
+theorem onTime_unanswered {s : State} (h : Calm s.trace) (mid : Mid s .runs []) :
+    OnTime s.unanswered := by
+  unfold unanswered
+  split
+  · exact onTime_start h mid _ none
+  · exact .inr (.inl (calm_throw h _ (by simp)))
+
+theorem onTime_reserve {s : State} (h : Calm s.trace) (mid : Mid s .runs []) {next : Id → State}
     (goes : ∀ id, OnTime (next id)) : OnTime (s.reserve next) := by
   unfold reserve
   dsimp only
   split
   · exact .inr (.inl (calm_report h _ _))
   · exact goes _
-  · exact .inr (.inl (calm_throw h _ (by simp)))
+  · exact onTime_unanswered h mid
 
 theorem onTime_begin {s : State} (h : Calm s.trace) (mid : Mid s .runs []) (breaks : Option Err)
     (p : Prog) : OnTime (s.begin breaks p) := by
   cases p with
   | host => exact onTime_start h mid breaks none
-  | acquire release => exact onTime_reserve h fun _ => onTime_start h mid breaks _
-  | finalizer cleanup => exact onTime_reserve h fun _ => .inr (.inl (h.plain rfl))
+  | acquire release => exact onTime_reserve h mid fun _ => onTime_start h mid breaks _
+  | finalizer cleanup => exact onTime_reserve h mid fun _ => .inr (.inl (h.plain rfl))
   | stop reason =>
     refine .inr (.inl ?_)
     unfold begin stop
@@ -368,13 +375,12 @@ theorem onTime_begin {s : State} (h : Calm s.trace) (mid : Mid s .runs []) (brea
       | exact calm_throw h _ (by simp)
       | exact h.plain rfl
   | ask key v =>
-    refine .inr (.inl ?_)
     unfold begin ask
     dsimp only
-    split <;> first
-      | exact calm_report h _ _
-      | exact calm_throw h _ (by simp)
-      | exact h.plain rfl
+    split
+    · exact .inr (.inl (calm_report h _ _))
+    · exact .inr (.inl (h.plain rfl))
+    · exact onTime_unanswered h mid
   | raise e => exact .inr (.inl (calm_throw h _ (by simp)))
   | code | call | handle | recover | tryFinally | ensuring | «scoped» =>
     exact .inr (.inl (h.plain rfl))

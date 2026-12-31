@@ -22,7 +22,8 @@ inductive Err
   /-- A block of the library ended in the `finally` of a closing program, and the
   rest of that `finally` does not run (rule 2, F36). -/
   | endedEarly
-  /-- No handler or no scope. The compiler prevents it. -/
+  /-- No handler or no scope. The compiler prevents it, unless two operations have the same key and
+  the same types (rule 10). -/
   | unhandled
   /-- `CleanupError` (rule 5): the value of the block and the numbers of its errors. -/
   | cleanup (value : Val) (parts : List Nat)

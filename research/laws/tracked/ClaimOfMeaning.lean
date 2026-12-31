@@ -52,7 +52,7 @@ def reads : Nat → List Around → Prog → Read Out
     | .ask key v =>
       match handlerOf key false now with
       | .forbidden x => refuse x .refused
-      | .nobody => throws .unhandled .library
+      | .nobody => unanswered around
       | .found (id, clause, outside) =>
         atOnce (.asked id)
         let out ← part (reads n outside (clause v))
@@ -65,12 +65,12 @@ def reads : Nat → List Around → Prog → Read Out
     | .acquire release =>
       match scopeOf false now with
       | .forbidden x => refuse x .refused
-      | .nobody => throws .unhandled .library
+      | .nobody => unanswered around
       | .found scope => host around (some (scope, release))
     | .finalizer cleanup =>
       match scopeOf false now with
       | .forbidden x => refuse x .refused
-      | .nobody => throws .unhandled .library
+      | .nobody => unanswered around
       | .found scope =>
         let id ← number
         atOnce (.owned id scope)

@@ -323,6 +323,13 @@ theorem sensible_start {s : State} (h : Sensible s) (mid : Mid s .runs []) (brea
   · exact sensible_throw h _ _
   · exact sensible_free (s := { s with fresh := _ }) h _
 
+theorem sensible_unanswered {s : State} (h : Sensible s) (mid : Mid s .runs []) :
+    Sensible s.unanswered := by
+  unfold unanswered
+  split
+  · exact sensible_start h mid _ none
+  · exact sensible_throw h _ _
+
 theorem sensible_reserve {s : State} (h : Sensible s) (mid : Mid s .runs []) {next : Id → State}
     (goes : ∀ id, Sensible (next id)) : Sensible (s.reserve next) := by
   unfold reserve
@@ -331,7 +338,7 @@ theorem sensible_reserve {s : State} (h : Sensible s) (mid : Mid s .runs []) {ne
   · refine sensible_refuse h mid ?_ (by assumption)
     intro f; cases f <;> simp [Frame.isBlock]
   · exact goes _
-  · exact sensible_throw h _ _
+  · exact sensible_unanswered h mid
 
 theorem sensible_begin {s : State} (h : Sensible s) (mid : Mid s .runs []) (breaks : Option Err)
     (p : Prog) : Sensible (s.begin breaks p) := by
@@ -357,7 +364,7 @@ theorem sensible_begin {s : State} (h : Sensible s) (mid : Mid s .runs []) (brea
     · refine sensible_refuse h mid ?_ (by assumption)
       intro f; cases f <;> simp [Frame.isBlock]
     · exact sensible_free h (.asked _)
-    · exact sensible_throw h _ _
+    · exact sensible_unanswered h mid
   | raise e => exact sensible_throw h _ _
   | code label => exact sensible_free h (.code label)
   | call | handle | recover | tryFinally | ensuring | «scoped» =>

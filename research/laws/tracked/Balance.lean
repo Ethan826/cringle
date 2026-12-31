@@ -100,13 +100,25 @@ theorem still_stop (s : State) (reason : Stop) : Still s (s.stop reason) := by
   · exact (s.still_emit rfl rfl).trans (still_leave _ _)
   · exact s.still_throw _ _
 
+theorem still_unanswered (s : State) : Still s s.unanswered := by
+  cases free : isFree s.stack with
+  | false => rw [unanswered_inside free]; exact s.still_throw _ _
+  | true =>
+    rw [unanswered_free free]
+    unfold start
+    split
+    · exact s.still_report _ _
+    · exact s.still_look _
+    · exact (s.still_throw _ _).trans (still_leave _ _)
+    · simp_all
+
 theorem still_ask (s : State) (key : Nat) (v : Val) : Still s (s.ask key v) := by
   unfold ask
   dsimp only
   split
   · exact s.still_report _ _
   · exact (s.still_emit rfl rfl).trans (still_push _ _ _ rfl)
-  · exact s.still_throw _ _
+  · exact s.still_unanswered
 
 theorem still_endBlock (s : State) (out : Out) : Still s (s.endBlock out) := by
   unfold endBlock
@@ -469,7 +481,7 @@ theorem kept_reserve {s : State} (h : Kept s) (idle : Idle s) (sound : isSound s
       | _ => simp) sound found
     obtain ⟨rfl, _⟩ := Frame.guard.inj same
     exact goes id nearest
-  · exact h.still idle (s.still_throw _ _)
+  · exact h.still idle s.still_unanswered
 
 theorem kept_start {s : State} (h : Kept s) (idle : Idle s) (breaks : Option Err)
     (opens : Option (Id × (Val → Prog)))

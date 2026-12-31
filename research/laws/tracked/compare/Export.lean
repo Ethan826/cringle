@@ -5,6 +5,7 @@ namespace Cringle.Tracked
 def Small.json : Small → String
   | .ret => "[\"ret\"]" | .io => "[\"io\"]" | .fails => "[\"fails\"]" | .raise => "[\"raise\"]"
   | .throwsReason => "[\"reason\"]" | .halt => "[\"halt\"]" | .stop => "[\"stop\"]" | .ask => "[\"ask\"]"
+  | .askOther => "[\"askOther\"]"
   | .works => "[\"works\"]" | .raisesTag => "[\"raisesTag\"]" | .forges => "[\"forges\"]" | .finalizer a => s!"[\"finalizer\",{a.json}]"
   | .loop a => s!"[\"loop\",{a.json}]" | .early a => s!"[\"early\",{a.json}]"
   | .goesOn w a b => s!"[\"{if w then "goesOnIo" else "goesOn"}\",{a.json},{b.json}]"
@@ -17,6 +18,7 @@ def Small.json : Small → String
   | .ensuring a b => s!"[\"ensuring\",{a.json},{b.json}]"
   | .scoped a => s!"[\"scoped\",{a.json}]"
   | .handle c a => s!"[\"handle\",{c.json},{a.json}]"
+  | .handleOther c a => s!"[\"handleOther\",{c.json},{a.json}]"
 
 partial def nameOf (t : Trace) : Err → String
   | .user 7777 => "abort" | .user n => s!"e{n}" | .abortError _ => "abortError"
@@ -53,7 +55,7 @@ def strings (xs : List String) : String := s!"[{",".intercalate (xs.map fun x =>
 
 def exportUpTo (g : Grammar) (limit : Nat) : IO Unit := do
   for small in smallUpTo g limit do
-    let p := small.closed
+    let p := g.whole small
     let loops := small.hasLoop
     let whole := play p .never 200 true
     let steps := if loops then 6 else whole.trace.countP (· matches .began ..)
@@ -67,7 +69,7 @@ def exportUpTo (g : Grammar) (limit : Nat) : IO Unit := do
         continue
       let t := s.trace
       let (primary, errors) := exitOf t
-      IO.println s!"\{\"program\":{small.json},\"abortAt\":{abortAt},\"mode\":\"{mode}\",\"log\":{strings (logOf t)},\"primary\":\"{primary}\",\"errors\":{strings errors}}"
+      IO.println s!"\{\"program\":{small.json},\"isBare\":{g.isBare},\"abortAt\":{abortAt},\"mode\":\"{mode}\",\"log\":{strings (logOf t)},\"primary\":\"{primary}\",\"errors\":{strings errors}}"
 
 end Cringle.Tracked
 

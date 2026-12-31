@@ -442,6 +442,14 @@ theorem quietly_stop {s : State} (h : Quietly s) (mid : Mid s .runs []) (reason 
     simp [Allowed, runsOnlyOpenCode, Now.before, mid.at_.1, none]
   · exact quietly_throw_running h mid _ _ (by simp) rfl
 
+/-- Outside cleanup the run ends there, and in cleanup it is an error of the code. -/
+theorem quietly_unanswered {s : State} (h : Quietly s) (mid : Mid s .runs []) :
+    Quietly s.unanswered := by
+  unfold unanswered
+  split
+  · exact quietly_start h mid _ none
+  · exact quietly_throw_running h mid _ _ (by simp) rfl
+
 theorem quietly_ask {s : State} (h : Quietly s) (mid : Mid s .runs []) (key : Nat) (v : Val) :
     Quietly (s.ask key v) := by
   unfold ask
@@ -451,7 +459,7 @@ theorem quietly_ask {s : State} (h : Quietly s) (mid : Mid s .runs []) (key : Na
     intro f; cases f <;> simp [Frame.isBlock]
   · exact quietly_asks (e := .asked _) h mid ⟨rfl, rfl⟩
       (canReach_of_found (fun _ => ⟨_, rfl⟩) mid.sound (by assumption))
-  · exact quietly_throw_running h mid _ _ (by simp) rfl
+  · exact quietly_unanswered h mid
 
 /-- A request for the nearest scope reaches it, or it changes nothing for the claim. -/
 theorem quietly_reserve {s : State} (h : Quietly s) (mid : Mid s .runs []) {next : Id → State}
@@ -469,7 +477,7 @@ theorem quietly_reserve {s : State} (h : Quietly s) (mid : Mid s .runs []) {next
       | _ => simp) mid.sound sought
     obtain ⟨rfl, rfl, rfl⟩ := Frame.guard.inj same
     exact goes _ (canReach_of_found (fun _ => ⟨_, rfl⟩) mid.sound sought)
-  · exact quietly_throw_running h mid _ _ (by simp) rfl
+  · exact quietly_unanswered h mid
 
 theorem quietly_begin {s : State} (h : Quietly s) (mid : Mid s .runs []) (breaks : Option Err)
     (p : Prog) : Quietly (s.begin breaks p) := by
@@ -560,7 +568,7 @@ theorem scope_begin {s : State} (idle : Idle s) (sound : isSound s.stack = true)
         | _ => simp) sound sought
       obtain ⟨rfl, rfl, rfl⟩ := Frame.guard.inj same
       exact goes _ (canReach_of_found (fun _ => ⟨_, rfl⟩) sound sought)
-    · exact .of_idle (idle_throw _ _ _)
+    · exact .of_idle (s.quiet_unanswered.idle idle)
   have starts (opens : Option (Id × (Val → Prog))) (reach : ∀ scope release,
       opens = some (scope, release) →
         canReach (.body scope .scope) (layersOf s.stack) = true) :

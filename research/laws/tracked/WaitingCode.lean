@@ -238,6 +238,13 @@ theorem carries_start {s : State} (h : WaitsOnly ok last s.stack) (breaks : Opti
   · exact ⟨h, trivial⟩
   · exact ⟨h, code _⟩
 
+theorem carries_unanswered {s : State} (h : WaitsOnly ok last s.stack) :
+    Carries ok last s.unanswered := by
+  unfold unanswered
+  split
+  · exact carries_start h _ fun _ => trivial
+  · exact ⟨h, trivial⟩
+
 theorem carries_reserve {s : State} (h : WaitsOnly ok last s.stack) {next : Id → State}
     (goes : ∀ id, Carries ok last (next id)) : Carries ok last (s.reserve next) := by
   unfold reserve
@@ -245,7 +252,7 @@ theorem carries_reserve {s : State} (h : WaitsOnly ok last s.stack) {next : Id �
   split
   · exact (out_report s _ _).carries h
   · exact goes _
-  · exact ⟨h, trivial⟩
+  · exact carries_unanswered h
 
 theorem carries_begin {s : State} (h : WaitsOnly ok last s.stack) (breaks : Option Err) {p : Prog}
     (code : p.hasOnly ok) : Carries ok last (s.begin breaks p) := by
@@ -269,7 +276,7 @@ theorem carries_begin {s : State} (h : WaitsOnly ok last s.stack) (breaks : Opti
       have top : Frame.hasOnly ok (.handle id _ clause) :=
         h.find (stands_of_found found) (by simp)
       exact ⟨.cons (f := .clause id) trivial h, top v⟩
-    · exact ⟨h, trivial⟩
+    · exact carries_unanswered h
   | acquire release => exact carries_reserve h fun _ => carries_start h _ fun _ => code
   | finalizer c => exact carries_reserve h fun scope => ⟨ends_own h _ code, trivial⟩
   | bind p k => exact ⟨.cons (f := .next k) code.2 h, code.1⟩

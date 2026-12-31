@@ -257,6 +257,12 @@ theorem takes_start (s : State) (breaks : Option Err) (opens : Option (Id × (Va
   · exact (takes_throw s _ _).trans .same
   · exact .next (.began ..) rfl
 
+theorem takes_unanswered (s : State) : Takes s s.unanswered := by
+  unfold unanswered
+  split
+  · exact takes_start s _ none
+  · exact takes_throw s _ _
+
 theorem takes_reserve (s : State) {next : Id → State} (goes : ∀ id, Takes s (next id)) :
     Takes s (s.reserve next) := by
   unfold reserve
@@ -264,7 +270,7 @@ theorem takes_reserve (s : State) {next : Id → State} (goes : ∀ id, Takes s 
   split
   · exact takes_report s _ _
   · exact goes _
-  · exact takes_throw s _ _
+  · exact takes_unanswered s
 
 /-- `addFinalizer` takes a number for its cleanup, and `opened` lists it, but `numbered` does not.
 -/
@@ -294,7 +300,7 @@ theorem takes_begin (s : State) (breaks : Option Err) (p : Prog) :
     split
     · exact takes_report s _ _
     · exact .none [.asked _] rfl rfl rfl rfl
-    · exact takes_throw s _ _
+    · exact takes_unanswered s
   | raise e => exact takes_throw s _ _
   | code label => exact .none [.code label] rfl rfl rfl rfl
   | call | handle | recover | tryFinally | ensuring | «scoped» =>
@@ -357,7 +363,7 @@ theorem waits_begin {s : State} (idle : Idle s) (breaks : Option Err) (p : Prog)
     split
     · exact fun wait => absurd wait ((s.quiet_refuse _).idle idle _ _)
     · exact start_ _
-    · exact fun wait => absurd wait (idle_throw _ _ _ _ _)
+    · exact fun wait => absurd wait (s.quiet_unanswered.idle idle _ _)
   | finalizer cleanup =>
     refine absurd wait ?_
     show (s.reserve _).mode ≠ _
@@ -366,7 +372,7 @@ theorem waits_begin {s : State} (idle : Idle s) (breaks : Option Err) (p : Prog)
     split
     · exact (s.quiet_refuse _).idle idle _ _
     · simp [finalize, emit]
-    · exact idle_throw _ _ _ _ _
+    · exact s.quiet_unanswered.idle idle _ _
   | stop reason => exact absurd wait ((s.quiet_stop _).idle idle _ _)
   | ask key v => exact absurd wait ((s.quiet_ask _ _).idle idle _ _)
   | raise e => exact absurd wait (idle_throw _ _ _ _ _)

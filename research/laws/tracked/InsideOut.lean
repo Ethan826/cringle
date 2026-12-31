@@ -27,6 +27,12 @@ theorem follows_start {s : State} (h : Sure s) (breaks : Option Err)
     exact ⟨⟨Nat.lt_succ_self _, (began _).known⟩,
       .plain (began _).fine h.guarded h.free (lined _)⟩
 
+theorem follows_unanswered {s : State} (h : Sure s) : Follows s.unanswered := by
+  unfold unanswered
+  split
+  · exact follows_start h _ fun _ => trivial
+  · exact follows_sure (sure_throw h _ _) rfl
+
 theorem follows_reserve {s : State} (h : Sure s) {next : Id → State}
     (goes : ∀ id, Follows (next id)) : Follows (s.reserve next) := by
   unfold reserve
@@ -34,7 +40,7 @@ theorem follows_reserve {s : State} (h : Sure s) {next : Id → State}
   split
   · exact follows_report h _ _
   · exact goes _
-  · exact follows_sure (sure_throw h _ _) rfl
+  · exact follows_unanswered h
 
 theorem follows_finalize {s : State} (h : Sure s) {p : Prog} (lined : Lined p) (scope : Id) :
     Follows (s.finalize (Line.cleanup.around p) scope) := by
@@ -83,7 +89,7 @@ theorem follows_begin {s : State} (h : Sure s) (breaks : Option Err) {p : Prog}
       have asked := h.silent (.asked id)
       exact follows_run ⟨⟨asked.fine, asked.known.cons (f := .clause id) trivial,
         h.guarded.push h.free _⟩, rfl⟩ rfl (top v)
-    · exact follows_sure (sure_throw h _ _) rfl
+    · exact follows_unanswered h
   | acquire p lined =>
     exact follows_reserve h fun _ => follows_start h _ fun _ => ⟨p, fun _ => rfl, lined⟩
   | finalizer lined => exact follows_reserve h fun scope => follows_finalize h lined scope

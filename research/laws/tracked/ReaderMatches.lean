@@ -536,6 +536,13 @@ theorem inStep_start {s : State} (h : Mid s .runs []) (bare : isBare s.stack = t
     obtain ⟨a, b, c, d⟩ := mid (!isFree s.stack)
     exact ⟨a, b, c, d.later⟩
 
+theorem inStep_unanswered {s : State} (h : Mid s .runs []) (bare : isBare s.stack = true) :
+    InStep s.unanswered := by
+  unfold unanswered
+  split
+  · exact inStep_start h bare _ none
+  · exact mid_throw_running h _ _ (by simp) rfl (by simp)
+
 theorem inStep_stop {s : State} (h : Mid s .runs []) (reason : Stop) : InStep (s.stop reason) := by
   have blocks : ∀ f : Frame, (match f with
       | .recover _ selects _ => decide (selects reason ≠ .passes)
@@ -567,18 +574,18 @@ theorem inStep_ask {s : State} (h : Mid s .runs []) (bare : isBare s.stack = tru
       rfl⟩
     · simp [Now.react, Now.before, Now.next, run_eq h.at_.1, h.at_.1]
     · simp [isSound, bare, h.sound]
-  · exact mid_throw_running h _ _ (by simp) rfl (by simp)
+  · exact inStep_unanswered h bare
 
 /-- A request for the nearest scope. -/
-theorem inStep_reserve {s : State} (h : Mid s .runs []) {next : Id → State}
-    (goes : ∀ id, InStep (next id)) : InStep (s.reserve next) := by
+theorem inStep_reserve {s : State} (h : Mid s .runs []) (bare : isBare s.stack = true)
+    {next : Id → State} (goes : ∀ id, InStep (next id)) : InStep (s.reserve next) := by
   unfold reserve
   dsimp only
   split
   · refine leaving_refuse h ?_ (by assumption)
     intro f; cases f <;> simp [Frame.isBlock]
   · exact goes _
-  · exact mid_throw_running h _ _ (by simp) rfl (by simp)
+  · exact inStep_unanswered h bare
 
 /-- A scope takes over a release. The reader's state does not change. -/
 theorem mid_own {s : State} {way : Way} (h : Mid s way []) (scope resource : Id) {job : Job}
@@ -610,8 +617,8 @@ theorem inStep_begin {s : State} (h : Mid s .runs []) (bare : isBare s.stack = t
       exact ⟨⟨at_, canceled, by simp [push, go, isSound, bare, sound], tracks⟩, rfl⟩
   cases p with
   | host => exact inStep_start h bare breaks none
-  | acquire release => exact inStep_reserve h fun _ => inStep_start h bare breaks _
-  | finalizer cleanup => exact inStep_reserve h fun _ => inStep_finalize h bare _ _
+  | acquire release => exact inStep_reserve h bare fun _ => inStep_start h bare breaks _
+  | finalizer cleanup => exact inStep_reserve h bare fun _ => inStep_finalize h bare _ _
   | ret v => exact .inl ⟨h.of, bare⟩
   | code label =>
     refine .inl ⟨mid_event (frame := none) (layer := none) h ?_ rfl h.sound rfl _, bare⟩

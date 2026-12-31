@@ -215,7 +215,7 @@ theorem retains_pass {s : State} {f : Frame} (o : Out)
 
 theorem retains_begin (s : State) (breaks : Option Err) (p : Prog) :
     Retains (keptIn s.stack) s.noticed (s.begin breaks p) := by
-  have start_ (opens : Option (Id × (Val → Prog))) :
+  have start_ (breaks : Option Err) (opens : Option (Id × (Val → Prog))) :
       Retains (keptIn s.stack) s.noticed (s.start breaks opens) := by
     unfold start
     split
@@ -223,6 +223,11 @@ theorem retains_begin (s : State) (breaks : Option Err) (p : Prog) :
     · exact retains_look s _
     · exact .of_same (fun _ m => m) rfl
     · exact .of_same (fun _ m => m) rfl
+  have unanswered_ : Retains (keptIn s.stack) s.noticed s.unanswered := by
+    unfold unanswered
+    split
+    · exact start_ _ none
+    · exact retains_throw s _ _
   have reserve_ {next : Id → State} (goes : ∀ id, Retains (keptIn s.stack) s.noticed (next id)) :
       Retains (keptIn s.stack) s.noticed (s.reserve next) := by
     unfold reserve
@@ -230,10 +235,10 @@ theorem retains_begin (s : State) (breaks : Option Err) (p : Prog) :
     split
     · exact retains_report s _ _
     · exact goes _
-    · exact retains_throw s _ _
+    · exact unanswered_
   cases p with
-  | host => exact start_ none
-  | acquire release => exact reserve_ fun _ => start_ _
+  | host => exact start_ breaks none
+  | acquire release => exact reserve_ fun _ => start_ breaks _
   | finalizer cleanup =>
     exact reserve_ fun scope => .of_same (fun _ m => m) (keptIn_own _ _ _)
   | stop reason =>
@@ -246,10 +251,10 @@ theorem retains_begin (s : State) (breaks : Option Err) (p : Prog) :
   | ask key v =>
     unfold begin ask
     dsimp only
-    split <;> first
-      | exact retains_report s _ _
-      | exact retains_throw s _ _
-      | exact .of_same (fun _ m => m) rfl
+    split
+    · exact retains_report s _ _
+    · exact .of_same (fun _ m => m) rfl
+    · exact unanswered_
   | raise e => exact retains_throw s _ _
   | _ => exact .of_same (fun _ m => m) rfl
 

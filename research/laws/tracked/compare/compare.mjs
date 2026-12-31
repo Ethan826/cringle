@@ -19,9 +19,11 @@ import { isFailure } from "../../../../sketch/tracked/signals.ts";
 import { codeOf, nameOf, nameOfExit } from "./names.mjs";
 
 const ask = operation()("ask");
+// Another operation, although its key has the same text (rule 10).
+const other = operation()("ask");
 const sizeOf = ([type, ...rest]) =>
   1
-  + (type === "handle"
+  + (type === "handle" || type === "handleOther"
     ? sizeOf(rest[1])
     : type === "acquire"
       ? 0
@@ -56,7 +58,7 @@ const unreadable = program => ({
     };
   },
 });
-const runOne = async ({ program, abortAt, mode }) => {
+const runOne = async ({ program, isBare, abortAt, mode }) => {
   const controller = new AbortController();
   const reason = Error("abort");
   const log = [];
@@ -105,6 +107,8 @@ const runOne = async ({ program, abortAt, mode }) => {
         return fail({ _tag: "Stop", n });
       case "ask":
         return ask(n);
+      case "askOther":
+        return other(n);
       case "acquire":
         return acquireRelease(work(n), value =>
           gen(function* () {
@@ -209,7 +213,8 @@ const runOne = async ({ program, abortAt, mode }) => {
       case "scoped":
         return scoped(compile(a, n + 1));
       case "handle":
-        return handle(ask, value =>
+      case "handleOther":
+        return handle(type === "handle" ? ask : other, value =>
           gen(function* () {
             got(value);
             return yield* compile(a, n + 500);
@@ -217,14 +222,17 @@ const runOne = async ({ program, abortAt, mode }) => {
         )(compile(b, n + 1));
     }
   };
-  const whole = scoped(
-    handle(ask, value =>
-      gen(function* () {
-        log.push(`c999=${value}`);
-        return value + 1;
-      }),
-    )(compile(program, 1)),
-  );
+  const compiled = compile(program, 1);
+  const closed = () =>
+    scoped(
+      handle(ask, value =>
+        gen(function* () {
+          log.push(`c999=${value}`);
+          return value + 1;
+        }),
+      )(compiled),
+    );
+  const whole = isBare ? compiled : closed();
   const exit = await runPromiseExit(whole, controller.signal);
   const failed = isCleanupFailed(exit);
   return {

@@ -18,6 +18,12 @@ def start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog
     { s with mode := .wait s.fresh opens, fresh := s.fresh + 1 }.emit
       [.began s.fresh opens.isSome !free]
 
+/-- Nobody answers a request, or no scope is around it (rule 10). Outside cleanup that ends the
+run as a failure of the runner does, and no `catch` of the program sees it. In cleanup it is an
+error at the point that asked. -/
+def unanswered (s : State) : State :=
+  if isFree s.stack then s.start (some .unhandled) none else s.throw .unhandled .library
+
 /-- A stop goes to the nearest recovery that takes it. In cleanup, only a
 recovery inside that cleanup counts. Otherwise the stop is an error (rule 3). -/
 def stop (s : State) (reason : Stop) : State :=
@@ -39,7 +45,7 @@ def ask (s : State) (key : Nat) (v : Val) : State :=
   match seek answers false none s.stack with
   | .refused x => s.refuse x
   | .found (.handle id _ clause) _ => (s.emit [.asked id]).push (.clause id) (clause v)
-  | _ => s.throw .unhandled .library
+  | _ => s.unanswered
 
 /-- Gives a scope one more release, in front of the older ones. -/
 def own (scope : Id) (job : Job) (k : Stack) : Stack :=
@@ -55,7 +61,7 @@ def reserve (s : State) (next : Id → State) : State :=
   match seek owns false none s.stack with
   | .refused x => s.refuse x
   | .found (.guard id ..) _ => next id
-  | _ => s.throw .unhandled .library
+  | _ => s.unanswered
 
 /-- `addFinalizer`: the scope takes over the cleanup at once. -/
 def finalize (s : State) (cleanup : Prog) (scope : Id) : State :=

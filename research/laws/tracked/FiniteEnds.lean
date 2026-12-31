@@ -110,6 +110,18 @@ theorem getsThrough_start (s : State) (breaks : Option Err) (opens : Option (Id 
           rw [(State.same_look _ _).stack]; exact heard ▸ Later.refl _⟩
     · exact ⟨⟨_, rfl⟩, heard ▸ Later.refl _⟩
 
+/-- A request without an answer ends the program, or it throws in cleanup. -/
+theorem getsThrough_unanswered (s : State)
+    (distinct : Distinct (namesIn s.unanswered.stack) s.unanswered.fresh) :
+    GetsTo (Returns EndsBelow s.stack) s.unanswered := by
+  cases free : isFree s.stack with
+  | true =>
+    rw [State.unanswered_free free] at distinct ⊢
+    exact getsThrough_start s _ none (by simp) distinct
+  | false =>
+    rw [State.unanswered_inside free] at distinct ⊢
+    exact getsOut ⟨_, rfl⟩ (State.same_throw s _ _) rfl distinct
+
 /-- The nearest scope takes over what ends below the clauses that it can ask. -/
 theorem laterOwned {s : State} (distinct : Distinct (namesIn s.stack) s.fresh)
     (ends : EndClauses (canAsk none s.stack)) {scope : Id} {f : Frame} {isCleanup : Bool}
@@ -145,7 +157,7 @@ theorem getsThrough_reserve (s : State) {next : Id → State}
     split at wanted
     · exact ⟨_, _, rfl⟩
     · cases wanted
-  · exact getsOut ⟨_, rfl⟩ (State.same_throw s _ _) rfl distinct
+  · exact getsThrough_unanswered s distinct
 
 /-- A clause runs above the program that asked. It ends below the clauses under its own. -/
 theorem getsThrough_ask (s : State) (key : Nat) (v : Val)
@@ -165,7 +177,7 @@ theorem getsThrough_ask (s : State) (key : Nat) (v : Val)
     show EndsBelow (canAsk (some id) s.stack) _
     rw [stack, canAsk_clause once]
     exact ends.further.1 v
-  · exact getsOut ⟨_, rfl⟩ (State.same_throw s _ _) rfl distinct
+  · exact getsThrough_unanswered s distinct
 
 /-- **Each finite program ends** below any clauses that end. -/
 theorem endsBelow {p : Prog} (finite : Finite p) :

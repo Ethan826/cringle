@@ -100,7 +100,7 @@ def search (g : Grammar) (limit : Nat) : IO Unit := do
   let mut claims : List String := []
   let programs := smallUpTo g limit
   for small in programs do
-    let p := small.closed
+    let p := g.whole small
     let loops := small.hasLoop
     for moment in moments p (if loops then 40 else 400) do
       runs := runs + 1

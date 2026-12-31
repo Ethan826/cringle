@@ -40,15 +40,22 @@ stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 **Do these first**, in this order.
 
-1. Read the runs of `check/exact` on `f32ea54`. Check passed. The comparison with the model failed, for the reason given
-   below. Search passed. Read the rest of Lean, and then delete the branch.
-2. Done: Ethan approved the new words of C0b ([decision 133](docs/decisions.md)). They are `followsWorld` in
-   `R/model-rule10/ModelTrial.lean`. No fresh agent has attacked them.
-3. Correct the model ([decision 132](docs/decisions.md)), for 150,000 to 300,000 tokens. Stop and ask above that. Change `Step.lean`,
-   `ClaimOfWorld.lean`, the three `.nobody` cases of `ClaimOfMeaning.lean` and the comment on `unhandled` in `Program.lean`. Then
-   repair the proofs that have a case for `ask` or `reserve`, by the example of their case for `start`. Add programs to the comparison
-   without an outer handler and scope, and with two operations of one text key. First run them with only one side fixed, so that a
-   difference shows.
+1. Done: the runs of `check/exact` are read, and the branch is deleted. Only the comparison failed, in 720 runs of the set
+   `errors`. In the five that it printed, the only difference was the new message for a missing scope. Since `9b9bfbd`,
+   `compare/names.mjs` maps that message to the model's name.
+2. Done: Ethan approved the new words of C0b ([decision 133](docs/decisions.md)). No fresh agent has attacked them.
+3. The model is corrected on `rule-10`. The full build has not passed yet.
+   - The function `unanswered` in `Step.lean` now decides what happens where nobody answers a request or no scope is around it.
+     Outside cleanup it calls `start` with a failure of the runner. So each of the 21 changed proof files could reuse
+     its lemma about `start`. The reader of C0 and the statement of C0b have the same rule.
+   - `proof.yml` compiled every changed theorem in drafts, which assumed the unchanged theorems as axioms. To send the
+     drafts again, run `round.sh A B C D E F` in `R/model-rule10/edits`. The older draft is in `R/model-rule10`.
+   - The new grammar in `Small.lean`, also called `unanswered`, makes programs without a handler or a scope around them. Two
+     operations in it have keys with the same text. In drafts, the search found no fault in 306 of these programs and
+     caught all three planted mistakes.
+   - What comes next is in [decision 134](docs/decisions.md). Read the runs of `check/model`, fix what fails, and delete the branch. Then
+     push `check/old-model`, where the function `unanswered` only throws, as the old model did. The comparison has to report
+     differences for the new grammar.
 4. Bring Ethan the wording of C7 and then C0, one at a time.
 5. Before the push to `main`: the full runs, a reader for the changed words and statements, and Ethan's OK. The prose of
    `docs/layers.md` was rewritten from one audit, and nobody has read the rewrite.
@@ -75,15 +82,8 @@ outside cleanup sees it. The comparison did not show this, because each of its p
 Rule 10 is approved, and the prototype follows it on the local branch `rule-10` ([decision 127](docs/decisions.md)). All runs passed
 on `e4c48bd`, also a search with two operations of one key. The branch is not ready for `main`. Open from the reader's report:
 
-- the model, as above. The plan: outside cleanup, `ask` and `reserve` in `Step.lean` end the run as `start` does when the
-  runner fails, with `.raised _ .unhandled .runner`, and look for a cancellation first. The reading of a trace can then stay as it is. The statement of C0b has to change, since it says that the runner fails only if the world says so. The draft of C0
-  changes in its three `.nobody` cases. About twenty files of proofs have a case for it. The key in the model
-  is a number for each operation, so the comparison can give two operations one text key;
+- the model, in step 3 above;
 - a second round of the prose review, if Ethan wants one.
-- the comparison failed on `f32ea54` in 720 of 17,884 runs of the set `errors`, since a missing scope has a new message. The model
-  has one error for a missing handler and a missing scope. `compare/names.mjs` knows the message now. That has not run on GitHub yet;
-- the draft of the changed model and of C0b is in `R/model-rule10`. `make.py` writes it and `try.sh` compiles it on GitHub. It gives
-  the exits of the prototype in five programs, and the new C0b holds for 3,654 programs in 29 worlds, each in two versions.
 
 Done since the report ([decisions 131 and 132](docs/decisions.md)): the design has the new words, `handle` removes only a request with exactly its
 types, a function with only a key is no operation, and there are tests for two loaded copies and for all three old names.

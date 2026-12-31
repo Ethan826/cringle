@@ -303,6 +303,12 @@ theorem steady_start {r : Region} {s : State} (h : Built r s.stack) (breaks : Op
   · exact ⟨r, h, trivial⟩
   · exact ⟨r, h, finite _⟩
 
+theorem steady_unanswered {r : Region} {s : State} (h : Built r s.stack) : Steady s.unanswered := by
+  unfold State.unanswered
+  split
+  · exact steady_start h _ fun _ => trivial
+  · exact ⟨r, h, trivial⟩
+
 theorem steady_reserve {r : Region} {s : State} (h : Built r s.stack) {next : Id → State}
     (goes : ∀ id, Steady (next id)) : Steady (s.reserve next) := by
   unfold State.reserve
@@ -310,7 +316,7 @@ theorem steady_reserve {r : Region} {s : State} (h : Built r s.stack) {next : Id
   split
   · exact steady_out h (State.same_report s _ _) ⟨_, rfl⟩
   · exact goes _
-  · exact ⟨r, h, trivial⟩
+  · exact steady_unanswered h
 
 theorem steady_begin {r : Region} {s : State} (h : Built r s.stack) (breaks : Option Err)
     {p : Prog} (allowed : r.Allows p) : Steady (s.begin breaks p) := by
@@ -329,7 +335,7 @@ theorem steady_begin {r : Region} {s : State} (h : Built r s.stack) (breaks : Op
       obtain ⟨_, above, below, _, stack, _⟩ := seek_finds found
       have finite := h.handler (stack ▸ List.mem_append_right above (List.mem_cons_self ..))
       exact ⟨.inside, .inside (f := .clause id) trivial h, finite v⟩
-    · exact ⟨r, h, trivial⟩
+    · exact steady_unanswered h
   | acquire release => exact steady_reserve h fun _ => steady_start h _ fun _ => code
   | finalizer c => exact steady_reserve h fun scope => ⟨r, built_own h _ code, trivial⟩
   | bind p k => exact ⟨r, .frame (f := .next k) code.2 h, code.1⟩

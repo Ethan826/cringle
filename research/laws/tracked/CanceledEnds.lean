@@ -310,7 +310,8 @@ theorem endsCanceled {p : Prog} (stoppable : Stoppable p) : EndsCanceled p := by
       obtain ⟨_, above, below, _, stack, _⟩ := seek_finds found
       have finite := built.handler (stack ▸ List.mem_append_right above (List.mem_cons_self ..))
       exact ends_clause next rfl rfl (finite v) built
-    · exact Ends.here next ⟨_, rfl⟩ rfl built fun _ => ⟨_, rfl, fun _ => nofun⟩
+    · exact Ends.leaves next (unanswered_leaves after.canceled (free_of_program built))
+        (State.same_unanswered s).stack built
   | acquire _ =>
     refine ofBeginCanceled fun s breaks after built next => ?_
     have free := free_of_program built
@@ -322,7 +323,8 @@ theorem endsCanceled {p : Prog} (stoppable : Stoppable p) : EndsCanceled p := by
     · exact Ends.leaves next ⟨_, rfl⟩ (State.same_report s _ _).stack built
     · exact Ends.leaves next (start_leaves after.canceled free _ _)
         (State.same_start s _ _).stack built
-    · exact Ends.here next ⟨_, rfl⟩ rfl built fun _ => ⟨_, rfl, fun _ => nofun⟩
+    · exact Ends.leaves next (unanswered_leaves after.canceled (free_of_program built))
+        (State.same_unanswered s).stack built
   | @finalizer c finite =>
     refine ofBeginCanceled fun s breaks after built next => ?_
     have next : After (s.reserve (s.finalize c)) := next
@@ -338,7 +340,8 @@ theorem endsCanceled {p : Prog} (stoppable : Stoppable p) : EndsCanceled p := by
       split at wanted
       · exact ⟨_, _, rfl⟩
       · cases wanted
-    · exact Ends.here next ⟨_, rfl⟩ rfl built fun _ => ⟨_, rfl, fun _ => nofun⟩
+    · exact Ends.leaves next (unanswered_leaves after.canceled (free_of_program built))
+        (State.same_unanswered s).stack built
   | bind first next ih ihNext =>
     refine ofBeginCanceled fun s _ _ built after => ?_
     refine ends_above ih after rfl rfl (.frame (f := .next _) next built)

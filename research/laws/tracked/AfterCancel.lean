@@ -108,6 +108,12 @@ theorem aborted_start (s : State) (breaks : Option Err) (opens : Option (Id × (
   · rfl
   · rfl
 
+theorem aborted_unanswered (s : State) : SameCancel s s.unanswered := by
+  unfold State.unanswered
+  split
+  · exact aborted_start s _ _
+  · rfl
+
 theorem aborted_reserve (s : State) {next : Id → State} (goes : ∀ id, SameCancel s (next id)) :
     SameCancel s (s.reserve next) := by
   unfold State.reserve
@@ -115,7 +121,7 @@ theorem aborted_reserve (s : State) {next : Id → State} (goes : ∀ id, SameCa
   split
   · exact aborted_report s _ _
   · exact goes _
-  · rfl
+  · exact aborted_unanswered s
 
 theorem aborted_begin (s : State) (breaks : Option Err) (p : Prog) :
     SameCancel s (s.begin breaks p) := by
@@ -136,7 +142,8 @@ theorem aborted_begin (s : State) (breaks : Option Err) (p : Prog) :
     dsimp only
     split
     · exact aborted_report s _ _
-    all_goals rfl
+    · rfl
+    · exact aborted_unanswered s
   | _ => rfl
 
 theorem aborted_answer (s : State) (step : Id) (opens : Option (Id × (Val → Prog)))
@@ -258,6 +265,12 @@ theorem start_leaves {s : State} (canceled : s.aborted.isSome) (free : isFree s.
   · exact look_leaves canceled free _
   · exact ⟨_, rfl⟩
   · simp_all
+
+/-- In a canceled run, a request without an answer ends the program outside cleanup and closing. -/
+theorem unanswered_leaves {s : State} (canceled : s.aborted.isSome)
+    (free : isFree s.stack = true) : Leaves s.unanswered := by
+  rw [State.unanswered_free free]
+  exact start_leaves canceled free _ _
 
 /-- In a canceled run, a recovery outside cleanup and closing does not run its replacement. -/
 theorem recovered_leaves {s : State} (canceled : s.aborted.isSome) (free : isFree s.stack = true)

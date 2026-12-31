@@ -340,6 +340,12 @@ theorem ends_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val
   · exact (s.keeps_throw _ _).ends
   · exact (keeps_emit { s with fresh := s.fresh + 1 } (.began _ _ _) (by simp)).ends
 
+theorem ends_unanswered (s : State) : Ends s s.unanswered := by
+  unfold unanswered
+  split
+  · exact s.ends_start _ none
+  · exact (s.keeps_throw _ _).ends
+
 theorem ends_reserve (s : State) {next : Id → State} (goes : ∀ id, Ends s (next id)) :
     Ends s (s.reserve next) := by
   unfold reserve
@@ -347,7 +353,7 @@ theorem ends_reserve (s : State) {next : Id → State} (goes : ∀ id, Ends s (n
   split
   · exact (s.keeps_report _ _).ends
   · exact goes _
-  · exact (s.keeps_throw _ _).ends
+  · exact s.ends_unanswered
 
 theorem exitsIn_own (scope : Id) (job : Job) (k : Stack) :
     exitsIn (own scope job k) = exitsIn k := by
@@ -389,7 +395,7 @@ theorem ends_begin (s : State) (breaks : Option Err) (p : Prog) : Ends s (s.begi
     · rename_i id _ clause _ _
       exact ((s.keeps_emit (.asked id) (by simp)).trans
         (Keeps.mk_push _ (.clause id) (clause v) fun _ m => m)).ends
-    · exact (s.keeps_throw _ _).ends
+    · exact s.ends_unanswered
   | bind | tryCatch | «forever» => exact ⟨.inl, id⟩
   | call | handle | recover | tryFinally | ensuring | «scoped» =>
     simp only [begin]

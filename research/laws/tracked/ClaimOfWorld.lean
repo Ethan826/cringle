@@ -18,21 +18,25 @@ def told (past : Trace) (i : Input) : Trace :=
   cancels ++ replies
 
 /-- Whether the events that one step adds agree with what the world does in that step. `calm` is
-what the same step adds if the runner does not fail.
+what the same step adds if the world does not make the runner fail.
 
 - The step first records what the caller and the host did (`told`), and no other cancellation or
   answer.
 - If a step of the host would start outside the library's cleanup and the runner fails, the
-  failure is recorded once, with its error, and that step does not start. No other failure of the
-  runner is recorded. -/
+  failure is recorded once, with its error, and that step does not start.
+- The runner also fails by itself where nobody answers a request or a resource has no scope
+  (rule 10). That is recorded with the error `unhandled`. No other failure of the runner is
+  recorded. -/
 def followsWorld (past : Trace) (i : Input) (added calm : Trace) : Bool :=
   let first := told past i
   let rest := added.drop first.length
-  let failures := rest.filterMap fun
+  let failuresIn (t : Trace) := t.filterMap fun
     | .raised _ e .runner => some e
     | _ => none
   let startsStep := calm.any (· matches .began _ _ false)
-  first.isPrefixOf added && failures = (if startsStep then i.breaks.toList else []) &&
+  first.isPrefixOf added &&
+    failuresIn rest = (if startsStep then i.breaks.toList else failuresIn calm) &&
+    (failuresIn calm).all (· = .unhandled) &&
     rest.all fun
       | .cancel _ | .ended .. => false
       | .began _ _ false => i.breaks.isNone
@@ -40,12 +44,16 @@ def followsWorld (past : Trace) (i : Input) (added calm : Trace) : Bool :=
 
 /-- C0b. A run starts with an empty trace. Each step of the machine records the first cancellation,
 if the run is not over, the answer that the runner waits for, and a failure of the runner where a
-step of the host would start outside the library's cleanup. Nothing that is recorded changes later.
+step of the host would start outside the library's cleanup. The runner also fails, with the error
+`unhandled`, where nobody answers a request or a resource has no scope (rule 10), and that is
+recorded too. Nothing that is recorded changes later.
 
 Limits: what the host does inside a step is not in the model. The machine ignores any other failure
 of the runner, also one that comes with a cancellation or after it. The machine itself decides in
 which of its steps a step of the host starts. If it took an empty step first and ignored a failure
-there, C0b would be true, and we know of no claim that would be false. -/
+there, C0b would be true, and we know of no claim that would be false. The machine also decides
+where a request has no answer. C0b would allow it to record `unhandled` at a request that has a
+handler, and C0 has to refuse that. -/
 def C0b : Prop :=
   ∀ p : Prog, (run p []).trace = [] ∧ ∀ (world : List Input) (i : Input), ∃ added calm,
     (run p (world ++ [i])).trace = (run p world).trace ++ added ∧
@@ -133,6 +141,15 @@ def canceledFirst : Trace := [.cancel reason, .seen]
   canceledFirst
 #guard !followsWorld [.start] { cancel := some reason, breaks := some reason }
   (.cancel reason :: failsWith reason) canceledFirst
+-- Nobody answers a request. That is recorded once, also if the world makes the runner fail then.
+#guard followsWorld [.start] {} (failsWith .unhandled) (failsWith .unhandled)
+#guard followsWorld [.start] { breaks := some reason } (failsWith .unhandled) (failsWith .unhandled)
+#guard !followsWorld [.start] {} [] (failsWith .unhandled)
+#guard !followsWorld [.start] { breaks := some reason } (failsWith reason) (failsWith .unhandled)
+-- The runner fails by itself with no other error, and not where a step of the host would start.
+#guard !followsWorld [.start] {} (failsWith reason) (failsWith reason)
+#guard !followsWorld [.start] {} (failsWith .unhandled) begins
+#guard followsWorld [.start] { breaks := some .unhandled } (failsWith .unhandled) begins
 
 end ClaimOfWorld
 end Cringle.Tracked

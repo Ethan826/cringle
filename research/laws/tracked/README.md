@@ -12,7 +12,7 @@ The proofs in the folder above are about an older model.
 | [Step.lean](Step.lean) | What each step does to that state |
 | [Meaning.lean](Meaning.lean) | What a program means, for C0 |
 | [ClaimOfMeaning.lean](ClaimOfMeaning.lean) | C0: a run does what its program says |
-| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: each step records the first cancellation, if the run is not over, the awaited answer and a failure of the runner that counts |
+| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: each step records the first cancellation, if the run is not over, the awaited answer and a failure of the runner that counts, also at a request that nobody answers |
 | [Reading.lean](Reading.lean) | The reader of a trace. Before each event it knows what is under way and which blocks are open. |
 | [Announce.lean](Announce.lean) | Programs with extra lines that say what comes next |
 | [Ending.lean](Ending.lean) | C1d and C1e, about when a run ends |
@@ -61,7 +61,7 @@ bun tools/lean-parts.mjs run mutants-0     # a quarter of the planted mistakes, 
 comparison and all four quarters on each push. [searches.txt](searches.txt) lists the searches,
 and [comparisons.txt](compare/comparisons.txt) the comparisons. Each line of
 [mutants.txt](mutants.txt) changes the model or a claim, and names the claims that must then be
-false for some run. The check fails if other claims are false, or fewer. The list has 90 planted
+false for some run. The check fails if other claims are false, or fewer. The list has 93 planted
 mistakes, and one line that adds only a space, as a control. 15 of the lines plant the same
 mistake in the machine and in the reader of C0, or in the programs that both read. For 14 of
 these, C0 stays true, so another claim has to be false. For one line, a loop that stalls, no

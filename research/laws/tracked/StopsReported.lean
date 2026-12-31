@@ -393,6 +393,12 @@ theorem speaks_start {s : State} (h : Honest s) (breaks : Option Err)
   · exact ⟨h.emit (e := .raised s.fresh _ .runner), trivial⟩
   · exact ⟨h.emit (e := .began ..), tells _⟩
 
+theorem speaks_unanswered {s : State} (h : Honest s) : Speaks s.unanswered := by
+  unfold State.unanswered
+  split
+  · exact speaks_start h _ fun _ => trivial
+  · exact ⟨h.emit (e := .raised s.fresh _ .library), trivial⟩
+
 theorem speaks_reserve {s : State} (h : Honest s) {next : Id → State}
     (goes : ∀ id, Speaks (next id)) : Speaks (s.reserve next) := by
   unfold State.reserve
@@ -400,7 +406,7 @@ theorem speaks_reserve {s : State} (h : Honest s) {next : Id → State}
   split
   · exact ⟨honest_report h _ _, trivial⟩
   · exact goes _
-  · exact ⟨h.emit (e := .raised s.fresh _ .library), trivial⟩
+  · exact speaks_unanswered h
 
 /-- What `seek` finds is a frame of the stack. -/
 theorem stands_of_found {want : Frame → Bool} {inside found : Bool} {hidden : Option Id} {k : Stack}
@@ -449,7 +455,7 @@ theorem owns_begin {s : State} (h : Honest s) (mid : Mid s .runs []) (breaks : O
     · rename_i id _ clause _ found
       have top : Frame.tells (.handle id _ clause) := h.2 _ (stands_of_found found)
       exact ⟨⟨h.1.snoc (e := .asked id) (by simp), h.2.cons (f := .clause id) trivial⟩, top v⟩
-    · exact ⟨h.emit (e := .raised s.fresh _ .library), trivial⟩
+    · exact speaks_unanswered h
   | acquire release => exact .inl (speaks_reserve h fun _ => speaks_start h _ fun _ => release)
   | finalizer c =>
     exact .inl (speaks_reserve h fun scope => ⟨⟨h.1.snoc (e := .owned s.fresh scope) (by simp),

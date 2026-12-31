@@ -504,3 +504,7 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      nobody answers a request, or where a resource has no scope, with the error `unhandled`. The limit is that the machine could
      record it wrongly, which C0 has to rule out. The draft is `followsWorld` in `cringle-runs/model-rule10`. (2) The coordinator may
      commit the handoff page and the new message in `compare/names.mjs` locally. "Yes to both."
+134. 2026-12-31. (1) The coordinator may commit the correction of the Lean model on `rule-10`, with the handoff page and the changed
+     pages. (2) It may push that to the throwaway branch `check/model`, commit and push fixes there until its runs are green, and
+     then delete the branch. (3) It may push `check/old-model`, with one commit that restores the old behavior and never goes to
+     `main`, cancel its Check and Search runs, and delete it after reading the comparison, which has to report differences. "Yes."

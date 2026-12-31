@@ -176,6 +176,12 @@ theorem same_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val
   · exact ⟨rfl, Nat.le_succ _⟩
   · exact ⟨rfl, Nat.le_succ _⟩
 
+theorem same_unanswered (s : State) : SameStack s s.unanswered := by
+  unfold unanswered
+  split
+  · exact same_start s _ _
+  · exact same_throw s _ _
+
 theorem same_stop (s : State) (reason : Stop) : SameStack s (s.stop reason) := by
   unfold stop
   dsimp only
@@ -192,7 +198,7 @@ theorem within_ask (s : State) (key : Nat) (v : Val) :
   split
   · exact (same_report s _ _).within
   · exact ⟨List.Sublist.refl _, Nat.le_refl _⟩
-  · exact (same_throw s _ _).within
+  · exact (same_unanswered s).within
 
 theorem within_reserve (s : State) {next : Id → State}
     (goes : ∀ id, Within (namesIn s.stack) s (next id)) :
@@ -202,7 +208,7 @@ theorem within_reserve (s : State) {next : Id → State}
   split
   · exact (same_report s _ _).within
   · exact goes _
-  · exact (same_throw s _ _).within
+  · exact (same_unanswered s).within
 
 theorem numbered_begin (s : State) (breaks : Option Err) (p : Prog) :
     Numbered (namesIn s.stack) s (s.begin breaks p) := by

@@ -481,21 +481,28 @@ theorem orderly_start {s : State} (h : Orderly s) (mid : Mid s .runs []) (breaks
   · exact orderly_apart h (.raised s.fresh _ .runner)
   · exact orderly_apart h (.began s.fresh _ _)
 
-theorem orderly_reserve {s : State} (h : Orderly s) {next : Id → State}
+theorem orderly_unanswered {s : State} (h : Orderly s) (mid : Mid s .runs []) :
+    Orderly s.unanswered := by
+  unfold unanswered
+  split
+  · exact orderly_start h mid _ none
+  · exact orderly_apart h (.raised s.fresh _ .library)
+
+theorem orderly_reserve {s : State} (h : Orderly s) (mid : Mid s .runs []) {next : Id → State}
     (goes : ∀ id, Orderly (next id)) : Orderly (s.reserve next) := by
   unfold reserve
   dsimp only
   split
   · exact orderly_report h _ _
   · exact goes _
-  · exact orderly_apart h (.raised s.fresh _ .library)
+  · exact orderly_unanswered h mid
 
 theorem orderly_begin {s : State} (h : Orderly s) (mid : Mid s .runs []) (breaks : Option Err)
     (p : Prog) : Orderly (s.begin breaks p) := by
   cases p with
   | host => exact orderly_start h mid breaks none
-  | acquire release => exact orderly_reserve h fun _ => orderly_start h mid breaks _
-  | finalizer cleanup => exact orderly_reserve h fun id => orderly_apart h (.owned s.fresh id)
+  | acquire release => exact orderly_reserve h mid fun _ => orderly_start h mid breaks _
+  | finalizer cleanup => exact orderly_reserve h mid fun id => orderly_apart h (.owned s.fresh id)
   | stop reason =>
     show Orderly (s.stop reason)
     unfold stop
@@ -512,7 +519,7 @@ theorem orderly_begin {s : State} (h : Orderly s) (mid : Mid s .runs []) (breaks
     split
     · exact orderly_report h _ _
     · exact orderly_apart h (.asked _)
-    · exact orderly_apart h (.raised s.fresh _ .library)
+    · exact orderly_unanswered h mid
   | raise e => exact orderly_apart h (.raised s.fresh _ .code)
   | code label => exact orderly_apart h (.code label)
   | call | handle | recover | tryFinally | ensuring | «scoped» =>

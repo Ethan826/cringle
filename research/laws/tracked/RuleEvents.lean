@@ -168,6 +168,12 @@ theorem adds_start (s : State) (breaks : Option Err) (opens : Option (Id × (Val
   · exact (adds_throw s _ (by_ := .runner) (by simp)).trans .none
   · exact .one (.began ..)
 
+theorem adds_unanswered (s : State) : Adds s s.unanswered := by
+  unfold unanswered
+  split
+  · exact adds_start s _ none
+  · exact adds_throw s _ (by simp)
+
 theorem adds_reserve (s : State) {next : Id → State} (goes : ∀ id, Adds s (next id)) :
     Adds s (s.reserve next) := by
   unfold reserve
@@ -175,7 +181,7 @@ theorem adds_reserve (s : State) {next : Id → State} (goes : ∀ id, Adds s (n
   split
   · exact adds_report s _ _
   · exact goes _
-  · exact adds_throw s _ (by simp)
+  · exact adds_unanswered s
 
 /-- The first piece of a program, unless it is a line of code. -/
 theorem adds_begin (s : State) (breaks : Option Err) {p : Prog}
@@ -201,7 +207,7 @@ theorem adds_begin (s : State) (breaks : Option Err) {p : Prog}
     split
     · exact adds_report s _ _
     · exact .one (.asked _)
-    · exact adds_throw s _ (by simp)
+    · exact adds_unanswered s
   | raise e => exact adds_throw s _ (by simp)
   | call | handle | recover | tryFinally | ensuring | «scoped» => exact .one (.enter s.fresh _)
   | _ => exact .none
