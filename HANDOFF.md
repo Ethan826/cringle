@@ -34,8 +34,8 @@ approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of th
 
 ## Resume here
 
-**State on 2026-12-30.** `main` is at `db24460`, with the proof of C0b, and all its runs passed. The work since then is on the
-local branch `rule-10`, in the commits `10ba09c`, `e4c48bd` and `f32ea54` and one more with this page. Nothing of it is on `main`. The drafts in `docs/tasks` that Git does not know
+**State on 2026-12-31.** `main` is at `db24460`, with the proof of C0b, and all its runs passed. The work since then is on
+the local branch `rule-10`. The last commit with code, `400ed42`, passed all runs too. Nothing of it is on `main`. The drafts in `docs/tasks` that Git does not know
 stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 
 **Do these first**, in this order.
@@ -44,18 +44,16 @@ stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
    `errors`. In the five that it printed, the only difference was the new message for a missing scope. Since `9b9bfbd`,
    `compare/names.mjs` maps that message to the model's name.
 2. Done: Ethan approved the new words of C0b ([decision 133](docs/decisions.md)). No fresh agent has attacked them.
-3. The model is corrected on `rule-10`. The full build has not passed yet.
+3. The model is corrected on `rule-10`. Check, Search and Lean passed on `400ed42`,
+   and both throwaway branches are deleted.
    - The function `unanswered` in `Step.lean` now decides what happens where nobody answers a request or no scope is around it.
      Outside cleanup it calls `start` with a failure of the runner. So each of the 21 changed proof files could reuse
      its lemma about `start`. The reader of C0 and the statement of C0b have the same rule.
-   - `proof.yml` compiled every changed theorem in drafts, which assumed the unchanged theorems as axioms. To send the
-     drafts again, run `round.sh A B C D E F` in `R/model-rule10/edits`. The older draft is in `R/model-rule10`.
+   - `R/model-rule10/edits` has the scripts for sending drafts to `proof.yml`.
    - The new grammar in `Small.lean`, also called `unanswered`, makes programs without a handler or a scope around them. Two
-     operations in it have keys with the same text. In drafts, the search found no fault in 306 of these programs and
-     caught all three planted mistakes.
-   - What comes next is in [decision 134](docs/decisions.md). Read the runs of `check/model`, fix what fails, and delete the branch. Then
-     push `check/old-model`, where the function `unanswered` only throws, as the old model did. The comparison has to report
-     differences for the new grammar.
+     operations in it have keys with the same text. The prototype and the
+     corrected model agree on all 4,252 runs of this set. With the old rule put back, 577 runs differed.
+   - Next, a fresh reader attacks the new words of C0b and compares them with the Lean code.
 4. Bring Ethan the wording of C7 and then C0, one at a time.
 5. Before the push to `main`: the full runs, a reader for the changed words and statements, and Ethan's OK. The prose of
    `docs/layers.md` was rewritten from one audit, and nobody has read the rewrite.
@@ -73,7 +71,7 @@ nine runs of `proof.yml`. C0 refused none of 1,161,896 traces from 368,000 progr
 with one altered event it accepted 248,717. Of those, 248,288 are runs of the program, 429 end inside a step,
 and none is anything else. The old reader had 16,668 such traces. The results are in
 `R/attack-c0-again/full.txt`. The separate tests of nesting, cut traces and events after the end were not
-repeated. **Do not bring C0 to Ethan before the model is corrected.** A second
+repeated. That attack was on the model before `400ed42`. A second
 reader of `rule-10` found that the Lean model, and C0 with it, let a `catch` in the program take the error of a
 request that nobody answers (`Step.lean`, `ask`, and `ClaimOfMeaning.lean`, `.nobody`). Rule 10 says that no `catch`
 outside cleanup sees it. The comparison did not show this, because each of its programs has a handler and a scope around it.
@@ -82,7 +80,6 @@ outside cleanup sees it. The comparison did not show this, because each of its p
 Rule 10 is approved, and the prototype follows it on the local branch `rule-10` ([decision 127](docs/decisions.md)). All runs passed
 on `e4c48bd`, also a search with two operations of one key. The branch is not ready for `main`. Open from the reader's report:
 
-- the model, in step 3 above;
 - a second round of the prose review, if Ethan wants one.
 
 Done since the report ([decisions 131 and 132](docs/decisions.md)): the design has the new words, `handle` removes only a request with exactly its

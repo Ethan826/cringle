@@ -508,3 +508,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      pages. (2) It may push that to the throwaway branch `check/model`, commit and push fixes there until its runs are green, and
      then delete the branch. (3) It may push `check/old-model`, with one commit that restores the old behavior and never goes to
      `main`, cancel its Check and Search runs, and delete it after reading the comparison, which has to report differences. "Yes."
+135. 2026-12-31. (1) The coordinator may commit the evidence page, the README of the tracked model and the handoff page locally on
+     `rule-10`, with the results of `400ed42`. (2) A fresh agent attacks the new words of C0b, compares them with the Lean code and
+     reads the new prose, for an estimated 100,000 to 150,000 tokens. It may run `proof.yml` as often as it needs. "Yes."

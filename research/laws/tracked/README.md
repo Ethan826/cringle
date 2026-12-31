@@ -104,8 +104,10 @@ claim is false (see Limits).
 - C1c accepts a few harmless traces that no program has. The run starts twice, a cancellation is
   recorded twice, or code runs in the cleanup of a scope before its first release.
 - The model does not cover the stack limit of rule 11 or the state of `handleWith`.
-- On 2026-12-29 we compared the prototype with the model on nine bounded sets of programs,
-  104,029 runs on Node, with values, errors and loops. They agreed on every run. The comparison
+- On 2026-12-31 we compared the prototype with the model on ten bounded sets of programs,
+  108,281 runs on Node, with values, errors and loops. They agreed on every run. In the tenth set,
+  some requests have no handler. With the old model, which let a `catch` take that error, 577 runs
+  of that set differed, and the other nine sets still agreed. The comparison
   leaves out failures of the runner, and all but a few programs that throw one error value twice.
   In some of these the prototype and the model list the error in different places, which rule 5
   allows ([F44, F57](../../../docs/findings.md)).
@@ -114,4 +116,5 @@ Agents have attacked each claim. After the third attack, Ethan asked for a simpl
 of the claims, and these files have that form ([decision 85](../../../docs/decisions.md)). After
 the fourth, C1c and C3 got stricter. Ethan reads each claim by itself once it has passed an
 attack. C0b changed after its first attack. Ethan approved the new form before the second attack, which
-found no run that breaks it and one more limit.
+found no run that breaks it and one more limit. On 2026-12-30 Ethan approved new words for a request
+that nobody answers. No agent has attacked those yet.
