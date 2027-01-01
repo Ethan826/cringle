@@ -47,7 +47,7 @@ a reset, so first look at what each one left.
 C0 says that a run does what its program says. The proof is in `research/laws/tracked`, in 29 files that start with `Czero`. Before the move,
 each part compiled in a draft of its own on GitHub, and one draft derived C0 from all 17 (run 53080162568). What is left:
 
-1. Push the commit with these files to a throwaway branch `check/c0`, and delete it when `check.yml`, `search.yml` and `lean.yml` are green
+1. The first run on the throwaway branch `check/c0` failed, since `CzeroBind.lean` did not import `CzeroPlan.lean`. Push the repair there, and delete it when `check.yml`, `search.yml` and `lean.yml` are green
    ([decision 142](docs/decisions.md)). Before that, no run has compiled all the files together, and C0 does not count as proved. If a file
    fails, `R/prove-c0/design.md` and the `notes.md` in its folders have the lemmas and the traps.
 2. Nobody has reviewed the prose of the comments in these files.

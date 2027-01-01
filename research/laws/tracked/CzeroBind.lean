@@ -1,4 +1,5 @@
 import CzeroMoves
+import CzeroPlan
 /-! `bind` and `forever` fit. They record nothing of their own. -/
 namespace Cringle.Tracked.Meaning
 
