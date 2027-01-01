@@ -44,11 +44,11 @@ start no agent on a proof without a new budget ([decision 142](docs/decisions.md
 ### Next
 
 1. **The layers task, which Ethan started on 2026-12-31** ([decision 146](docs/decisions.md)). Its [page](docs/tasks/2026-12-31-layers.md) is written,
-   and two fresh readers have checked its prose. Codex has not reviewed it yet. The steps:
+   and Codex reviewed it on 2027-01-01. Its five findings are answered in the page. The steps:
    1. Done: the move of the nine files of `src` into `src/generic` and `src/data` is committed with the page, on `rule-10` only. It changes only paths
       and the line breaks of 13 comments. The full runs on GitHub have not seen it. `R/layers/move.patch` is an older version that fails the gate for line width.
-   2. Bring the worktree `~/Desktop/projects/cringle-wt/work` to that commit. Ethan approved this on 2027-01-01. The changes in the worktree are all on `main`.
-   3. Load the tl-coordinator skill. Run the task review by Codex, answer it, and open the session. The [delegation](docs/backlog.md#delegation) covers
+   2. Before the session, bring the worktree `~/Desktop/projects/cringle-wt/work` to the commit that has the answers to Codex.
+   3. Load the tl-coordinator skill. Record a ruling for each finding, and open the session. The [delegation](docs/backlog.md#delegation) covers
       the review, the opening, the launches and two corrections. The close and the commit of the code need Ethan's OK.
    4. Before the gate review, go through the rules and rulings of the page and point to the line or test that meets each.
    5. Rewrite the layers page for a newcomer and commit it with the code. `R/read-main/layers-terms.md` lists the terms that the layers page does not explain.
@@ -104,6 +104,9 @@ Nothing blocks the work. The coordinator has these proposals from its retrospect
     refuse a file that lacks an import.
 12. The gate that compares the pages with the proofs should also read `research/laws/proposals.md` and `lean.yml`.
 13. `AGENTS.md`: a trial of a patch runs every quick check that the file lists.
+14. tl-coordinator: before the task review, one fresh reader looks for sentences that an implementer could read in two ways. A task whose tests compare
+    whole output should give that output for each kind of result.
+15. The Skills session: the review of prose estimates 60,000 tokens for each reader. The last contexts of two readers had 98,000 and 100,000.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

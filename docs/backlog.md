@@ -150,13 +150,9 @@ Done on 2026-12-28, with release v0.3.18. The configuration is
 `~/.config/tarlatan/cringle.json` and the wrapper is
 `~/.config/tarlatan/tl-cringle`. The state is in
 `~/Desktop/projects/cringle-state` and the worktree in
-`~/Desktop/projects/cringle-wt/work`. Agents may run `bun run check`,
-`bun run proofs`, `bun run proofs --compare`, `bun run types` and
-`bun run format`. Nobody has run
-`bun run proofs --compare` in the sandbox yet. The other four commands worked in the
-sandbox on 2026-12-28. The tests of the retrospective hook were added to
-`bun run check` after that. `tl check` runs
-`bun run check` and `bun run proofs --compare`. Ethan signed in to Codex for this
+`~/Desktop/projects/cringle-wt/work`. Since 2026-12-31 agents may run `bun run types`,
+`bun run tests`, `bun run gates`, `bun run prose`, `bun run format` and `bun run format:check`, and `tl check` runs all of these but `format`. The heavy
+ones, such as `bun run check`, run on GitHub. Ethan signed in to Codex for this
 project.
 
 Before a task review or a session, move the worktree to the commit that holds the
