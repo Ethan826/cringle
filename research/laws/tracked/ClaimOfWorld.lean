@@ -46,9 +46,11 @@ recorded. Nothing that is recorded changes later.
 Limits: what the host does inside a step is not in the model. The machine ignores any other failure
 of the runner, also one that comes with a cancellation or after it. The machine itself decides in
 which of its steps a step of the host starts. If it took an empty step first and ignored a failure
-there, C0b would be true, and we know of no claim that would be false. A request that nobody
-answers, or a resource without a scope, is recorded with a source of its own, `unanswered`
-(rule 10). C0b says nothing about that source. Only C0 says where it must and must not appear. -/
+there, C0b would be true, and we know of no claim that would be false. Outside
+cleanup, and unless the runner sees a cancellation first, a request that nobody answers or a
+resource without a scope is recorded as an error from `unanswered` (rule 10). C0b does not check
+such an error. C0 says which error it is and where it comes next, and C1b and C3 also refuse it in
+some wrong places. In a program with a loop, no claim makes it appear. -/
 def C0b : Prop :=
   ∀ p : Prog, (run p []).trace = [] ∧ ∀ (world : List Input) (i : Input), ∃ added calm,
     (run p (world ++ [i])).trace = (run p world).trace ++ added ∧

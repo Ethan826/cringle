@@ -43,12 +43,12 @@ stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
 1. Done: the runs of `check/exact` are read, and the branch is deleted. Only the comparison failed, in 720 runs of the set
    `errors`. In the five that it printed, the only difference was the new message for a missing scope. Since `9b9bfbd`,
    `compare/names.mjs` maps that message to the model's name.
-2. Done: Ethan approved the new words of C0b ([decision 133](docs/decisions.md)). Decision 136 replaced them.
+2. Done: C0b has the form of [decision 136](docs/decisions.md).
 3. The model follows rule 10 since `400ed42`, and all runs passed on that commit.
    - `State.unanswered` in `Step.lean` decides what happens where nobody answers a request or no scope is around it.
      Outside cleanup it calls `start` with a failure, so almost every changed proof reuses its lemma about `start`.
-   - The words of C0b from decision 133 let a wrong machine through. Outside cleanup it starts no step of the host and reports
-     `unhandled` for each one, and no claim refused it. The report is `R/reader-c0b-new/report.md`.
+   - The words of C0b from decision 133 accepted a wrong machine that fails with `unhandled` at the first step of the host
+     and never starts it. The report is `R/reader-c0b-new/report.md`.
    - The repair ([decision 136](docs/decisions.md)) records an unanswered request as an error from `By.unanswered`. Before, the
      trace said `By.runner`. C0b has its earlier rule back, and C0 says where the new source must and must not appear. The trial is in `R/repair-c0b`.
    - The search set `unanswered` in `Small.lean` now has clauses that ask, a `catch` in cleanup, and a `finally` that an
@@ -56,9 +56,16 @@ stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
    - All runs passed on `79c1328`, and the branch `check/unanswered` is deleted. The prototype and the model agree on
      113,127 runs, 9,098 of them from the set `unanswered`. For each of the 99 planted
      mistakes, exactly the claims that its line names were false.
-   - No agent has attacked this form of C0b, and only the coordinator has reviewed the new prose.
-   - The large attack on C0, described below, ran before these changes to the model and to the reader of C0. Repeat it before Ethan reads C0.
-4. Bring Ethan the wording of C7 and then C0, one at a time.
+   - A third attack on C0b (`R/attack-c0b-third/report.md`) found no hole, and wrong sentences that are now corrected.
+     Still to do from it: two planted mistakes, about a failure of the runner at an unanswered request, and a moment in the
+     search where the runner fails at a request. Without that moment, only 3 of 5,899 runs show them.
+   - The attack on C0 was repeated on this model (`R/attack-c0-third`), mostly without a handler or a scope around the program.
+     C0 refused none of 845,458 traces from 320,000 programs. Of 4,644,848 altered traces it accepted 185,760: 185,476 are
+     runs of the program, and 284 end inside a step. Two broken readers of C0 were both detected, one of them by only 5 traces.
+   - `R/kit/bundle.py --whole` makes a draft that assumes no theorem of the files that it names.
+4. C0 is approved as the statement to prove ([decision 138](docs/decisions.md)). Two tracks go on at the same time: the proof
+   of C0, in `R/prove-c0`, and the session of task 2. C7 waits for new words. Ethan knows
+   that two sentences of the request for decision 136 were false in part.
 5. Before the push to `main`: the full runs, a reader for the changed words and statements, and Ethan's OK. The prose of
    `docs/layers.md` was rewritten from one audit, and nobody has read the rewrite.
 
@@ -111,14 +118,10 @@ Do these in order.
    Ethan's second approval of the proofs. First update the vendored skills to v8.0.0, if Ethan agrees.
    That release changes proof-dossier and retrospective, and proof-dossier now needs the new skill
    pyramid-of-proof.
-5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, and
-   the trial is in `R/task2`. A fresh agent attacked both, and its report is
-   `R/task2-attack/report.md`. The worst finding was that the trial lost the tag of an error written
-   inside a `flatMap` callback. New signatures in the trial keep it, and generic helpers compile
-   too (ruling 8 on the page). The section
-   "For the coordinator" there lists what else to settle before the session. The two rows of the code
-   style are changed (`6a1fd7b`). `bun run check` took 90 seconds on the busy Mac, and the limit of
-   `tl check` is 300. Run it once in the tarlatan sandbox (decision 40), and then open the session.
+5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, with the trial in the folder
+   beside it. Its session runs only light checks on the Mac ([decision 139](docs/decisions.md)). `bun run check` and
+   `bun run proofs --compare` run on GitHub, on a throwaway branch with the finished code. `tl-cringle next` shows
+   the state of the session. Its output goes to `R/one-call`.
 6. **The alpha on npm** after task 2 ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
 7. **Done: the cost of generators in loops.** The session Hodos has the result, measured in CI.
    For each name, `fn` costs about 1,300 ns on Node, and a new `Program.gen` about 2,100. One
@@ -143,8 +146,7 @@ Stage 2 comes first ([decision 44](docs/decisions.md)). Ethan's
 [standing permission](docs/backlog.md#delegation) covers the sessions of tasks 2 and 3,
 which do not depend on stage 2.
 
-The drafts of tasks 2 and 3 and their spike folders are in `docs/tasks` on Ethan's Mac,
-and are not in Git yet. Load the tl-coordinator skill before a session. The wrapper is
+The draft of task 3 and its spike folder are in `docs/tasks` on Ethan's Mac and are not in Git yet. Load the tl-coordinator skill before a session. The wrapper is
 `~/.config/tarlatan/tl-cringle`.
 
 Agents prepared this work outside tarlatan ([decision 45](docs/decisions.md)). Their reports
@@ -153,7 +155,7 @@ are in `~/Desktop/projects/cringle-runs/wave1`.
 1. **Stages 2 and 3, the claims and their proofs.** Steps 1 to 4 above have the state. C6 and C7 come
    after C0 to C5. C7 needs new words since decision 127, because two operations may have one key.
 2. **`Option` and `Result` with one call style, and `pipe`.** The page is
-   `docs/tasks/2026-12-28-one-call-style.md` and is not committed. It replaces
+   `docs/tasks/2026-12-28-one-call-style.md`. It replaces
    `2026-12-28-option-unions.md`. The trial of all its changes and the 191 programs are in
    `~/Desktop/projects/cringle-runs/task2`. A fresh agent has attacked both. After the task comes the alpha on npm ([decision 62](docs/decisions.md)).
 3. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,

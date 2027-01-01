@@ -39,6 +39,9 @@ condition that the summary drops, write the trace that breaks it.
 Before you choose a fix for a defect, take the expected result of its test from a rule in the
 design, and give the rule's number in the test. If no rule covers the case, ask Ethan.
 
+When a claim gets an exception, add a machine to `mutants.txt` that uses the exception at every
+step, and see a claim refuse it. Do this before you ask Ethan to approve the new words.
+
 When you fix a defect, run the new test and read why it fails. Apply the fix in
 a later command.
 

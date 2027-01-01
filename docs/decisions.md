@@ -518,3 +518,14 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      coordinator repairs the wrong sentences that the reader found. It may commit this locally on `rule-10` and push to the
      throwaway branch `check/unanswered` until its runs are green, and then deletes that branch. It stops to ask at 200,000
      tokens. "Yes."
+137. 2026-12-31. (1) The coordinator repeats the attack on C0 and adds programs with no handler and no scope around them.
+     (2) A fresh agent attacks the new form of C0b and reads the new prose, for at most 150,000 tokens. (3) `AGENTS.md` asks for a
+     planted machine for each exception that a claim gets. (4) The script that bundles drafts gets an option to assume no theorem
+     of the edited files. The coordinator may commit the results and the rule locally on `rule-10`. "Yes."
+138. 2026-12-31. (1) C0 is approved as the statement to prove, in the form of `79c1328`. Ethan read it in plain language, with four limits:
+     it is about the Lean model, it trusts the record of what the caller and the host did, a run that stops early counts as the
+     start of a run, and a misreading that both descriptions share does not show. (2) The proof of C0 and the session of task 2 go
+     on at the same time. The proof stops to ask at 700,000 tokens. "Yes, begin work on it please."
+139. 2026-12-31. The session of task 2 runs only light checks on the Mac, and its page lists them. The
+     configuration of tarlatan changes to match. The full check of the finished code runs on GitHub, on a throwaway branch that the
+     coordinator deletes afterwards. Nothing goes to `main`. "We're supposed to be doing all heavy stuff on GH."

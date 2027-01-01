@@ -12,7 +12,7 @@ The proofs in the folder above are about an older model.
 | [Step.lean](Step.lean) | What each step does to that state |
 | [Meaning.lean](Meaning.lean) | What a program means, for C0 |
 | [ClaimOfMeaning.lean](ClaimOfMeaning.lean) | C0: a run does what its program says |
-| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: each step records the first cancellation, if the run is not over, the awaited answer, and a failure of the runner where a step of the host would start outside the library's cleanup |
+| [ClaimOfWorld.lean](ClaimOfWorld.lean) | C0b: each step records the first cancellation, if the run is not over, the awaited answer, and a failure of the runner where a step of the host would start outside the library's cleanup. It records no other failure of the runner. |
 | [Reading.lean](Reading.lean) | The reader of a trace. Before each event it knows what is under way and which blocks are open. |
 | [Announce.lean](Announce.lean) | Programs with extra lines that say what comes next |
 | [Ending.lean](Ending.lean) | C1d and C1e, about when a run ends |
@@ -107,9 +107,9 @@ claim is false (see Limits).
 - On 2026-12-31 we compared the prototype with the model on ten bounded sets of programs,
   113,127 runs on Node, with values, errors, and loops. They agreed on every run. In the tenth set,
   some requests have no handler, and some resources have no scope. The old model threw an exception
-  there, which a `catch` or a plain `finally` of the program could see. With that model, 577 of
-  4,412 runs differed in an earlier and smaller form of that set, and the other nine sets still
-  agreed. The comparison
+  there, which a `catch` or a plain `finally` of the program could see. An earlier and smaller
+  form of that set had 4,412 runs in the old model, which takes more steps, and 577 of them differed.
+  The other nine sets agreed. The comparison
   leaves out failures of the runner, and all but a few programs that throw one error value twice.
   In some of these the prototype and the model list the error in different places, which rule 5
   allows ([F44, F57](../../../docs/findings.md)).
@@ -118,9 +118,10 @@ Agents have attacked each claim. After the third attack, Ethan asked for a simpl
 of the claims, and these files have that form ([decision 85](../../../docs/decisions.md)). After
 the fourth, C1c and C3 got stricter. Ethan reads each claim by itself once it has passed an
 attack. C0b changed after its first attack. Ethan approved the new form before the second attack, which
-found no run that breaks it and one more limit. On 2026-12-30 Ethan approved new words for a request
-that nobody answers. An agent then found a wrong machine that they accepted. Outside cleanup it
-starts no step of the host, and reports the error `unhandled` for each one. On 2026-12-31 Ethan
-approved the earlier rule again. If nobody answers a request, the trace now names `unanswered` as the
-source of the error, and only C0 says where that must and must not appear. No agent has attacked this
-form yet.
+found no run that breaks it and one more limit. In its present form
+([decision 136](../../../docs/decisions.md)), C0b lets the trace record a failure of the runner only if
+the runner failed. A request that nobody answers is recorded as an error from `unanswered`, outside
+cleanup and unless the run was canceled first, and C0 checks it. The form of 2026-12-30 had no such
+source, and it accepted a wrong machine that fails at the first step of the host and never starts it.
+The last attack, on 2026-12-31, found no wrong machine that passes every claim and that no limit
+mentions.

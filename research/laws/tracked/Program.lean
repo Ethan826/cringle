@@ -36,8 +36,8 @@ inductive By
   | code | host | library
   /-- The runner itself failed, and that ends the run (rule 9, F21). -/
   | runner
-  /-- Nobody answers a request, or no scope is around it. Outside cleanup that ends the run
-  (rule 10). -/
+  /-- Outside cleanup, nobody answers a request or no scope is around it. That ends the run
+  (rule 10). In cleanup, such an error comes from `library`. -/
   | unanswered
 deriving DecidableEq, Repr
 
