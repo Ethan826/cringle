@@ -1,8 +1,8 @@
-// map and flatMap of src/option.ts, and their laws. Runs under `bun test` and
-// `node --test`, as do option-match.test.mjs and option-values.test.mjs.
+// map and flatMap of src/data/option.ts, and their laws. Runs under `bun test`
+// and `node --test`, as do option-match.test.mjs and option-values.test.mjs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flatMap, isSome, map, none, some } from "../src/option.ts";
+import { flatMap, isSome, map, none, some } from "../src/data/option.ts";
 import {
   compose,
   testSteps,

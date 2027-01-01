@@ -10,5 +10,5 @@
     "exactOptionalPropertyTypes": true,
     "types": []
   },
-  "include": ["*.ts"]
+  "include": ["**/*.ts"]
 }

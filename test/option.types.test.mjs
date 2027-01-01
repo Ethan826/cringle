@@ -1,4 +1,4 @@
-// The types of src/option.ts. Each case is a small program given to the
+// The types of src/data/option.ts. Each case is a small program given to the
 // compiler with the options of src/tsconfig.json, through the helpers in
 // test/programs.mjs, and starts with the lines in test/option-header.mjs. A
 // program that must compile has no diagnostic. A program that must fail has
@@ -159,11 +159,11 @@ const rejected = {
   "map refuses a result": {
     code: 2345,
     wrong: [
-      'import { succeed } from "../src/result.ts";',
+      'import { succeed } from "../src/data/result.ts";',
       "export const wrong = pipe(succeed(1), map(show));",
     ],
     right: [
-      'import { succeed } from "../src/result.ts";',
+      'import { succeed } from "../src/data/result.ts";',
       "export const wrong = pipe(some(1), map(show));",
     ],
     line: 2,

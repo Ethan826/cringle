@@ -1,10 +1,10 @@
-// The types of the constructors, the predicates and match in src/result.ts.
-// Each case is a small program given to the compiler with the options of
-// src/tsconfig.json, through the helpers in test/programs.mjs, and starts
-// with the lines in test/result-header.mjs. A program that must compile has
-// no diagnostic. A program that must fail has exactly the diagnostic
-// expected, and a corrected twin that compiles. Runs under `bun test` and
-// `node --test`.
+// The types of the constructors, the predicates and match in
+// src/data/result.ts. Each case is a small program given to the compiler with
+// the options of src/tsconfig.json, through the helpers in test/programs.mjs,
+// and starts with the lines in test/result-header.mjs. A program that must
+// compile has no diagnostic. A program that must fail has exactly the
+// diagnostic expected, and a corrected twin that compiles. Runs under `bun
+// test` and `node --test`.
 import { checkPrograms } from "./programs.mjs";
 import { header } from "./result-header.mjs";
 

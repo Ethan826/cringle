@@ -1,12 +1,18 @@
 // The behavior of the constructors, the predicates and match in
-// src/result.ts, and of what every result shares: freezing, no iterator and
-// the names the module exports. The helpers are in test/result-helpers.mjs.
+// src/data/result.ts, and of what every result shares: freezing, no iterator
+// and the names the module exports. The helpers are in test/result-helpers.mjs.
 // Runs under `bun test` and `node --test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { none } from "../src/option.ts";
-import * as Module from "../src/result.ts";
-import { fail, isFailure, isSuccess, match, succeed } from "../src/result.ts";
+import { none } from "../src/data/option.ts";
+import * as Module from "../src/data/result.ts";
+import {
+  fail,
+  isFailure,
+  isSuccess,
+  match,
+  succeed,
+} from "../src/data/result.ts";
 import {
   errors,
   falsy,

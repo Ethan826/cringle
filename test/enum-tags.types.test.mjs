@@ -11,7 +11,7 @@ import { header } from "./result-header.mjs";
 const enums = [
   "import {",
   "  map as mapOption, type ValueOf as OptionValueOf,",
-  '} from "../src/option.ts";',
+  '} from "../src/data/option.ts";',
   'declare enum Tag { Some = "Some", None = "None", Other = "Other" }',
   "declare enum Kind {",
   '  Success = "Success", Failure = "Failure", Other = "Other",',

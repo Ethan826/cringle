@@ -1,10 +1,10 @@
-// The behavior of map and flatMap in src/result.ts, checked on every result
-// and every function over three values and two errors. Each expected result
-// comes from plain data. The helpers are in test/result-helpers.mjs. Runs
-// under `bun test` and `node --test`.
+// The behavior of map and flatMap in src/data/result.ts, checked on every
+// result and every function over three values and two errors. Each expected
+// result comes from plain data. The helpers are in test/result-helpers.mjs.
+// Runs under `bun test` and `node --test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fail, isSuccess, succeed } from "../src/result.ts";
+import { fail, isSuccess, succeed } from "../src/data/result.ts";
 import {
   assertLaw,
   compose,

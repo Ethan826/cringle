@@ -1,4 +1,8 @@
-import { needFunction, needSubject, wrongSubject } from "./arguments.ts";
+import {
+  needFunction,
+  needSubject,
+  wrongSubject,
+} from "../generic/arguments.ts";
 import {
   type AnyResult,
   type ErrorOf,

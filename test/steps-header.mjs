@@ -6,8 +6,8 @@ import { helperLines } from "./programs.mjs";
 
 /** The lines that every program starts with. */
 export const header = [
-  'import * as O from "../src/option.ts";',
-  'import * as R from "../src/result.ts";',
+  'import * as O from "../src/data/option.ts";',
+  'import * as R from "../src/data/result.ts";',
   ...helperLines,
   "declare const o: O.Option<number>;",
   "declare const u: O.Option<number> | O.Option<string>;",

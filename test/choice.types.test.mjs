@@ -1,9 +1,9 @@
-// The types of a step saved from flatMap of src/option.ts and src/result.ts
-// when its callback is a choice between two functions. The step takes only
-// a value that both functions accept. Each case is a small program given to
-// the compiler with the options of src/tsconfig.json, through the helpers
-// in test/programs.mjs, and starts with the lines in test/steps-header.mjs.
-// Runs under `bun test` and `node --test`.
+// The types of a step saved from flatMap of src/data/option.ts and
+// src/data/result.ts when its callback is a choice between two functions. The
+// step takes only a value that both functions accept. Each case is a small
+// program given to the compiler with the options of src/tsconfig.json, through
+// the helpers in test/programs.mjs, and starts with the lines in
+// test/steps-header.mjs. Runs under `bun test` and `node --test`.
 import { checkPrograms } from "./programs.mjs";
 import { header } from "./steps-header.mjs";
 

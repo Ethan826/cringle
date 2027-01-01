@@ -1,12 +1,12 @@
-// The eight functions that take a callback and return a step: map, flatMap
-// and match of src/option.ts and src/result.ts, mapError and fromOption. How
-// a step is made, and what it does with a subject or a callback that the
-// types would refuse. The tables are in test/steps-helpers.mjs. Runs under
-// `bun test` and `node --test`.
+// The eight functions that take a callback and return a step: map, flatMap and
+// match of src/data/option.ts and src/data/result.ts, mapError and fromOption.
+// How a step is made, and what it does with a subject or a callback that the
+// types would refuse. The tables are in test/steps-helpers.mjs. Runs under `bun
+// test` and `node --test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as O from "../src/option.ts";
-import * as R from "../src/result.ts";
+import * as O from "../src/data/option.ts";
+import * as R from "../src/data/result.ts";
 import {
   functions,
   handWritten,

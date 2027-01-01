@@ -1,4 +1,4 @@
-// The types of errors with a tag that a flatMap callback of src/result.ts
+// The types of errors with a tag that a flatMap callback of src/data/result.ts
 // writes, through fail, fromOption and mapError, in a pipe and as a saved
 // step. Each case is a small program given to the compiler with the options
 // of src/tsconfig.json, through the helpers in test/programs.mjs, and starts

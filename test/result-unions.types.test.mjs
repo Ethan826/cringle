@@ -1,4 +1,4 @@
-// The types of src/result.ts for a union of results, such as
+// The types of src/data/result.ts for a union of results, such as
 // Result<number, "a"> | Result<string, "b">, and for a result written by
 // hand. Each case is a small program given to the compiler with the options
 // of src/tsconfig.json, through the helpers in test/programs.mjs, and starts

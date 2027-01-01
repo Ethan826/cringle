@@ -3,7 +3,7 @@ import {
   needFunction,
   needSubject,
   wrongSubject,
-} from "./arguments.ts";
+} from "../generic/arguments.ts";
 import {
   type AnyResult,
   type ErrorOf,

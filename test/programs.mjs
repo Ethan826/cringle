@@ -21,11 +21,11 @@ const { options, errors } = ts.convertCompilerOptionsFromJson(
 );
 
 /**
- * Lines that import `pipe` from src/pipe.ts and define `Equal`, true only
- * for two types that are the same.
+ * Lines that import `pipe` from src/generic/pipe.ts and define `Equal`, true
+ * only for two types that are the same.
  */
 export const helperLines = [
-  'import { pipe } from "../src/pipe.ts";',
+  'import { pipe } from "../src/generic/pipe.ts";',
   "type Equal<X, Y> =",
   "  (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2",
   "    ? true : false;",

@@ -21,7 +21,7 @@ runs effects.
 | Program | The type `Program` and everything that decides how a program behaves. That includes what a program yields to its runner, how it is closed after an exit, handlers, recovery, scopes, steps such as `sync`, and the interpreter. | Generic, Data, Program |
 | Run | `run`, `runSyncExit` and `runPromiseExit`. They do the work that the interpreter asks for, wait for promises and make abort signals. | All four |
 
-Each layer will be a folder in `src`, such as `src/data`. Today `src` has no folders. Users will import a module by
+Each layer gets a folder in `src`. Today there are two, `src/generic` and `src/data`. The other two are added with their first files. Users will import a module by
 its public name, so they never see the folders.
 
 The interpreter decides which step comes next, when to look for a cancellation and which exit the run
@@ -57,7 +57,7 @@ and so does an import that the gate cannot read. A second test will bundle `Opti
 fail if the bundle has code from Program or Run. The gate will see imports only. It cannot tell whether a
 file in Run makes a decision, so a reviewer has to look for that.
 
-The folders and the gate are the next task. They come before the first version on npm.
+The gate is the next task. It comes before the first version on npm.
 
 ## State at the top of a module
 

@@ -1,4 +1,4 @@
-// The header that the type tests of src/result.ts share. Every program in
+// The header that the type tests of src/data/result.ts share. Every program in
 // those tests starts with these lines. This file holds no test of its own.
 import { helperLines } from "./programs.mjs";
 
@@ -7,8 +7,8 @@ export const header = [
   "import {",
   "  fail, flatMap, fromOption, isFailure, isSuccess, map, mapError, match,",
   "  succeed, type AnyResult, type ErrorOf, type Result, type ValueOf,",
-  '} from "../src/result.ts";',
-  'import { none, some, type Option } from "../src/option.ts";',
+  '} from "../src/data/result.ts";',
+  'import { none, some, type Option } from "../src/data/option.ts";',
   ...helperLines,
   'declare const result: Result<number, "a">;',
   "declare const option: Option<number>;",

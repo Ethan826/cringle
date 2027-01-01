@@ -1,9 +1,15 @@
-// The constructors and predicates of src/option.ts, the values that they make
-// and what the module exports.
+// The constructors and predicates of src/data/option.ts, the values that they
+// make and what the module exports.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as Module from "../src/option.ts";
-import { fromNullishOr, isNone, isSome, none, some } from "../src/option.ts";
+import * as Module from "../src/data/option.ts";
+import {
+  fromNullishOr,
+  isNone,
+  isSome,
+  none,
+  some,
+} from "../src/data/option.ts";
 import { values } from "./option-helpers.mjs";
 
 test("isNone and isSome tell the two forms apart", () => {

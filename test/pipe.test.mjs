@@ -1,10 +1,10 @@
-// The behavior of pipe in src/pipe.ts, for every number of steps from zero
-// to nine and for a wrong step at every position. Runs under `bun test` and
-// `node --test`.
+// The behavior of pipe in src/generic/pipe.ts, for every number of steps from
+// zero to nine and for a wrong step at every position. Runs under `bun test`
+// and `node --test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as Module from "../src/pipe.ts";
-import { pipe } from "../src/pipe.ts";
+import * as Module from "../src/generic/pipe.ts";
+import { pipe } from "../src/generic/pipe.ts";
 
 const mostSteps = 9;
 const counts = Array.from({ length: mostSteps + 1 }, (_, count) => count);

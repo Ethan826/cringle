@@ -1,4 +1,4 @@
-// The helpers that the behavior tests of src/option.ts share. The laws are
+// The helpers that the behavior tests of src/data/option.ts share. The laws are
 // checked on every option and every function over three values, and each
 // expected result comes from a plain table, never from the library's own map
 // or flatMap. This file holds no test of its own.
@@ -12,7 +12,7 @@ import {
   match,
   none,
   some,
-} from "../src/option.ts";
+} from "../src/data/option.ts";
 
 /** The three values. */
 export const values = [0, 1, 2];

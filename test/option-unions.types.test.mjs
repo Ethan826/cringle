@@ -1,4 +1,4 @@
-// The types of src/option.ts for a union of options, such as
+// The types of src/data/option.ts for a union of options, such as
 // Option<string> | Option<number>. Each case is a small program given to
 // the compiler with the options of src/tsconfig.json, through the helpers in
 // test/programs.mjs, and starts with the lines in test/option-header.mjs.

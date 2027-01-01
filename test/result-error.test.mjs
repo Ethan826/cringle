@@ -1,17 +1,17 @@
-// The behavior of mapError and fromOption in src/result.ts, and the
+// The behavior of mapError and fromOption in src/data/result.ts, and the
 // callbacks and thrown errors of all five functions that take a callback.
 // Each expected result comes from plain data. The helpers are in
 // test/result-helpers.mjs. Runs under `bun test` and `node --test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { none, some } from "../src/option.ts";
+import { none, some } from "../src/data/option.ts";
 import {
   fail,
   isFailure,
   isSuccess,
   mapError,
   succeed,
-} from "../src/result.ts";
+} from "../src/data/result.ts";
 import {
   assertLaw,
   combinators,

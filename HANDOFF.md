@@ -1,4 +1,4 @@
-# Cringle checkpoint, 2026-12-31
+# Cringle checkpoint, 2027-01-01
 
 Read this page first, then the [plan](docs/plan.md) and the
 [design](docs/design.md). If this page disagrees with `git log` or the files,
@@ -11,10 +11,10 @@ approved. The Lean model of the design has twelve claims, C0 to C5, and all are 
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
   the design.
-- [src/option.ts](src/option.ts) is the first library file. It has eight functions
+- [src/data/option.ts](src/data/option.ts) is the first library file. It has eight functions
   and neither `yield*` nor instances. Its [task](docs/tasks/2026-12-28-option.md)
   has the record of the session.
-- `Result` has nine functions, in [src/result.ts](src/result.ts) and two files beside
+- `Result` has nine functions, in [src/data/result.ts](src/data/result.ts) and three files beside
   it. Its [task](docs/tasks/2026-12-28-result.md) has the record of the session.
 - The first sketch, `sketch/do`, is older. The prototype still imports `Option`,
   `Result`, `pipe` and the type classes from it.
@@ -33,46 +33,38 @@ approved. The Lean model of the design has twelve claims, C0 to C5, and all are 
 
 ## Resume here
 
-**State on 2026-12-31, at night.** `main` is at `db24460`. All work since then is on the local branch `rule-10`, and none of it is on `main`.
-The last commit that passed all runs is `7ddb9f4`. `R` stands for `~/Desktop/projects/cringle-runs`. The other files that Git does not know in `docs/tasks` stay out.
+**State on 2027-01-01.** `main` is at `c059ee2`, here and on GitHub, and `check.yml`, `search.yml` and `lean.yml` passed on it. The local branch `rule-10` is ahead of it.
+`R` stands for `~/Desktop/projects/cringle-runs`. The other files that Git does not know in `docs/tasks` stay out.
 
 Ethan wants short messages in plain words, with the decision first, and no heavy work on the Mac.
 
-**Two tracks go on at the same time** ([decision 138](docs/decisions.md)). Agents and launches of an old session do not survive
-a reset, so first look at what each one left.
+The proof of C0 and task 2 are done and on `main`. No agent, launch or tarlatan session is open. The proof used more than Ethan had allowed, so
+start no agent on a proof without a new budget ([decision 142](docs/decisions.md)).
 
-### Track A: the proof of C0
+### Next
 
-Done: C0 is proved. The proof is in `research/laws/tracked`, in 29 files that start with `Czero`. `check.yml`, `search.yml` and `lean.yml` were
-green on `7ddb9f4`, with every file compiled together and only the three standard axioms of Lean. What is left before a push to `main`:
-
-1. Done: a fresh reader compared the words and comments with the code, and the fixes are committed. The report had 14 findings, and about six more on
-   `docs/layers.md`. Rule 10 got new words ([decision 144](docs/decisions.md)).
-2. The full runs on that commit, on the throwaway branch `check/reader`. Then ask Ethan for the push to `main`.
-
-The proof used 1,062,000 tokens, counted as the size of each agent's last context. Ethan had allowed 1,050,000. The last five agents sent and
-wrote 964,000 new tokens, and read 6.9 million from the cache. Start no more agents on it without Ethan.
-
-### Track B: task 2, one call style and `pipe`
-
-Done: the session is closed, and the code is committed on `rule-10`. Its [page](docs/tasks/2026-12-28-one-call-style.md) has the record. What is left:
-
-1. Done: the full runs were green on `216768a`, and the throwaway branch is deleted.
+1. **The layers task, which Ethan started on 2026-12-31** ([decision 146](docs/decisions.md)). Its [page](docs/tasks/2026-12-31-layers.md) is written,
+   and two fresh readers have checked its prose. Codex has not reviewed it yet. The steps:
+   1. Done: the move of the nine files of `src` into `src/generic` and `src/data` is committed with the page, on `rule-10` only. It changes only paths
+      and the line breaks of 13 comments. The full runs on GitHub have not seen it. `R/layers/move.patch` is an older version that fails the gate for line width.
+   2. Bring the worktree `~/Desktop/projects/cringle-wt/work` to that commit. Ethan approved this on 2027-01-01. The changes in the worktree are all on `main`.
+   3. Load the tl-coordinator skill. Run the task review by Codex, answer it, and open the session. The [delegation](docs/backlog.md#delegation) covers
+      the review, the opening, the launches and two corrections. The close and the commit of the code need Ethan's OK.
+   4. Before the gate review, go through the rules and rulings of the page and point to the line or test that meets each.
+   5. Rewrite the layers page for a newcomer and commit it with the code. `R/read-main/layers-terms.md` lists the terms that the layers page does not explain.
 2. Time `pipe` on GitHub against the trial. Also time it against fp-ts and Effect. That needs a workflow that Ethan has seen. The README has
-   times for `flatMap` from before this task.
+   times for `flatMap` from before task 2.
 
-### After the two tracks
+### After that
 
-1. Before the push of `rule-10` to `main`: the full runs on its last commit, a reader for the changed words and statements, and Ethan's OK.
-2. The folders and the gate of the [layers](docs/layers.md) ([decision 125](docs/decisions.md)), right after task 2.
-3. The alpha on npm ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
-4. New words for C7, since two operations may have one key. Then C6 and C7.
-5. The dossier of the proofs, for Ethan's second approval. The vendored skills may go to v8.0.0 once C0 is settled
+1. The alpha on npm ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
+2. New words for C7, since two operations may have one key. Then C6 and C7.
+3. The dossier of the proofs, for Ethan's second approval. The vendored skills may go to v8.0.0 once C0 is settled
    ([decision 123](docs/decisions.md)).
-6. The comparison of `Option` and `Result` with Lean. The draft is `docs/tasks/2026-12-28-lean-comparison.md`, and `lean.patch` in
+4. The comparison of `Option` and `Result` with Lean. The draft is `docs/tasks/2026-12-28-lean-comparison.md`, and `lean.patch` in
    `R/wave1` brings it up to date with `Result`.
-7. F59 waits for a replacement of the counter and the flag ([findings](docs/findings.md)).
-8. After task 2, send the Skills session the proposal about work before a session.
+5. F59 waits for a replacement of the counter and the flag ([findings](docs/findings.md)).
+6. Send the Skills session the proposal about what a coordinator does before it opens a session.
 
 Small things that are open:
 
@@ -106,6 +98,12 @@ Nothing blocks the work. The coordinator has these proposals from its retrospect
 6. When a rule needs a second exception, first look for a rule that needs none.
 7. Each request that changes the words of a claim has a table: each sentence, the trace that tried to break it, and the result.
 8. tl-coordinator: run the scripts of a trial from the task folder before the commit, and see each one fail once.
+9. tl-coordinator: before the gate review, go through the rulings of the task and point to the line or test that meets each.
+10. tl-coordinator: for a task about types, the input domain lists the kinds of types and keys, and says for each whether it counts.
+11. Proofs: find a way to compile a draft against finished files, since the input of a run on GitHub takes only about 65,000 characters. Make `bundle.py`
+    refuse a file that lacks an import.
+12. The gate that compares the pages with the proofs should also read `research/laws/proposals.md` and `lean.yml`.
+13. `AGENTS.md`: a trial of a patch runs every quick check that the file lists.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

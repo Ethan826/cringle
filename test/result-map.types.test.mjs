@@ -1,4 +1,4 @@
-// The types of map and flatMap in src/result.ts. Each case is a small
+// The types of map and flatMap in src/data/result.ts. Each case is a small
 // program given to the compiler with the options of src/tsconfig.json,
 // through the helpers in test/programs.mjs, and starts with the lines in
 // test/result-header.mjs. A program that must compile has no diagnostic. A

@@ -1,9 +1,9 @@
-// The types of mapError and fromOption in src/result.ts, and the type of an
-// error written in a call to fail, mapError or fromOption. Each case is a
-// small program given to the compiler with the options of
-// src/tsconfig.json, through the helpers in test/programs.mjs, and starts
-// with the lines in test/result-header.mjs. A program that must compile has
-// no diagnostic. Runs under `bun test` and `node --test`.
+// The types of mapError and fromOption in src/data/result.ts, and the type of
+// an error written in a call to fail, mapError or fromOption. Each case is a
+// small program given to the compiler with the options of src/tsconfig.json,
+// through the helpers in test/programs.mjs, and starts with the lines in
+// test/result-header.mjs. A program that must compile has no diagnostic. Runs
+// under `bun test` and `node --test`.
 import { checkPrograms } from "./programs.mjs";
 import { header } from "./result-header.mjs";
 

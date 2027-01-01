@@ -46,7 +46,7 @@ the program then lists the error, and the program stops there if the `Result` is
 
 | Part | State |
 | --- | --- |
-| [`Option`](src/option.ts), [`Result`](src/result.ts) and [`pipe`](src/pipe.ts) | In `src`, with tests. `Option` and `Result` do not work with `yield*` here yet. |
+| [`Option`](src/data/option.ts), [`Result`](src/data/result.ts) and [`pipe`](src/generic/pipe.ts) | In `src`, with tests. `Option` and `Result` do not work with `yield*` there yet. |
 | Programs, handlers, recovery and cleanup | A [prototype](sketch/tracked/README.md) that follows the [design](docs/design.md), with one [open defect](docs/findings.md) |
 | Evidence | A [search](sketch/tracked/search/README.md) looks for mistakes in the prototype. It runs hundreds of thousands of small programs and compares each run with the rules in the design. |
 | Proofs | Twelve claims about the current design are proved, for a [model](research/laws/tracked/README.md) of it in Lean. One of them says that a run does what its program says. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |

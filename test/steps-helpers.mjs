@@ -1,8 +1,8 @@
 // The tables that test/steps.test.mjs uses for the eight functions that take
 // a callback and return a step. This file holds no test of its own.
 import { isDeepStrictEqual } from "node:util";
-import * as O from "../src/option.ts";
-import * as R from "../src/result.ts";
+import * as O from "../src/data/option.ts";
+import * as R from "../src/data/result.ts";
 
 /** Objects that the subjects hold, so that a test can compare them. */
 const value = { held: "value" };

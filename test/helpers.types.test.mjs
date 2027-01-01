@@ -1,10 +1,9 @@
 // The types of generic helpers that take the whole type of a result or an
-// option, as Q extends AnyResult or Q extends AnyOption, and use the
-// functions of src/result.ts and src/option.ts in a pipe. Each case is a
-// small program given to the compiler with the options of
-// src/tsconfig.json, through the helpers in test/programs.mjs, and starts
-// with the lines in test/steps-header.mjs. Runs under `bun test` and
-// `node --test`.
+// option, as Q extends AnyResult or Q extends AnyOption, and use the functions
+// of src/data/result.ts and src/data/option.ts in a pipe. Each case is a small
+// program given to the compiler with the options of src/tsconfig.json, through
+// the helpers in test/programs.mjs, and starts with the lines in
+// test/steps-header.mjs. Runs under `bun test` and `node --test`.
 import { checkPrograms } from "./programs.mjs";
 import { header } from "./steps-header.mjs";
 

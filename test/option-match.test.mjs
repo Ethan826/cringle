@@ -1,7 +1,7 @@
-// match of src/option.ts.
+// match of src/data/option.ts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { match, none, some } from "../src/option.ts";
+import { match, none, some } from "../src/data/option.ts";
 import { testSteps, recorder, values } from "./option-helpers.mjs";
 
 testSteps("match calls only the case that applies", call => {

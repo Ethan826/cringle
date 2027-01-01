@@ -1,4 +1,9 @@
-import { needCase, needCases, needSubject, wrongSubject } from "./arguments.ts";
+import {
+  needCase,
+  needCases,
+  needSubject,
+  wrongSubject,
+} from "../generic/arguments.ts";
 import {
   type AnyOption,
   isNone,

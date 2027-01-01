@@ -1,7 +1,7 @@
 // The types of a step saved from map, flatMap, match or mapError of
-// src/option.ts and src/result.ts, when its callback has a written input
-// type: called, and standing in a pipe. Each case is a small program given
-// to the compiler with the options of src/tsconfig.json, through the
+// src/data/option.ts and src/data/result.ts, when its callback has a written
+// input type: called, and standing in a pipe. Each case is a small program
+// given to the compiler with the options of src/tsconfig.json, through the
 // helpers in test/programs.mjs, and starts with the lines in
 // test/steps-header.mjs. Runs under `bun test` and `node --test`.
 import { checkPrograms } from "./programs.mjs";

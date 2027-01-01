@@ -1,4 +1,4 @@
-// The header that the type tests of src/option.ts share. Every program in
+// The header that the type tests of src/data/option.ts share. Every program in
 // those tests starts with these lines. This file holds no test of its own.
 import { helperLines } from "./programs.mjs";
 
@@ -7,7 +7,7 @@ export const header = [
   "import {",
   "  flatMap, fromNullishOr, isNone, isSome, map, match, none, some,",
   "  type AnyOption, type Option, type ValueOf,",
-  '} from "../src/option.ts";',
+  '} from "../src/data/option.ts";',
   ...helperLines,
   "declare const option: Option<number>;",
   "declare const nullable: string | null | undefined;",

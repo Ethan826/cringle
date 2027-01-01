@@ -548,3 +548,6 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 144. 2026-12-31. Rule 10 of the design gets new words about a request that no handler answers in cleanup. No `catch` sees the error,
      except in the library's own cleanup, and in a plain `finally` rule 2 applies. The prototype and the Lean model did this
      already. "Yes."
+145. 2026-12-31. `rule-10` goes to `main` at `c059ee2`. "Yes."
+146. 2026-12-31. The coordinator starts the layers task: it writes the page, has Codex review it, and runs it through tarlatan. "Yes, start
+     the layers task."

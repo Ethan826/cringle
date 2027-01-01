@@ -1,5 +1,5 @@
-// The types of pipe in src/pipe.ts. Each step has a type of its own, so a
-// link that TypeScript got wrong shows. Each case is a small program given to
+// The types of pipe in src/generic/pipe.ts. Each step has a type of its own, so
+// a link that TypeScript got wrong shows. Each case is a small program given to
 // the compiler with the options of src/tsconfig.json, through the helpers in
 // test/programs.mjs. Runs under `bun test` and `node --test`.
 import { checkPrograms, helperLines } from "./programs.mjs";

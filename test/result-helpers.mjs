@@ -1,4 +1,4 @@
-// The helpers that the behavior tests of src/result.ts share. The laws are
+// The helpers that the behavior tests of src/data/result.ts share. The laws are
 // checked on every result and every function over three values and two
 // errors, and each expected result comes from plain data, never from the
 // library's own functions. A result is read with its predicates, never
@@ -15,7 +15,7 @@ import {
   mapError,
   match,
   succeed,
-} from "../src/result.ts";
+} from "../src/data/result.ts";
 
 /** The three values and the two errors. */
 export const values = [0, 1, 2];
