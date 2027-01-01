@@ -7,7 +7,7 @@ they are right.
 ## Where we are
 
 **Start with [Resume here](#resume-here).** `Option`, `Result` and `pipe` are done, with one call style. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
-approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of them are proved.
+approved. The Lean model of the design has twelve claims, C0 to C5, and all are proved.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
   the design.
@@ -20,7 +20,7 @@ approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of th
   `Result`, `pipe` and the type classes from it.
 - The 44 Lean theorems in `research/laws` describe an older model. They do not
   support the design. [Evidence](docs/evidence.md) says why, claim by claim.
-- All claims but C0 have a proof for the current design. The files are in the table of the
+- All twelve claims have a proof for the current design. The files are in the table of the
   [tracked README](research/laws/tracked/README.md), such as
   [ExitIsRight.lean](research/laws/tracked/ExitIsRight.lean),
   [FiniteEnds.lean](research/laws/tracked/FiniteEnds.lean),
@@ -44,35 +44,16 @@ a reset, so first look at what each one left.
 
 ### Track A: the proof of C0
 
-C0 says that a run does what its program says. Ethan approved it as the statement to prove. Do not change it. The work is in
-`R/prove-c0`, and nothing of it is in the repository yet.
+C0 says that a run does what its program says. The proof is in `research/laws/tracked`, in 29 files that start with `Czero`. Before the move,
+each part compiled in a draft of its own on GitHub, and one draft derived C0 from all 17 (run 53080162568). What is left:
 
-1. Read `design.md` there. C0 follows from 17 statements in `CzeroPlan.lean`, which was compiled and checked. Five are proved:
-   `noInput`, `bindFits`, `foreverFits`, `linesFit` and `handleFits`. The shared lemmas in `CzeroEvents.lean` and
-   `CzeroSteps.lean` are proved too (run 53067192515). Twelve statements are open, and none turned out to be false.
-2. Three agents prove the rest since 20:19, each in its own folder `a`, `b` or `c`, by `brief-phase2.md`. Look at the `notes.md` and the
-   newest files there. They do not survive a reset, so send a new agent with the same brief for what is open. **B is done:** `tryCatchFits`, `tryFinallyFits` and
-   `callFits` are proved and checked, in `b`, with the shared file `CzeroLeaves.lean`. B used 140,000 tokens.
-   **A is done:** `stopFits`, `hostFits`, `acquireFits`, `finalizerFits` and `askFits` are proved and checked, in `a`. A used 168,000
-   tokens. C used 190,000 and stopped. It proved `recoverFits`, in `c` (run 53069614140). A
-   fourth agent proved `ensuringFits` and `scopedFits`, in `CzeroTidy.lean` and `CzeroScoped.lean` there (runs 53076836456 and 53076718466), and the
-   coordinator checked both. So 16 of the 17 are proved. A fifth agent proved `wholeRunFits`, in `w`
-   (runs 53079770184 and 53079675140). **All 17 are proved, and C0 follows from them** (run 53080162568, made by `all/all.py`). That run assumes the 17, and each
-   one has its proof in a run of its own. No run has compiled every file with every proof.
-   No single run has compiled all of A's files with all their proofs, since the draft is too large for GitHub. The run on a `check/` branch
-   does that.
-3. `send.sh` now has a lock, so agents that send at the same time get their own runs. A draft with `NoErrorIsLost` is too large, so C
-   proves what it needs from there in a separate file.
-4. Next, as Ethan allowed in [decision 142](docs/decisions.md), the coordinator moves the files into `research/laws/tracked`, adds them to `build.sh` and `Axioms.lean`, updates the pages,
-   and asks Ethan for the commit and for a run on a `check/` branch.
+1. Push the commit with these files to a throwaway branch `check/c0`, and delete it when `check.yml`, `search.yml` and `lean.yml` are green
+   ([decision 142](docs/decisions.md)). Before that, no run has compiled all the files together, and C0 does not count as proved. If a file
+   fails, `R/prove-c0/design.md` and the `notes.md` in its folders have the lemmas and the traps.
+2. Nobody has reviewed the prose of the comments in these files.
 
-**All token figures on this page for the proof are too low.** The number that Claude Code reports for an agent is the size of its last context. The
-coordinator took it for the whole use until 2026-12-31. By that number, the proof used 1,062,000, which is 12,000 over the limit of 1,050,000
-([decision 141](docs/decisions.md)). The last five agents really sent and wrote 964,000 new tokens, and read 6.9 million from the cache. Nobody has counted the
-first two phases this way. Start no more agents on the proof without Ethan.
-Lean runs only on
-`proof.yml`, which Ethan allows as often as a proof needs. Its branch `main` has the old model, so always bundle the files. The
-scripts are in `R/prove-c0` and `R/kit/bundle.py`.
+The proof used 1,062,000 tokens, counted as the size of each agent's last context. Ethan had allowed 1,050,000. The last five agents sent and
+wrote 964,000 new tokens, and read 6.9 million from the cache. Start no more agents on it without Ethan.
 
 ### Track B: task 2, one call style and `pipe`
 

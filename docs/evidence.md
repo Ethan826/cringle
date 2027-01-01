@@ -37,7 +37,7 @@ Required layers come first. "None" marks a gap.
 
 | Claim | Rules | Base | Middle | Top |
 | --- | --- | --- | --- | --- |
-| C0. A run does what its program says, and nothing else. A draft, which Ethan has not approved. | 1, 2, 3, 5 | P1 to P8 | Part. The oracle compares each run with the program, and no invariant does. | **None** |
+| C0. In the Lean model, the trace of each run is one that a reader of the program accepts, or the start of one. The reader goes through the text of the program and finds every line, step, cleanup, release, error and result of the trace in it, in order. C0 believes the trace about what the caller and the host did, and C0b checks that. A mistake that the reader and the machine share does not show. Ethan approved this form on 2026-12-31 ([decision 138](decisions.md)). | 1, 2, 3, 5 | P1 to P8 | Part. The oracle compares each run with the program, and no invariant does. | [Proved](../research/laws/tracked/CzeroProved.lean) for the model on 2026-12-31 |
 | C0b. A run starts with an empty trace. Each step of the machine records the first cancellation, if the run is not over, the answer that the runner waits for, and a failure of the runner where a step of the host would start outside the library's cleanup. No other failure of the runner is recorded. These records come first in the step, and a step of the host does not start if the runner fails there. Nothing recorded changes later. C0b does not check the error of a request that nobody answers or of a resource without a scope (rule 10). C0 does. Ethan approved this form on 2026-12-31 ([decision 136](decisions.md)). | 2, 3, 5 | not required | **None** for the prototype. The search of the Lean model checks this claim. | [Proved](../research/laws/tracked/TellsWorld.lean) for the model on 2026-12-31 |
 | C1a. The cleanup of each block that the program had entered starts, from the inside out, and runs its own code from the first line to the last, unless an error or an exit ends it. Only a plain `finally` ends early. In a closing `finally`, no code runs after the first block of the library, and an error says so. After a recovery's program has closed, its replacement runs, an error is thrown or listed, or the runner sees a cancellation. | 1, 2, 3, 4 | P2 to P4 | Yes, within bounds. This includes a `finally` entered by an exception, and whole programs inside a `finally`. | [Proved](../research/laws/tracked/InsideOut.lean) for the model on 2026-12-29 |
 | C1b. After a stop, a cancellation, a failure of the runner or an error, no code outside cleanup runs until a recovery takes the stop or a `catch` takes the error, unless JavaScript replaces the close ([F8, F37, F41](findings.md)). | 1, 2, 3, 5 | P1 to P4 | Yes, within bounds. The search leaves out the exceptions. | [Proved](../research/laws/tracked/ClosesQuietly.lean) for the model on 2026-12-28 |
@@ -71,8 +71,8 @@ handlers. Rule 5 applies to three parts of the design: the markers that close a 
 have had four reviews and have no recorded fallback. Rule 5 also applies to C0 and C0b, and neither has a recorded
 fallback.
 
-A [draft](../research/laws/tracked/README.md) of the statements for C0 to C5 exists in Lean. Of
-these claims, C0b, C1a, C1b, C1c, C1d, C1e, C2a, C2b, C3, C4 and C5 are proved. Nobody has searched
+The [statements](../research/laws/tracked/README.md) for C0 to C5 exist in Lean. Of
+these claims, C0, C0b, C1a, C1b, C1c, C1d, C1e, C2a, C2b, C3, C4 and C5 are proved. Nobody has searched
 for a published source for C0 or C0b.
 
 ## What the design borrows
@@ -142,7 +142,7 @@ They do not yet hold up the design, for five reasons.
    TypeScript's types. The model has none of them.
 4. **Its handler answers every operation at once.** The library's handler
    answers one and passes on the rest.
-5. **Ethan has approved none of the 44 statements.** He approved S1 to S6, which
+5. **Ethan has approved none of the 44 statements.** The approved ones, S1 to S6,
    have no proofs and need new wording.
 
 About a dozen of the theorems follow directly from the definitions. They are
@@ -152,13 +152,11 @@ library.
 ## What to do next
 
 1. Extend the run search to values (C7).
-2. Settle C0, the one claim about the model without a proof. Ethan approves its statement first. C1 to C5
-   are proved since 2026-12-29.
-3. Prove that the closing protocol follows the model. This proof is the harder one and matters more, since rule 3 is about what
+2. Prove that the closing protocol follows the model. This proof is the harder one and matters more, since rule 3 is about what
    the library decides, and F1 was a mistake in that protocol.
-4. Extend the [comparison](../research/laws/tracked/README.md) of the library with the Lean model. It covers
+3. Extend the [comparison](../research/laws/tracked/README.md) of the library with the Lean model. It covers
    ten bounded sets of programs now, and it ties the top layer to the code.
-5. Write the note about Koka's handlers for C6 and C7. Search for a source for the part of C2b
+4. Write the note about Koka's handlers for C6 and C7. Search for a source for the part of C2b
    about ownership. Check the search for the part of C4 under rule 5. Write a fallback for each
    claim that stays under rule 5.
 

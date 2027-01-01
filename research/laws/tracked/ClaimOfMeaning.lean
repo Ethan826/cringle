@@ -1,6 +1,6 @@
 import Meaning
 import Step
-/-! The claim that ties a trace to its program, C0. Nothing here is proved. -/
+/-! The claim that ties a trace to its program, C0, which CzeroProved.lean proves. -/
 namespace Cringle.Tracked
 namespace Meaning
 

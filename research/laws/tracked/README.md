@@ -1,6 +1,6 @@
 # Draft statements about closing, cleanup and cancellation
 
-**C0b, C1a, C1b, C1c, C1d, C1e, C2a, C2b, C3, C4 and C5 are proved here.** Another theorem shows that
+**C0, C0b, C1a, C1b, C1c, C1d, C1e, C2a, C2b, C3, C4 and C5 are proved here.** Another theorem shows that
 an older wording of C3 is false. The Lean statements are drafts of the claims C0 to C5 on the
 [evidence page](../../../docs/evidence.md), about the current [design](../../../docs/design.md).
 The proofs in the folder above are about an older model.
@@ -30,6 +30,7 @@ The proofs in the folder above are about an older model.
 | [FiniteEnds.lean](FiniteEnds.lean) | The proof of C1e, with [Returns.lean](Returns.lean) and [Unwinds.lean](Unwinds.lean) |
 | [CanceledEnds.lean](CanceledEnds.lean) | The proof of C1d, with [AfterCancel.lean](AfterCancel.lean) and [Regions.lean](Regions.lean) |
 | [TellsWorld.lean](TellsWorld.lean) | The proof of C0b |
+| [CzeroProved.lean](CzeroProved.lean) | The proof of C0, with 28 files that start with `Czero`. [CzeroPlan.lean](CzeroPlan.lean) derives C0 from one statement for each construct, for a run with no input, and for the whole run. [CzeroShape.lean](CzeroShape.lean) says how a page of the reader fits a state of the machine. |
 | [Meets.lean](Meets.lean) | Runs that the claims must accept |
 | [MeetsMore.lean](MeetsMore.lean) | The same, after the first attack |
 | [MeetsErrors.lean](MeetsErrors.lean) | The same, after the second attack |

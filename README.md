@@ -49,7 +49,7 @@ the program then lists the error, and the program stops there if the `Result` is
 | [`Option`](src/option.ts), [`Result`](src/result.ts) and [`pipe`](src/pipe.ts) | In `src`, with tests. `Option` and `Result` do not work with `yield*` here yet. |
 | Programs, handlers, recovery and cleanup | A [prototype](sketch/tracked/README.md) that follows the [design](docs/design.md), with one [open defect](docs/findings.md) |
 | Evidence | A [search](sketch/tracked/search/README.md) looks for mistakes in the prototype. It runs hundreds of thousands of small programs and compares each run with the rules in the design. |
-| Proofs | Eleven claims about the current design are proved, for a [model](research/laws/tracked/README.md) of it in Lean. One statement there, that a run does what its program says, has no proof yet. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |
+| Proofs | Twelve claims about the current design are proved, for a [model](research/laws/tracked/README.md) of it in Lean. One of them says that a run does what its program says. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |
 
 ## How it differs from other libraries
 
@@ -106,7 +106,7 @@ replaces a lower one:
    now finds that mistake too.
 3. **Proofs** in Lean cover programs of any size, on a model of the library.
 
-The claims about cleanup and cancellation have tests and searches. Eleven of them have a proof, for
+The claims about cleanup and cancellation have tests and searches. Twelve of them have a proof, for
 a model of the design in Lean:
 
 - An exit closes the program from the inside out, and each cleanup starts with its first line

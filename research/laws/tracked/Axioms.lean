@@ -12,6 +12,7 @@ import FiniteEnds
 import InsideOut
 import CanceledEnds
 import TellsWorld
+import CzeroProved
 #print axioms Cringle.Tracked.Rejects.c3_as_worded_is_false
 #print axioms Cringle.Tracked.ownsAtOnce_always
 #print axioms Cringle.Tracked.reader_matches
@@ -26,3 +27,4 @@ import TellsWorld
 #print axioms Cringle.Tracked.insideOut_always
 #print axioms Cringle.Tracked.canceledEnds_always
 #print axioms Cringle.Tracked.recordsWorld_always
+#print axioms Cringle.Tracked.Meaning.doesWhatItSays_always
