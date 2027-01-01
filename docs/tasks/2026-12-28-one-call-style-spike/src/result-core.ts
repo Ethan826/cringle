@@ -1,0 +1,92 @@
+/**
+ * The successful case of a result, holding `value`. The object is frozen,
+ * but the value inside it is left as it was given.
+ */
+type Success<A> = { readonly _tag: "Success"; readonly value: A };
+
+/**
+ * The failed case of a result, holding the reason in `error`. The object is
+ * frozen, but the error inside it is left as it was given.
+ */
+type Failure<E> = { readonly _tag: "Failure"; readonly error: E };
+
+/**
+ * A success with a value of type `A`, or a failure with an error of type
+ * `E`. Make one with `succeed`, `fail` or `fromOption`, and read it with
+ * `isSuccess`, `isFailure` or `match`. Any value can be inside either case,
+ * including `undefined`, an `Error`, an option and another result.
+ *
+ * A union of results is the type that TypeScript gives an expression that
+ * can make more than one kind of result. A function that returns
+ * `fail({ _tag: "Low" })` in one branch, `fail({ _tag: "High", max: 9 })`
+ * in another and `succeed(n)` in the last, with no annotation, has the type
+ * `Result<never, Low> | Result<never, High> | Result<number, never>`. The
+ * functions here accept such a union and treat it as
+ * `Result<number, Low | High>`.
+ */
+export type Result<A, E> = Success<A> | Failure<E>;
+
+/**
+ * The type that every result fits, a union of results too. The functions
+ * here take the whole type of a result as `R extends AnyResult` and read its
+ * value and error types out of it with `ValueOf` and `ErrorOf`.
+ */
+export type AnyResult = Result<unknown, unknown>;
+
+/**
+ * The value type of a result: the union of the value types of every success
+ * in `R`. It is `never` when `R` has no success, as for `fail(error)`.
+ */
+export type ValueOf<R> = R extends { readonly value: infer A } ? A : never;
+
+/**
+ * The error type of a result: the union of the error types of every failure
+ * in `R`. It is `never` when `R` has no failure, as for `succeed(value)`.
+ */
+export type ErrorOf<R> = R extends { readonly error: infer E } ? E : never;
+
+/**
+ * A success that holds `value`, whatever it is: `undefined`, `null`, `NaN`,
+ * a function, an option or another result are kept as given. Its error type
+ * is `never`, so it fits a result with any error. The result is frozen one
+ * level deep, so an object inside it stays writable.
+ */
+export const succeed = <A>(value: A): Result<A, never> =>
+  Object.freeze({ _tag: "Success", value });
+
+/**
+ * A failure that holds `error`, whatever it is, kept as given. The error
+ * keeps its exact type: `fail("BadCount")` has the error type `"BadCount"`,
+ * and an object written in the call gets readonly fields with literal
+ * types. A value whose type is `string` stays `string`. The result is
+ * frozen one level deep, so an object inside it stays writable.
+ */
+/** The types that a literal can have. */
+export type Literal =
+  string | number | boolean | bigint | symbol | null | undefined;
+/** Any type. It makes TypeScript keep the literals `L` inside an object. */
+export type Exact<L> = L | { [key: string]: Exact<L> } | {} | null | undefined;
+
+export const fail = <E extends Exact<L>, L extends Literal = Literal>(
+  error: E,
+): Result<never, E> => Object.freeze({ _tag: "Failure", error });
+
+/**
+ * True for a success, also when its value is falsy, and narrows the result
+ * so that `value` can be read. It takes a union of results too, and narrows
+ * it to its successes, so `value` has the union of their value types.
+ */
+export const isSuccess = <R extends AnyResult>(
+  result: R,
+): result is Extract<R, Success<unknown>> & Success<ValueOf<R>> =>
+  result._tag === "Success";
+
+/**
+ * True for a failure, also when its error is falsy, and narrows the result
+ * so that `error` can be read. It takes a union of results too, and narrows
+ * it to its failures, so `error` has the union of their error types.
+ */
+export const isFailure = <R extends AnyResult>(
+  result: R,
+): result is Extract<R, Failure<unknown>> & Failure<ErrorOf<R>> =>
+  result._tag === "Failure";
