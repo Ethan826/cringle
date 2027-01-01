@@ -21,15 +21,14 @@ const { options, errors } = ts.convertCompilerOptionsFromJson(
 );
 
 /**
- * Lines that define `Equal`, true only for two types that are the same, and
- * `pipe`, which passes one value to one step.
+ * Lines that import `pipe` from src/pipe.ts and define `Equal`, true only
+ * for two types that are the same.
  */
 export const helperLines = [
+  'import { pipe } from "../src/pipe.ts";',
   "type Equal<X, Y> =",
   "  (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2",
   "    ? true : false;",
-  "const pipe = <A, B>(value: A, step: (value: A) => B): B =>",
-  "  step(value);",
 ];
 
 /** Compiles every program at once and returns its diagnostics by path. */

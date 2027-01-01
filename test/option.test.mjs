@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { flatMap, isSome, map, none, some } from "../src/option.ts";
 import {
   compose,
-  forEachStyle,
+  testSteps,
   fromPlain,
   identity,
   optionCount,
@@ -29,7 +29,7 @@ test("the three values give 4 options, 27 and 64 functions", () => {
   assert.equal(optionTables.length, optionFunctionCount);
 });
 
-forEachStyle("map and flatMap give the result in the table", call => {
+testSteps("map and flatMap give the result in the table", call => {
   for (const plain of plainOptions) {
     for (const table of valueTables)
       assert.deepEqual(
@@ -54,7 +54,7 @@ const assertLaw = (left, right, expected) => {
   assert.deepEqual(right, expected);
 };
 
-forEachStyle("map keeps identity and composition", call => {
+testSteps("map keeps identity and composition", call => {
   for (const plain of plainOptions) {
     const option = fromPlain(plain);
     assertLaw(toPlain(call.map(option, identity)), plain, plain);
@@ -71,7 +71,7 @@ forEachStyle("map keeps identity and composition", call => {
   }
 });
 
-forEachStyle("flatMap has the identity and associativity laws", call => {
+testSteps("flatMap has the identity and associativity laws", call => {
   for (const value of values)
     for (const table of optionTables)
       assertLaw(
@@ -96,7 +96,7 @@ forEachStyle("flatMap has the identity and associativity laws", call => {
   }
 });
 
-forEachStyle("map is flatMap followed by some, and does not flatten", call => {
+testSteps("map is flatMap followed by some, and does not flatten", call => {
   for (const plain of plainOptions)
     for (const table of valueTables) {
       const option = fromPlain(plain);
@@ -116,9 +116,6 @@ forEachStyle("map is flatMap followed by some, and does not flatten", call => {
 test("map and flatMap call a callback once, with the value alone", () => {
   for (const combinator of [map, flatMap]) {
     for (const value of values) {
-      const direct = recorder(some(value));
-      combinator(some(value), direct.callback);
-      assert.deepEqual(direct.calls, [[value]]);
       const piped = recorder(some(value));
       const step = combinator(piped.callback);
       assert.deepEqual(piped.calls, []);
@@ -126,7 +123,6 @@ test("map and flatMap call a callback once, with the value alone", () => {
       assert.deepEqual(piped.calls, [[value]]);
     }
     const absent = recorder(some(0));
-    combinator(none(), absent.callback);
     combinator(absent.callback)(none());
     assert.deepEqual(absent.calls, []);
   }

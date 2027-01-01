@@ -46,7 +46,7 @@ the program then lists the error, and the program stops there if the `Result` is
 
 | Part | State |
 | --- | --- |
-| [`Option`](src/option.ts) and [`Result`](src/result.ts) | In `src`, with tests. These final versions do not work with `yield*` yet. |
+| [`Option`](src/option.ts), [`Result`](src/result.ts) and [`pipe`](src/pipe.ts) | In `src`, with tests. `Option` and `Result` do not work with `yield*` here yet. |
 | Programs, handlers, recovery and cleanup | A [prototype](sketch/tracked/README.md) that follows the [design](docs/design.md), with one [open defect](docs/findings.md) |
 | Evidence | A [search](sketch/tracked/search/README.md) looks for mistakes in the prototype. It runs hundreds of thousands of small programs and compares each run with the rules in the design. |
 | Proofs | Eleven claims about the current design are proved, for a [model](research/laws/tracked/README.md) of it in Lean. One statement there, that a run does what its program says, has no proof yet. The [finished proofs](research/laws/README.md) are about an earlier version, which had no cleanup or cancellation. |
@@ -84,8 +84,8 @@ Effect cleans up at once, while the work may still be running.
 
 ## Small modules
 
-- Each module has one job, and you can import it without the rest. `Option` imports nothing, and
-  `Result` imports only `Option`.
+- Each module has one job, and you can import it without the rest. `Option` and `pipe` need no other
+  part of the library, and `Result` needs only `Option`.
 - If you only want typed errors, you don't load any code that runs effects.
 - The library has no runtime dependencies.
 

@@ -10,7 +10,7 @@ import {
   compose,
   errorTables,
   errors,
-  forEachStyle,
+  testSteps,
   fromPlain,
   identity,
   isPlainSuccess,
@@ -39,7 +39,7 @@ test("the values and errors give 5 results, 27, 125 and 4 functions", () => {
   assert.equal(errorTables.length, errorFunctionCount);
 });
 
-forEachStyle("map and flatMap give the result in the table", call => {
+testSteps("map and flatMap give the result in the table", call => {
   for (const plain of plainResults) {
     for (const table of valueTables)
       assert.deepEqual(
@@ -54,7 +54,7 @@ forEachStyle("map and flatMap give the result in the table", call => {
   }
 });
 
-forEachStyle("map keeps identity and composition", call => {
+testSteps("map keeps identity and composition", call => {
   for (const plain of plainResults) {
     const result = fromPlain(plain);
     assertLaw(toPlain(call.map(result, identity)), plain, plain);
@@ -71,7 +71,7 @@ forEachStyle("map keeps identity and composition", call => {
   }
 });
 
-forEachStyle("flatMap has the identity and associativity laws", call => {
+testSteps("flatMap has the identity and associativity laws", call => {
   for (const value of values)
     for (const table of resultTables)
       assertLaw(
@@ -96,28 +96,25 @@ forEachStyle("flatMap has the identity and associativity laws", call => {
   }
 });
 
-forEachStyle(
-  "map is flatMap followed by succeed, and does not flatten",
-  call => {
-    for (const plain of plainResults)
-      for (const table of valueTables) {
-        const result = fromPlain(plain);
-        const change = plainFunction(table);
-        const wrapped = value => succeed(change(value));
-        assertLaw(
-          toPlain(call.map(result, change)),
-          toPlain(call.flatMap(result, wrapped)),
-          plainMap(plain, table),
-        );
-      }
-    const inner = fail("a");
-    const nested = call.map(succeed(0), () => inner);
-    assert.ok(isSuccess(nested));
-    assert.ok(Object.is(nested.value, inner));
-  },
-);
+testSteps("map is flatMap followed by succeed, and does not flatten", call => {
+  for (const plain of plainResults)
+    for (const table of valueTables) {
+      const result = fromPlain(plain);
+      const change = plainFunction(table);
+      const wrapped = value => succeed(change(value));
+      assertLaw(
+        toPlain(call.map(result, change)),
+        toPlain(call.flatMap(result, wrapped)),
+        plainMap(plain, table),
+      );
+    }
+  const inner = fail("a");
+  const nested = call.map(succeed(0), () => inner);
+  assert.ok(isSuccess(nested));
+  assert.ok(Object.is(nested.value, inner));
+});
 
-forEachStyle("the first failure wins, and next is not called", call => {
+testSteps("the first failure wins, and next is not called", call => {
   for (const error of errors) {
     const next = recorder(succeed(0));
     assert.deepEqual(
@@ -128,15 +125,12 @@ forEachStyle("the first failure wins, and next is not called", call => {
   }
 });
 
-forEachStyle(
-  "the case that a function leaves alone is the same object",
-  call => {
-    for (const plain of plainResults) {
-      const result = fromPlain(plain);
-      const kept = isPlainSuccess(plain)
-        ? [call.mapError(result, identity)]
-        : [call.map(result, identity), call.flatMap(result, succeed)];
-      for (const each of kept) assert.ok(Object.is(each, result));
-    }
-  },
-);
+testSteps("the case that a function leaves alone is the same object", call => {
+  for (const plain of plainResults) {
+    const result = fromPlain(plain);
+    const kept = isPlainSuccess(plain)
+      ? [call.mapError(result, identity)]
+      : [call.map(result, identity), call.flatMap(result, succeed)];
+    for (const each of kept) assert.ok(Object.is(each, result));
+  }
+});

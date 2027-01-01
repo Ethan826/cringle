@@ -1,9 +1,25 @@
-import { isSome, type Option } from "./option.ts";
+import {
+  needCase,
+  needCases,
+  needFunction,
+  needSubject,
+  wrongSubject,
+} from "./arguments.ts";
+import {
+  type AnyOption,
+  isNone,
+  isSome,
+  type Option,
+  type ValueOf as PresentValueOf,
+} from "./option-core.ts";
 import {
   type AnyResult,
   type ErrorOf,
+  type Exact,
   fail,
+  isFailure,
   isSuccess,
+  type Literal,
   type Result,
   succeed,
   type ValueOf,
@@ -16,13 +32,9 @@ export {
   type Result,
   succeed,
 } from "./result-core.ts";
-export { flatMap, map, mapError } from "./result-map.ts";
-
-/**
- * The type of the value in an option: the union of the value types of every
- * present option in `O`. It is `never` for an option that is always absent.
- */
-type PresentValueOf<O> = O extends { readonly value: infer A } ? A : never;
+export type { AnyResult, ErrorOf, ValueOf } from "./result-core.ts";
+export { mapError } from "./result-error.ts";
+export { flatMap, map } from "./result-map.ts";
 
 /**
  * The two cases that `match` chooses between. `onFailure` takes the error
@@ -34,80 +46,66 @@ type Cases<A, E, B, C> = {
 };
 
 /**
- * `match` with both arguments. Reads and calls only the case that applies,
- * once, so the other case is never read.
- */
-const matchWith = <A, E, B, C>(
-  result: Result<A, E>,
-  cases: Cases<A, E, B, C>,
-): B | C =>
-  isSuccess(result)
-    ? cases.onSuccess(result.value)
-    : cases.onFailure(result.error);
-
-/** `fromOption` with both arguments. Calls `onNone` only when absent. */
-const fromOptionWith = <A, E>(
-  option: Option<A>,
-  onNone: () => E,
-): Result<A, E> => (isSome(option) ? succeed(option.value) : fail(onNone()));
-
-/**
- * Takes the cases and returns a function that matches a result, for use in
- * a pipe, where TypeScript infers the inputs of the cases from the result.
- * Making that function reads and calls neither case.
+ * Takes the cases and returns a step that matches a result. In a pipe,
+ * TypeScript reads the inputs of the cases from the result, which may be a
+ * union of results. The step calls `onSuccess` with the value of a success,
+ * or `onFailure` with the error of a failure, and returns its result
+ * unchanged. It reads only the case that applies, and calls it as a method
+ * of the cases, so the cases are its `this`. An error that a case throws
+ * passes through as it is. Making the step reads no case, and throws a
+ * `TypeError` if the cases are `undefined` or `null`. The step throws a
+ * `TypeError` for a subject that is not a result, and for a case that
+ * applies and is not a function.
  */
 export function match<R extends AnyResult, B, C = B>(
   cases: Cases<ValueOf<R>, ErrorOf<R>, B, C>,
 ): (result: R) => B | C;
 /**
- * Takes cases whose inputs have written types, and returns a function that
- * matches a result with that value and error type. Making that function
- * reads and calls neither case.
+ * Takes cases whose inputs have written types, and returns a step that
+ * matches a result with that value and error type. It behaves as the
+ * signature above.
  */
 export function match<A, E, B, C = B>(
   cases: Cases<A, E, B, C>,
 ): (result: Result<A, E>) => B | C;
-/**
- * Calls `onSuccess` with the value of a success, or `onFailure` with the
- * error of a failure, and returns its result unchanged. The other case is
- * neither read nor called, and an error that a case throws passes through
- * as it is. A union of results is accepted, and the cases take the union of
- * its value types and of its error types.
- */
-export function match<R extends AnyResult, B, C = B>(
-  result: R,
-  cases: Cases<ValueOf<R>, ErrorOf<R>, B, C>,
-): B | C;
-export function match<A, E, B, C>(
-  ...args: [Cases<A, E, B, C>] | [Result<A, E>, Cases<A, E, B, C>]
-) {
-  if (args.length === 2) return matchWith(...args);
-  const [cases] = args;
-  return (result: Result<A, E>) => matchWith(result, cases);
+export function match<A, E, B, C>(cases: Cases<A, E, B, C>) {
+  needCases("match", cases);
+  return (result: Result<A, E>): B | C => {
+    needSubject("match", "a result", result);
+    if (isSuccess(result)) {
+      needCase("match", "onSuccess", cases.onSuccess);
+      return cases.onSuccess(result.value);
+    }
+    if (isFailure(result)) {
+      needCase("match", "onFailure", cases.onFailure);
+      return cases.onFailure(result.error);
+    }
+    return wrongSubject("match", "a result", result);
+  };
 }
 
 /**
- * Takes `onNone` and returns a function that turns an option of any type
- * into a result, for use in a pipe. The error keeps its exact type, as in
- * `fail`. Making that function calls nothing.
+ * Takes `onNone` and returns a step that turns an option into a result. The
+ * option may be a union of options. The step gives a success holding the
+ * value of a present option, whatever it is, even `undefined`. For an
+ * absent option, it gives a failure holding what `onNone` returns, as the
+ * same object. `onNone` runs once, with no argument, and only for an absent
+ * option. The error keeps its exact type, as in `fail`. An error that
+ * `onNone` throws passes through as it is. Making the step calls nothing,
+ * and throws a `TypeError` if `onNone` is not a function. The step throws a
+ * `TypeError` for a subject that is not an option.
  */
-export function fromOption<const E>(
+export function fromOption<E extends Exact<L>, L extends Literal = Literal>(
   onNone: () => E,
-): <O extends Option<unknown>>(option: O) => Result<PresentValueOf<O>, E>;
-/**
- * A success holding the value of a present option, whatever it is, even
- * `undefined`. For an absent option, a failure holding what `onNone`
- * returns, as the same object. `onNone` runs once, with no argument, and
- * only for an absent option. The error keeps its exact type, as in `fail`.
- * An error that `onNone` throws passes through as it is. A union of options
- * is accepted, and the value type is the union of their value types.
- */
-export function fromOption<O extends Option<unknown>, const E>(
-  option: O,
-  onNone: () => E,
-): Result<PresentValueOf<O>, E>;
-export function fromOption<A, E>(...args: [() => E] | [Option<A>, () => E]) {
-  if (args.length === 2) return fromOptionWith(...args);
-  const [onNone] = args;
-  return <D>(option: Option<D>) => fromOptionWith(option, onNone);
+): <O extends AnyOption>(option: O) => Result<PresentValueOf<O>, E>;
+export function fromOption<E>(onNone: () => E) {
+  needFunction("fromOption", onNone);
+  return <A>(option: Option<A>): Result<A, E> => {
+    needSubject("fromOption", "an option", option);
+    return isSome(option)
+      ? succeed(option.value)
+      : isNone(option)
+        ? fail(onNone())
+        : wrongSubject("fromOption", "an option", option);
+  };
 }

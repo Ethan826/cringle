@@ -4,7 +4,7 @@
 decision-core architecture with a check of the imports ([decision 47](decisions.md)), and small modules
 ([decision 64](decisions.md)). This page says which layers Cringle has and what each may import.
 
-Three bodies of code appear here. `src` is the library, which has only `Option` and `Result` so far. The
+Three bodies of code appear here. `src` is the library, which has only `Option`, `Result` and `pipe` so far. The
 [prototype](../sketch/tracked/README.md) follows the [design](design.md) and has programs, handlers and cleanup.
 The first sketch, in `sketch/do`, is older.
 
@@ -56,8 +56,7 @@ and so does an import that the gate cannot read. A second test bundles `Option` 
 fails if the bundle has code from Program or Run. The gate sees imports only. It cannot tell whether a
 file in Run makes a decision, so a reviewer has to look for that.
 
-The folders and the gate come after the next task, which gives `Option` and `Result` one call style and adds
-`pipe`. They come before the first version on npm.
+The folders and the gate are the next task. They come before the first version on npm.
 
 ## State at the top of a module
 

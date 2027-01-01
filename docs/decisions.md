@@ -529,3 +529,17 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 139. 2026-12-31. The session of task 2 runs only light checks on the Mac, and its page lists them. The
      configuration of tarlatan changes to match. The full check of the finished code runs on GitHub, on a throwaway branch that the
      coordinator deletes afterwards. Nothing goes to `main`. "We're supposed to be doing all heavy stuff on GH."
+140. 2026-12-31. (1) The session of task 2 gets one more round of correction, its third. It repairs the types for a tag from an
+     enum and for an error with a symbol as a key, and closes three gaps in the tests. A review after it that finds something major
+     goes back to Ethan. (2) The proof of C0 may use 1,050,000 tokens in total. It had used about 790,000, which was over the
+     limit of decision 138. One agent works at a time, and the coordinator reads what each one used before it starts the next. It
+     comes back to Ethan at 950,000 if the last three parts have no proof by then. "Yes"
+141. 2026-12-31. (1) Tests alone are enough evidence for `pipe`, as an exception to rule 3 of the evidence standard. (2) The
+     coordinator closes the session of task 2 and commits its code locally on `rule-10`. (3) The agent for the last part of the
+     proof of C0 may run past 950,000 tokens, within the limit of 1,050,000. (4) `AGENTS.md` gets a rule about the budget of
+     agents, once the coordinator has talked to the Skills session about its unit. (5) `AGENTS.md` gets a rule to also write
+     programs that a new type must refuse. "Yes. Talk to skills agent about the budget units."
+142. 2026-12-31. (1) The coordinator commits the code of task 2, which it had held until Ethan knew that its token figures were
+     too low. Each figure was the size of an agent's last context. (2) `AGENTS.md` gets the rule about the budget of agents, with the
+     words that the coordinator and the Skills session worked out. (3) The coordinator moves the proof of C0 into the repository, commits it
+     on `rule-10`, and runs it on a second throwaway branch. C0 counts as proved once those runs are green. "Yes"

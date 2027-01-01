@@ -1,0 +1,117 @@
+// The types of generic helpers that take the whole type of a result or an
+// option, as Q extends AnyResult or Q extends AnyOption, and use the
+// functions of src/result.ts and src/option.ts in a pipe. Each case is a
+// small program given to the compiler with the options of
+// src/tsconfig.json, through the helpers in test/programs.mjs, and starts
+// with the lines in test/steps-header.mjs. Runs under `bun test` and
+// `node --test`.
+import { checkPrograms } from "./programs.mjs";
+import { header } from "./steps-header.mjs";
+
+/** Each program that must compile, by the fact it shows. */
+const accepted = {
+  "a helper with Result.map has exact types": [
+    "const helper = <Q extends R.AnyResult, X>(",
+    "  q: Q,",
+    "  f: (v: R.ValueOf<Q>) => X,",
+    ") => {",
+    "  const out = pipe(q, R.map(f));",
+    "  const k: Equal<typeof out, R.Result<X, R.ErrorOf<Q>>> = true;",
+    "  return out;",
+    "};",
+    "const a = helper(ab, v => [v]);",
+    "export const b: Equal<typeof a, R.Result<(string | number)[], A | B>> =",
+    "  true;",
+  ],
+  "a helper with Result.flatMap has exact types": [
+    "const helper = <Q extends R.AnyResult, X>(",
+    "  q: Q,",
+    '  f: (v: R.ValueOf<Q>) => R.Result<X, "new">,',
+    ") => {",
+    "  const out = pipe(q, R.flatMap(f));",
+    '  const k: Equal<typeof out, R.Result<X, "new" | R.ErrorOf<Q>>> = true;',
+    "  return out;",
+    "};",
+    "const a = helper(ab, v => R.succeed([v]));",
+    'type All = R.Result<(string | number)[], A | B | "new">;',
+    "export const b: Equal<typeof a, All> = true;",
+  ],
+  "a helper with Result.mapError has exact types": [
+    "const helper = <Q extends R.AnyResult, X>(",
+    "  q: Q,",
+    "  f: (e: R.ErrorOf<Q>) => X,",
+    ") => {",
+    "  const out = pipe(q, R.mapError(f));",
+    "  const k: Equal<typeof out, R.Result<R.ValueOf<Q>, X>> = true;",
+    "  return out;",
+    "};",
+    "const a = helper(ab, e => [e]);",
+    "export const b: Equal<typeof a, R.Result<string | number, (A | B)[]>> =",
+    "  true;",
+  ],
+  "a helper with Result.match has exact types": [
+    "const helper = <Q extends R.AnyResult, X>(q: Q, x: X) => {",
+    "  const out = pipe(",
+    "    q,",
+    "    R.match({ onFailure: () => x, onSuccess: v => v }),",
+    "  );",
+    "  const k: Equal<typeof out, X | R.ValueOf<Q>> = true;",
+    "  return out;",
+    "};",
+    "const a = helper(ab, true);",
+    "export const b: Equal<typeof a, string | number | true> = true;",
+  ],
+  "a helper with isSuccess and isFailure has exact types": [
+    "const orElse = <Q extends R.AnyResult, X>(",
+    "  q: Q,",
+    "  x: X,",
+    "): R.ValueOf<Q> | X => (R.isSuccess(q) ? q.value : x);",
+    "const a = orElse(ab, null);",
+    "export const b: Equal<typeof a, string | number | null> = true;",
+    "const errorOr = <Q extends R.AnyResult, X>(",
+    "  q: Q,",
+    "  x: X,",
+    "): R.ErrorOf<Q> | X => (R.isFailure(q) ? q.error : x);",
+    "const c = errorOr(ab, null);",
+    "export const d: Equal<typeof c, A | B | null> = true;",
+  ],
+  "a helper with Option.map and Option.flatMap has exact types": [
+    "const mapped = <Q extends O.AnyOption, X>(",
+    "  q: Q,",
+    "  f: (v: O.ValueOf<Q>) => X,",
+    ") => {",
+    "  const out = pipe(q, O.map(f));",
+    "  const k: Equal<typeof out, O.Option<X>> = true;",
+    "  return out;",
+    "};",
+    "const a = mapped(u, v => [v]);",
+    "export const b: Equal<typeof a, O.Option<(string | number)[]>> = true;",
+    "const chained = <Q extends O.AnyOption, X>(",
+    "  q: Q,",
+    "  f: (v: O.ValueOf<Q>) => O.Option<X>,",
+    ") => {",
+    "  const out = pipe(q, O.flatMap(f));",
+    "  const k: Equal<typeof out, O.Option<X>> = true;",
+    "  return out;",
+    "};",
+    "const c = chained(u, v => O.some([v]));",
+    "export const d: Equal<typeof c, O.Option<(string | number)[]>> = true;",
+  ],
+  "a helper with Option.match and isSome has exact types": [
+    "const folded = <Q extends O.AnyOption, X>(q: Q, x: X) => {",
+    "  const out = pipe(q, O.match({ onNone: () => x, onSome: v => v }));",
+    "  const k: Equal<typeof out, X | O.ValueOf<Q>> = true;",
+    "  return out;",
+    "};",
+    "const a = folded(u, true);",
+    "export const b: Equal<typeof a, string | number | true> = true;",
+    "const orNone = <Q extends O.AnyOption, X>(",
+    "  q: Q,",
+    "  x: X,",
+    "): O.ValueOf<Q> | X => (O.isSome(q) ? q.value : x);",
+    "const c = orNone(u, null);",
+    "export const d: Equal<typeof c, string | number | null> = true;",
+  ],
+};
+
+checkPrograms({ name: "helpers", header, accepted, rejected: {} });

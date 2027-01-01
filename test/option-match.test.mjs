@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { match, none, some } from "../src/option.ts";
-import { forEachStyle, recorder, values } from "./option-helpers.mjs";
+import { testSteps, recorder, values } from "./option-helpers.mjs";
 
-forEachStyle("match calls only the case that applies", call => {
+testSteps("match calls only the case that applies", call => {
   for (const value of values) {
     const onNone = recorder("none");
     const onSome = recorder("some");
@@ -24,7 +24,7 @@ forEachStyle("match calls only the case that applies", call => {
 /** An error raised by reading a case that does not apply. */
 const readTooMuch = new Error("read a case that does not apply");
 
-forEachStyle("match reads only the case that applies", call => {
+testSteps("match reads only the case that applies", call => {
   const someCases = {
     get onNone() {
       throw readTooMuch;
@@ -42,7 +42,7 @@ forEachStyle("match reads only the case that applies", call => {
   assert.equal(call.match(none(), noneCases), "none");
 });
 
-test("making the one-argument match reads neither case", () => {
+test("making a match step reads neither case", () => {
   const cases = {
     get onNone() {
       throw readTooMuch;
@@ -54,7 +54,7 @@ test("making the one-argument match reads neither case", () => {
   assert.doesNotThrow(() => match(cases));
 });
 
-forEachStyle("match returns the result unchanged", call => {
+testSteps("match returns the result unchanged", call => {
   const result = { inner: 0 };
   for (const returned of [undefined, result]) {
     const cases = { onNone: () => returned, onSome: () => returned };
@@ -63,14 +63,14 @@ forEachStyle("match returns the result unchanged", call => {
   }
 });
 
-test("making the one-argument match calls neither case", () => {
+test("making a match step calls neither case", () => {
   const onNone = recorder("none");
   const onSome = recorder("some");
   match({ onNone: onNone.callback, onSome: onSome.callback });
   assert.deepEqual([onNone.calls, onSome.calls], [[], []]);
 });
 
-forEachStyle("an error from a callback arrives as the same object", call => {
+testSteps("an error from a callback arrives as the same object", call => {
   const error = new Error("thrown by a callback");
   const raise = () => {
     throw error;

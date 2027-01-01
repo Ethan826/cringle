@@ -219,3 +219,30 @@ GitHub. The coordinator runs the full check there on the finished tree.
 
 Codex reviewed this page on 2026-12-31 and asked for changes in ten findings (`cringle-runs/one-call/task-review1.out`). All ten are answered above. Two changed the trial: types
 follow the tag (F4), and `match` checks its cases (F3). None of the 191 programs changed its result.
+
+## Record
+
+Tarlatan session `myc9uw7w-zf70jo`, closed as finished on 2026-12-31.
+
+| Step | Result |
+| --- | --- |
+| Implementation by Claude | $6.94 |
+| First review, by Codex | 5 findings, 3 of them major |
+| Correction 1 ($2.08), then a review by Claude | None left |
+| Codex review of the whole tree | 4 findings, 1 of them major |
+| Correction 2 ($2.99), then a review by Claude | None left |
+| Codex review of the whole tree | 5 findings, 2 of them major |
+| Correction 3 ($2.06), which Ethan allowed beyond the limit of two, then a review by Claude | None left |
+| Codex review of the whole tree | 3 minor findings. The coordinator overruled them, and they are in the [backlog](../backlog.md#gaps-in-the-gates-and-tests). |
+
+The Claude launches cost $15.45. Codex does not report a price.
+
+The major finding of the second Codex review was the coordinator's mistake. After the first review, the coordinator had added a last
+signature to `flatMap`. For a choice between a callback for a number and one for a string, it accepted either input, and the step could
+then throw. The coordinator had tried only programs that should compile. `InputOf` in `src/arguments.ts` is the repair.
+
+The third Codex review found two types that were wrong since the implementation. A tag from a string enum gave the content type `never`. An error
+with a symbol as a key lost its literal.
+
+On the finished tree, the 191 programs give the results that the trial gave. So do the other type cases, except for the text of one diagnostic.
+A bundle of each of 18 exports has nothing that the export does not use. The timing of `pipe` has not run yet.

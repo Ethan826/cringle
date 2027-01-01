@@ -62,22 +62,22 @@ export const plainFlatMap = (plain, table) =>
 export const plainMapError = (plain, table) =>
   isPlainSuccess(plain) ? plain : plainFailure(table.get(plain[1]));
 
-/** The two ways to call the five functions that take a callback. */
-const styles = {
-  direct: combinator => (input, argument) => combinator(input, argument),
-  piped: combinator => (input, argument) => combinator(argument)(input),
-};
+/**
+ * One of the five functions that take a callback, called with the input
+ * first, for the laws. It makes the step from the callback, then gives the
+ * step the input, which is the one way to call them.
+ */
+const call = combinator => (input, argument) => combinator(argument)(input);
 export const combinators = { map, flatMap, mapError, match, fromOption };
-/** Adds one test for each style, which gets the five functions in it. */
-export const forEachStyle = (name, check) => {
-  for (const [style, call] of Object.entries(styles))
-    test(`${name} (${style})`, () =>
-      check(
-        Object.fromEntries(
-          Object.entries(combinators).map(([key, each]) => [key, call(each)]),
-        ),
-      ));
-};
+/** Adds a test that gets the five functions in that form. */
+export const testSteps = (name, check) =>
+  test(name, () =>
+    check(
+      Object.fromEntries(
+        Object.entries(combinators).map(([key, each]) => [key, call(each)]),
+      ),
+    ),
+  );
 
 export const identity = value => value;
 export const compose = (later, first) => value => later(first(value));

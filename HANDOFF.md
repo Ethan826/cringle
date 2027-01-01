@@ -1,4 +1,4 @@
-# Cringle checkpoint, 2026-12-30
+# Cringle checkpoint, 2026-12-31
 
 Read this page first, then the [plan](docs/plan.md) and the
 [design](docs/design.md). If this page disagrees with `git log` or the files,
@@ -6,8 +6,7 @@ they are right.
 
 ## Where we are
 
-**Start with [Resume here](#resume-here).** `Option` and `Result` are done, and no tarlatan
-session is open. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
+**Start with [Resume here](#resume-here).** `Option`, `Result` and `pipe` are done, with one call style. The [design](docs/design.md) and the [evidence standard](docs/evidence.md) are
 approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of them are proved.
 
 - [sketch/tracked](sketch/tracked/README.md) is the prototype. It follows the rules of
@@ -34,134 +33,88 @@ approved. The Lean model of the design has twelve claims, C0 to C5. Eleven of th
 
 ## Resume here
 
-**State on 2026-12-31.** `main` is at `db24460`, with the proof of C0b, and all its runs passed. The work since then is on
-the local branch `rule-10`. The last commit that passed all runs is `79c1328`. Nothing of it is on `main`. The drafts in `docs/tasks` that Git does not know
-stay out. `R` stands for `~/Desktop/projects/cringle-runs`.
+**State on 2026-12-31, in the evening.** `main` is at `db24460`. All work since then is on the local branch `rule-10`, and nothing
+of it is on GitHub. The last commit that passed all runs is `79c1328`. The commits after it change pages, comments and the folder
+of task 2. `R` stands for `~/Desktop/projects/cringle-runs`. The other files that Git does not know in `docs/tasks` stay out.
 
-**Do these first**, in this order.
+Ethan wants short messages in plain words, with the decision first, and no heavy work on the Mac.
 
-1. Done: the runs of `check/exact` are read, and the branch is deleted. Only the comparison failed, in 720 runs of the set
-   `errors`. In the five that it printed, the only difference was the new message for a missing scope. Since `9b9bfbd`,
-   `compare/names.mjs` maps that message to the model's name.
-2. Done: C0b has the form of [decision 136](docs/decisions.md).
-3. The model follows rule 10 since `400ed42`, and all runs passed on that commit.
-   - `State.unanswered` in `Step.lean` decides what happens where nobody answers a request or no scope is around it.
-     Outside cleanup it calls `start` with a failure, so almost every changed proof reuses its lemma about `start`.
-   - The words of C0b from decision 133 accepted a wrong machine that fails with `unhandled` at the first step of the host
-     and never starts it. The report is `R/reader-c0b-new/report.md`.
-   - The repair ([decision 136](docs/decisions.md)) records an unanswered request as an error from `By.unanswered`. Before, the
-     trace said `By.runner`. C0b has its earlier rule back, and C0 says where the new source must and must not appear. The trial is in `R/repair-c0b`.
-   - The search set `unanswered` in `Small.lean` now has clauses that ask, a `catch` in cleanup, and a `finally` that an
-     exception entered. `mutants.txt` has six more mistakes.
-   - All runs passed on `79c1328`, and the branch `check/unanswered` is deleted. The prototype and the model agree on
-     113,127 runs, 9,098 of them from the set `unanswered`. For each of the 99 planted
-     mistakes, exactly the claims that its line names were false.
-   - A third attack on C0b (`R/attack-c0b-third/report.md`) found no hole, and wrong sentences that are now corrected.
-     Still to do from it: two planted mistakes, about a failure of the runner at an unanswered request, and a moment in the
-     search where the runner fails at a request. Without that moment, only 3 of 5,899 runs show them.
-   - The attack on C0 was repeated on this model (`R/attack-c0-third`), mostly without a handler or a scope around the program.
-     C0 refused none of 845,458 traces from 320,000 programs. Of 4,644,848 altered traces it accepted 185,760: 185,476 are
-     runs of the program, and 284 end inside a step. Two broken readers of C0 were both detected, one of them by only 5 traces.
-   - `R/kit/bundle.py --whole` makes a draft that assumes no theorem of the files that it names.
-4. C0 is approved as the statement to prove ([decision 138](docs/decisions.md)). Two tracks go on at the same time: the proof
-   of C0, in `R/prove-c0`, and the session of task 2. C7 waits for new words. Ethan knows
-   that two sentences of the request for decision 136 were false in part.
-5. Before the push to `main`: the full runs, a reader for the changed words and statements, and Ethan's OK. The prose of
-   `docs/layers.md` was rewritten from one audit, and nobody has read the rewrite.
+**Two tracks go on at the same time** ([decision 138](docs/decisions.md)). Agents and launches of an old session do not survive
+a reset, so first look at what each one left.
 
-Of the twelve claims, all but C0 have a proof for the Lean model.
+### Track A: the proof of C0
 
-**Heavy runs go to GitHub** ([decisions 99, 101 and 102](docs/decisions.md)). Push finished work to a
-throwaway branch such as `check/c1d`. Wait for `check.yml`, `search.yml` and `lean.yml` on that exact commit,
-read each job, and delete the branch. Green runs count as `verify`. They take about 20 minutes. No Lean
-build, search or planted mistake runs on the Mac, even a small one, and
-[a hook](tools/heavy-hook.py) refuses them. Give agents the same rule.
+C0 says that a run does what its program says. Ethan approved it as the statement to prove. Do not change it. The work is in
+`R/prove-c0`, and nothing of it is in the repository yet.
 
-**On 2026-12-30** the full-size attack on C0 ran on the stricter reader ([decision 123](docs/decisions.md)), in
-nine runs of `proof.yml`. C0 refused none of 1,161,896 traces from 368,000 programs. Of 9,247,155 traces
-with one altered event it accepted 248,717. Of those, 248,288 are runs of the program, 429 end inside a step,
-and none is anything else. The old reader had 16,668 such traces. The results are in
-`R/attack-c0-again/full.txt`. The separate tests of nesting, cut traces and events after the end were not
-repeated. That attack was on the model before `400ed42`. A second
-reader of `rule-10` found that the Lean model, and C0 with it, let a `catch` in the program take the error of a
-request that nobody answers (`Step.lean`, `ask`, and `ClaimOfMeaning.lean`, `.nobody`). Rule 10 says that no `catch`
-outside cleanup sees it. The comparison did not show this, because each of its programs has a handler and a scope around it.
-`AGENTS.md` asks for programs that show the difference, and the coordinator had not added any.
+1. Read `design.md` there. C0 follows from 17 statements in `CzeroPlan.lean`, which was compiled and checked. Five are proved:
+   `noInput`, `bindFits`, `foreverFits`, `linesFit` and `handleFits`. The shared lemmas in `CzeroEvents.lean` and
+   `CzeroSteps.lean` are proved too (run 53067192515). Twelve statements are open, and none turned out to be false.
+2. Three agents prove the rest since 20:19, each in its own folder `a`, `b` or `c`, by `brief-phase2.md`. Look at the `notes.md` and the
+   newest files there. They do not survive a reset, so send a new agent with the same brief for what is open. **B is done:** `tryCatchFits`, `tryFinallyFits` and
+   `callFits` are proved and checked, in `b`, with the shared file `CzeroLeaves.lean`. B used 140,000 tokens.
+   **A is done:** `stopFits`, `hostFits`, `acquireFits`, `finalizerFits` and `askFits` are proved and checked, in `a`. A used 168,000
+   tokens. C used 190,000 and stopped. It proved `recoverFits`, in `c` (run 53069614140). A
+   fourth agent proved `ensuringFits` and `scopedFits`, in `CzeroTidy.lean` and `CzeroScoped.lean` there (runs 53076836456 and 53076718466), and the
+   coordinator checked both. So 16 of the 17 are proved. A fifth agent proved `wholeRunFits`, in `w`
+   (runs 53079770184 and 53079675140). **All 17 are proved, and C0 follows from them** (run 53080162568, made by `all/all.py`). That run assumes the 17, and each
+   one has its proof in a run of its own. No run has compiled every file with every proof.
+   No single run has compiled all of A's files with all their proofs, since the draft is too large for GitHub. The run on a `check/` branch
+   does that.
+3. `send.sh` now has a lock, so agents that send at the same time get their own runs. A draft with `NoErrorIsLost` is too large, so C
+   proves what it needs from there in a separate file.
+4. Next, as Ethan allowed in [decision 142](docs/decisions.md), the coordinator moves the files into `research/laws/tracked`, adds them to `build.sh` and `Axioms.lean`, updates the pages,
+   and asks Ethan for the commit and for a run on a `check/` branch.
 
-Rule 10 is approved, and the prototype follows it on the local branch `rule-10` ([decision 127](docs/decisions.md)). All runs passed
-on `e4c48bd`, also a search with two operations of one key. The branch goes to `main` only after the steps
-above. One item is open from the report on rule 10 (`R/second-reader-rule10`):
+**All token figures on this page for the proof are too low.** The number that Claude Code reports for an agent is the size of its last context. The
+coordinator took it for the whole use until 2026-12-31. By that number, the proof used 1,062,000, which is 12,000 over the limit of 1,050,000
+([decision 141](docs/decisions.md)). The last five agents really sent and wrote 964,000 new tokens, and read 6.9 million from the cache. Nobody has counted the
+first two phases this way. Start no more agents on the proof without Ethan.
+Lean runs only on
+`proof.yml`, which Ethan allows as often as a proof needs. Its branch `main` has the old model, so always bundle the files. The
+scripts are in `R/prove-c0` and `R/kit/bundle.py`.
 
-- a second round of the prose review, if Ethan wants one.
+### Track B: task 2, one call style and `pipe`
 
-Done since the report ([decisions 131 and 132](docs/decisions.md)): the design has the new words, `handle` removes only a request with exactly its
-types, a function with only a key is no operation, and there are tests for two loaded copies and for all three old names.
+Done: the session is closed, and the code is committed on `rule-10`. Its [page](docs/tasks/2026-12-28-one-call-style.md) has the record. What is left:
 
-Do these in order.
+1. Push that commit to a throwaway branch `check/one-call` for `check.yml`, `search.yml` and `lean.yml`, and delete the branch when they are green
+   ([decision 139](docs/decisions.md)).
+2. Time `pipe` on GitHub against the trial. Also time it against fp-ts and Effect. That needs a workflow that Ethan has seen. The README has
+   times for `flatMap` from before this task.
 
-1. **C0b is proved** in [TellsWorld.lean](research/laws/tracked/TellsWorld.lean). Two agents attacked the
-   statement (`R/attack-c0b/report.md`, `R/reader-c0b/report.md`), and Ethan approved it with its limits
-   ([decision 121](docs/decisions.md)). For the next proof, `R/prove-c0b/whole/try.sh` sends a draft to
-   [proof.yml](.github/workflows/proof.yml) and prints the errors. One try takes one to two minutes. Let the
-   last draft import what `Axioms.lean` imports, or a clash of names with another proof stays hidden.
-2. **C0** ([decision 98](docs/decisions.md)). An attack found no run that it refuses. Its reader and its words
-   are repaired, and a second reader has checked them (`R/second-reader-c0/account.md`). Ethan has not
-   approved the claim. Bring it to Ethan by itself.
-3. **Still open for C0:**
-   - A temporary workflow for GitHub, which Ethan sees first: `R/attack-c0/cmpplants.py` for B1 to B8. Add plant (e) of C1d, a plain
-     `finally` in `Stoppable`, with a control. The agent's log for that plant is empty.
-   - Nobody but the coordinator has read the last change in `exits.ts`, in `reportCut`. The reader of F56
-     proposed it (`R/read-f56/report.md`, part 3).
-   - The prose of F57 and of decision 110 has only been through the linter.
-   - A proof of C0 costs an estimated 450,000 to 700,000 tokens, in two sessions.
-4. **The dossier.** When C0 is settled, write the one that the proof-dossier skill describes, for
-   Ethan's second approval of the proofs. First update the vendored skills to v8.0.0, if Ethan agrees.
-   That release changes proof-dossier and retrospective, and proof-dossier now needs the new skill
-   pyramid-of-proof.
-5. **Task 2, one call style and `pipe`.** The page is `docs/tasks/2026-12-28-one-call-style.md`, with the trial in the folder
-   beside it. Its session runs only light checks on the Mac ([decision 139](docs/decisions.md)). `bun run check` and
-   `bun run proofs --compare` run on GitHub, on a throwaway branch with the finished code. `tl-cringle next` shows
-   the state of the session. Its output goes to `R/one-call`.
-6. **The alpha on npm** after task 2 ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
-7. **Done: the cost of generators in loops.** The session Hodos has the result, measured in CI.
-   For each name, `fn` costs about 1,300 ns on Node, and a new `Program.gen` about 2,100. One
-   `Program.gen` around the whole loop costs about 60. On Node, about 1,700
-   `ensuring` blocks can be stacked before the call stack runs out. At `48b9571` it was about 4,000.
-   The minimum in rule 11 is 500. On Bun, a program with no
-   block got about 1.2 times slower since `48b9571`, and one run is all the evidence for that.
-8. **The layers** are approved ([decision 125](docs/decisions.md)), in [docs/layers.md](docs/layers.md), on the
-   branch `rule-10`. The folders and the gate come right after task 2. F58 is fixed, and F59 waits for a replacement of the counter and the flag. An outside review is in `R/review-identity`, and the trials are in `R/forward-trial`: `tags` is the
-   proposal, and `frame` is the review's version, which fails two tests. The page has had no second reader.
-9. **After the session of task 2,** send the Skills session the proposal about work before a
-   session. The first `Option` session had 9 findings in its first review and 3 corrections, for
-   $4.96. `Result` had 3 findings and 2 corrections, for $6.08. The first wave used about 1.2
-   million tokens, and the second about 1.2 million so far.
+### After the two tracks
 
-The sources for C2b and C3 are checked (`R/check-sources/report.md`). `R/type-classes`
-has what Hodos said about type classes ([decision 61](docs/decisions.md)).
+1. Before the push of `rule-10` to `main`: the full runs on its last commit, a reader for the changed words and statements, and Ethan's OK.
+   Nobody has read the rewrite of `docs/layers.md`.
+2. The folders and the gate of the [layers](docs/layers.md) ([decision 125](docs/decisions.md)), right after task 2.
+3. The alpha on npm ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
+4. New words for C7, since two operations may have one key. Then C6 and C7.
+5. The dossier of the proofs, for Ethan's second approval. The vendored skills may go to v8.0.0 once C0 is settled
+   ([decision 123](docs/decisions.md)).
+6. The comparison of `Option` and `Result` with Lean. The draft is `docs/tasks/2026-12-28-lean-comparison.md`, and `lean.patch` in
+   `R/wave1` brings it up to date with `Result`.
+7. F59 waits for a replacement of the counter and the flag ([findings](docs/findings.md)).
+8. After task 2, send the Skills session the proposal about work before a session.
 
-## Next, in this order
+Small things that are open:
 
-Stage 2 comes first ([decision 44](docs/decisions.md)). Ethan's
-[standing permission](docs/backlog.md#delegation) covers the sessions of tasks 2 and 3,
-which do not depend on stage 2.
+- From the third attack on C0b (`R/attack-c0b-third/report.md`): two planted mistakes about a failure of the runner at an
+  unanswered request, and a moment in the search where the runner fails at a request.
+- For C0: plants B1 to B8 of `R/attack-c0/cmpplants.py`, and plant (e) of C1d, a plain `finally` in `Stoppable`, with a control.
+- Nobody but the coordinator has read the last change in `exits.ts`, in `reportCut` (`R/read-f56/report.md`, part 3).
 
-The draft of task 3 and its spike folder are in `docs/tasks` on Ethan's Mac and are not in Git yet. Load the tl-coordinator skill before a session. The wrapper is
-`~/.config/tarlatan/tl-cringle`.
+### What the last attacks found
 
-Agents prepared this work outside tarlatan ([decision 45](docs/decisions.md)). Their reports
-are in `~/Desktop/projects/cringle-runs/wave1`.
+On 2026-12-31 the attack on C0 ran on the present model (`R/attack-c0-third`). C0 refused none of 845,458 traces from 320,000
+programs. Of 4,644,848 altered traces it accepted 185,760: 185,476 are runs of the program, and 284 end inside a step. Two broken
+readers of C0 were both detected, one of them by only 5 traces. The attack on C0b found no wrong machine that passes every claim
+and that no limit mentions. The prototype and the model agree on 113,127 runs.
 
-1. **Stages 2 and 3, the claims and their proofs.** Steps 1 to 4 above have the state. C6 and C7 come
-   after C0 to C5. C7 needs new words since decision 127, because two operations may have one key.
-2. **`Option` and `Result` with one call style, and `pipe`.** The page is
-   `docs/tasks/2026-12-28-one-call-style.md`. It replaces
-   `2026-12-28-option-unions.md`. The trial of all its changes and the 191 programs are in
-   `~/Desktop/projects/cringle-runs/task2`. A fresh agent has attacked both. After the task comes the alpha on npm ([decision 62](docs/decisions.md)).
-3. **The comparison with Lean.** The draft, `2026-12-28-lean-comparison.md`,
-   works with its spike. `lean.patch` in
-   `cringle-runs/wave1` brings it up to date with `Result`. The coordinator ran it on a fresh
-   copy, and all 1,169 cases agreed.
+**Heavy runs go to GitHub** ([decisions 99, 101 and 102](docs/decisions.md)). Push finished work to a throwaway branch such as
+`check/c1d`, if Ethan has approved it. Wait for `check.yml`, `search.yml` and `lean.yml` on that exact commit, read each job, and delete
+the branch. Green runs count as `verify` and take about 20 minutes. No Lean build, search or planted mistake runs on the Mac,
+even a small one, and [a hook](tools/heavy-hook.py) refuses them. Give agents the same rule.
 
 ## Waiting for Ethan
 
@@ -174,6 +127,8 @@ Nothing blocks the work. The coordinator has these proposals from its retrospect
 4. The hook for commits asks for a record of `verify`, or of the green runs on GitHub, for the tree.
 5. A better verdict for the timings, before the alpha ([backlog](docs/backlog.md)).
 6. When a rule needs a second exception, first look for a rule that needs none.
+7. Each request that changes the words of a claim has a table: each sentence, the trace that tried to break it, and the result.
+8. tl-coordinator: run the scripts of a trial from the task folder before the commit, and see each one fail once.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

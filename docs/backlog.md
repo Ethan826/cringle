@@ -119,13 +119,11 @@ rules still do not apply, because work is ready when `bun run verify` passes on 
 
 ## Gaps in the gates and tests
 
-The five gaps from the `Option` session were closed with `Result`. The next task, about one
-call style, covers the first two below.
+The five gaps from the `Option` session were closed with `Result`. The task about one call style
+closed two more.
 
 | Gap | Fix |
 | --- | --- |
-| The tests of `Result` do not check that a callback gets the same object that the result contains. | Pass an object to each callback and compare with `Object.is`. |
-| No comment in `src/result-map.ts` explains the limit of [decision 38](decisions.md). | Add one. |
 | The gate for 250 lines skips `sketch`. Four files there are over the limit: `tracked/tracked.mjs`, `tracked/adversarial.mjs`, `do/scopes.mjs` and `do/async.ts`. | Ethan allowed this for a time only ([decision 49](decisions.md)). When a part of the sketch moves to `src`, split its tests or delete them. When programs are in `src`, the gate covers `sketch` or `sketch` is gone. |
 | `tools/gates.test.mjs` cannot see that a test file of a gate has lost some tests or is empty. | Pin the number of tests, or their names. |
 | The slow search in GitHub Actions compares numbers of programs. If one program replaces another, the count stays the same. | Compare a hash of the programs, if that ever matters. |
@@ -135,6 +133,9 @@ call style, covers the first two below.
 | In the Lean searches, no step is rejected with a `CleanupError`. A planted machine that waits forever after such a rejection passed all 15 searches, and only the proof of C1e refused it. | Let the random searches reject steps with errors that look like the ones of the library. |
 | Each of the five parts of C1a has a planted mistake that breaks only that part. The parts of C3, C4 and C5 have none that anybody chose for this. | Plant one for each part, and add the ones that the searches find to `mutants.txt`. |
 | C2b counts the start of a release. Only C0 covers two more facts: the code of a release runs once, and `addFinalizer` always hands over its cleanup. | Look for a small claim once C0 is settled. |
+| The test that more arguments change nothing compares two results by their contents. So it misses a step that copies its subject only when the function got more than one argument. Both of its calls also pass 0 as the second argument (F15 of the session of task 2). | Compare by identity where a function passes its subject or the callback's result through. Use a second argument that is not 0 too. |
+| `src/option.ts` and `src/result.ts` export names from other files again, with no comment at those lines. The comments are at the declarations (F16 of the same session). | Look at what an editor and the docs on npm show for these names before the alpha, and add comments if something is missing. |
+| One test of the types of `pipe` uses `"x" as const`, and the task allowed no cast (F17 of the same session). | Use a variable that is declared with the type `"x"`. |
 | There is no skill that teaches agents to use Cringle. | Write one after the alpha on npm, when Ethan has settled the names. Start with one `run` around a loop, and with cleanup in `ensuring`. |
 | No linter reads the workflows. `actionlint` is not installed. A test compares the parts of `search.yml` with the list, and nothing else checks the files before a push. | Look at the first run on GitHub, and then decide whether to add `actionlint` ([decision 70](decisions.md)). |
 | The second reader of the CI work ran `git commit` in a temporary repository, and the hook for retrospectives refused it. The hook should leave other repositories alone. | Reproduce it, and then fix `tools/retro-hook.py`. |

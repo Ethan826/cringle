@@ -48,16 +48,17 @@ export const plainMap = (plain, table) =>
 export const plainFlatMap = (plain, table) =>
   plain === plainNone ? plainNone : table[plain[0]];
 
-/** The two ways to call `match`, `map` and `flatMap`. */
-const styles = {
-  direct: combinator => (option, argument) => combinator(option, argument),
-  piped: combinator => (option, argument) => combinator(argument)(option),
-};
-export const forEachStyle = (name, check) => {
-  for (const [style, call] of Object.entries(styles))
-    test(`${name} (${style})`, () =>
-      check({ map: call(map), flatMap: call(flatMap), match: call(match) }));
-};
+/**
+ * `map`, `flatMap` and `match` called with the option first, for the laws.
+ * Each makes the step from its callback, then gives the step the option,
+ * which is the one way to call them.
+ */
+const call = combinator => (option, argument) => combinator(argument)(option);
+/** Adds a test that gets `map`, `flatMap` and `match` in that form. */
+export const testSteps = (name, check) =>
+  test(name, () =>
+    check({ map: call(map), flatMap: call(flatMap), match: call(match) }),
+  );
 
 export const identity = value => value;
 export const compose = (later, first) => value => later(first(value));

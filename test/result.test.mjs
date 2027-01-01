@@ -10,7 +10,7 @@ import { fail, isFailure, isSuccess, match, succeed } from "../src/result.ts";
 import {
   errors,
   falsy,
-  forEachStyle,
+  testSteps,
   fromPlain,
   plainResults,
   recorder,
@@ -28,7 +28,7 @@ const matchRecorders = () => {
   };
 };
 
-forEachStyle("match calls only the case that applies", call => {
+testSteps("match calls only the case that applies", call => {
   for (const value of values) {
     const { onFailure, onSuccess, cases } = matchRecorders();
     assert.equal(call.match(succeed(value), cases), "success");
@@ -43,7 +43,7 @@ forEachStyle("match calls only the case that applies", call => {
   }
 });
 
-test("making the one-argument match calls neither case", () => {
+test("making a match step calls neither case", () => {
   const { onFailure, onSuccess, cases } = matchRecorders();
   match(cases);
   assert.deepEqual([onFailure.calls, onSuccess.calls], [[], []]);
@@ -65,15 +65,14 @@ const countedCases = () => {
   return { reads, cases };
 };
 
-test("match reads only the case that applies, once, in both styles", () => {
+// The case that applies is read twice: once for the check that it is a
+// function, and once to call it as a method of the cases.
+test("match reads only the case that applies, twice", () => {
   const inputs = [
-    [succeed(0), { onFailure: 0, onSuccess: 1 }],
-    [fail("a"), { onFailure: 1, onSuccess: 0 }],
+    [succeed(0), { onFailure: 0, onSuccess: 2 }],
+    [fail("a"), { onFailure: 2, onSuccess: 0 }],
   ];
   for (const [result, expected] of inputs) {
-    const direct = countedCases();
-    match(result, direct.cases);
-    assert.deepEqual(direct.reads, expected);
     const piped = countedCases();
     const step = match(piped.cases);
     assert.deepEqual(piped.reads, { onFailure: 0, onSuccess: 0 });
@@ -82,7 +81,7 @@ test("match reads only the case that applies, once, in both styles", () => {
   }
 });
 
-forEachStyle("match returns the result of the case unchanged", call => {
+testSteps("match returns the result of the case unchanged", call => {
   for (const returned of [undefined, { inner: 0 }]) {
     const cases = { onFailure: () => returned, onSuccess: () => returned };
     assert.ok(Object.is(call.match(fail("a"), cases), returned));

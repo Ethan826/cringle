@@ -60,6 +60,11 @@ that a value has the type TypeScript gives it. That is false after a cast, for
 design says so. C6 also requires that no two operations have one key and the same types.
 Rule 10 of the design asks programmers to see to that, and no tool checks it.
 
+`Option`, `Result` and `pipe` have an exception to rule 3. Lean proves the monad laws for a model of the first
+two, and tests alone support the rest ([decision 35](decisions.md)). No proof covers `pipe`. Its tests run every
+number of steps from zero to nine, with a wrong step and a throwing step at every position. Ethan accepted them in place of a proof on
+2026-12-31 ([decision 141](decisions.md)).
+
 Rule 4 has six notes, [below](#what-the-design-borrows). C6 and C7 still need one, about Koka's
 handlers. Rule 5 applies to three parts of the design: the markers that close a generator safely
 (C1b), which scope owns a resource (C2b), and keeping an error when an abort arrives (C4). They

@@ -42,6 +42,8 @@ design, and give the rule's number in the test. If no rule covers the case, ask 
 When a claim gets an exception, add a machine to `mutants.txt` that uses the exception at every
 step, and see a claim refuse it. Do this before you ask Ethan to approve the new words.
 
+Before you settle a type, also write programs that it must refuse, and see the compiler refuse them.
+
 When you fix a defect, run the new test and read why it fails. Apply the fix in
 a later command.
 
@@ -80,9 +82,13 @@ keep what the request would give up.
 When you suggest a new feature of the types to Ethan, say in the same message whether anyone has
 searched for prior art.
 
+In an agent's brief, limit the scope and the number of tool calls, because an agent cannot see its own token count. Before you
+start agents, check that the budget covers the largest one so far, times the number that run or are about to start. When you give
+Ethan a token figure, say what it counts.
+
 ## State
 
-Ethan approved the [design](docs/design.md) on 2026-12-28. `src` has `Option` and `Result` so far,
+Ethan approved the [design](docs/design.md) on 2026-12-28. `src` has `Option`, `Result` and `pipe` so far,
 and [HANDOFF.md](HANDOFF.md) says what comes next. The Lean files in `research/laws/tracked` have a model of the design, and proofs of eleven of its
 twelve claims. The files in the folder above it are about an older model. Before you prove a new statement, write it down and have
 Ethan approve it.

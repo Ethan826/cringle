@@ -5,14 +5,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { none, some } from "../src/option.ts";
-import { fail, isFailure, isSuccess, succeed } from "../src/result.ts";
+import {
+  fail,
+  isFailure,
+  isSuccess,
+  mapError,
+  succeed,
+} from "../src/result.ts";
 import {
   assertLaw,
   combinators,
   compose,
   errorTables,
   falsy,
-  forEachStyle,
+  testSteps,
   fromPlain,
   identity,
   plainFunction,
@@ -22,7 +28,7 @@ import {
   toPlain,
 } from "./result-helpers.mjs";
 
-forEachStyle("mapError gives the table, identity and composition", call => {
+testSteps("mapError gives the table, identity and composition", call => {
   for (const plain of plainResults) {
     const result = fromPlain(plain);
     for (const table of errorTables)
@@ -59,11 +65,6 @@ const branches = {
 test("each callback runs once with its arguments, where it applies", () => {
   for (const [name, { applies, args, skips }] of Object.entries(branches)) {
     const combinator = combinators[name];
-    const direct = recorder(succeed(0));
-    combinator(applies, direct.callback);
-    assert.deepEqual(direct.calls, [args], `${name} direct`);
-    combinator(skips, direct.callback);
-    assert.deepEqual(direct.calls, [args], `${name} direct, other branch`);
     const piped = recorder(succeed(0));
     const step = combinator(piped.callback);
     assert.deepEqual(piped.calls, [], `${name} piped, made`);
@@ -74,21 +75,26 @@ test("each callback runs once with its arguments, where it applies", () => {
   }
 });
 
-forEachStyle(
-  "fromOption fails only for none, with what onNone returns",
-  call => {
-    const object = { inner: 0 };
-    for (const value of [...falsy, object]) {
-      const result = call.fromOption(some(value), () => "missing");
-      assert.ok(isSuccess(result));
-      assert.ok(Object.is(result.value, value));
-    }
-    const reason = { missing: true };
-    const result = call.fromOption(none(), () => reason);
-    assert.ok(isFailure(result));
-    assert.ok(Object.is(result.error, reason));
-  },
-);
+testSteps("fromOption fails only for none, with what onNone returns", call => {
+  const object = { inner: 0 };
+  for (const value of [...falsy, object]) {
+    const result = call.fromOption(some(value), () => "missing");
+    assert.ok(isSuccess(result));
+    assert.ok(Object.is(result.value, value));
+  }
+  const reason = { missing: true };
+  const result = call.fromOption(none(), () => reason);
+  assert.ok(isFailure(result));
+  assert.ok(Object.is(result.error, reason));
+});
+
+test("mapError holds the very object that change returns", () => {
+  const reason = { _tag: "Invalid", issues: ["negative"] };
+  const result = mapError(() => reason)(fail("a"));
+  assert.ok(isFailure(result));
+  assert.ok(Object.is(result.error, reason));
+  assert.ok(Object.is(result.error.issues, reason.issues));
+});
 
 test("premise: a thrown object is caught as the same object", () => {
   const error = new Error("thrown");
@@ -109,7 +115,7 @@ test("premise: a thrown object is caught as the same object", () => {
   );
 });
 
-forEachStyle("an error from a callback arrives as the same object", call => {
+testSteps("an error from a callback arrives as the same object", call => {
   const error = new Error("thrown by a callback");
   const raise = () => {
     throw error;
