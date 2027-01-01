@@ -5,9 +5,10 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { after } from "node:test";
 import { fileURLToPath } from "node:url";
+import { checkLayers } from "./layers.mjs";
 import { checkLines } from "./lines.mjs";
 import { checkTags } from "./tags.mjs";
 import { checkTsdoc } from "./tsdoc.mjs";
@@ -31,13 +32,19 @@ export const scratchFolders = () => {
   const scratch = mkdtempSync(join(tmpdir(), "cringle-gates-"));
   after(() => rmSync(scratch, { recursive: true, force: true }));
   let folderCount = 0;
-  /** Writes the files into a new folder and returns its path. */
+  /**
+   * Writes the files into a new folder and returns its path. A name such as
+   * `data/option.ts` puts the file into a folder inside it.
+   */
   const folderWith = files => {
     folderCount += 1;
     const folder = join(scratch, `case-${folderCount}`);
     mkdirSync(folder);
-    for (const [name, text] of Object.entries(files))
-      writeFileSync(join(folder, name), text);
+    for (const [name, text] of Object.entries(files)) {
+      const path = join(folder, name);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, text);
+    }
     return folder;
   };
   const emptyFolder = () => folderWith({});
@@ -70,7 +77,12 @@ export const run = (gate, folders) => {
   };
 };
 
-const checks = { lines: checkLines, tags: checkTags, tsdoc: checkTsdoc };
+const checks = {
+  layers: checkLayers,
+  lines: checkLines,
+  tags: checkTags,
+  tsdoc: checkTsdoc,
+};
 /** Calls a gate's function, and returns the same parts as `run`. */
 export const call = (gate, folders) => checks[gate](folders);
 

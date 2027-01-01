@@ -38,20 +38,14 @@ approved. The Lean model of the design has twelve claims, C0 to C5, and all are 
 
 Ethan wants short messages in plain words, with the decision first, and no heavy work on the Mac.
 
-The proof of C0 and task 2 are done and on `main`. No agent, launch or tarlatan session is open. The proof used more than Ethan had allowed, so
+The proof of C0 and task 2 are done and on `main`. The proof used more than Ethan had allowed, so
 start no agent on a proof without a new budget ([decision 142](docs/decisions.md)).
 
 ### Next
 
-1. **The layers task, which Ethan started on 2026-12-31** ([decision 146](docs/decisions.md)). Its [page](docs/tasks/2026-12-31-layers.md) is written,
-   and Codex reviewed it on 2027-01-01. Its five findings are answered in the page. The steps:
-   1. Done: the move of the nine files of `src` into `src/generic` and `src/data` is committed with the page, on `rule-10` only. It changes only paths
-      and the line breaks of 13 comments. The full runs on GitHub have not seen it. `R/layers/move.patch` is an older version that fails the gate for line width.
-   2. Before the session, bring the worktree `~/Desktop/projects/cringle-wt/work` to the commit that has the answers to Codex.
-   3. Load the tl-coordinator skill. Record a ruling for each finding, and open the session. The [delegation](docs/backlog.md#delegation) covers
-      the review, the opening, the launches and two corrections. The close and the commit of the code need Ethan's OK.
-   4. Before the gate review, go through the rules and rulings of the page and point to the line or test that meets each.
-   5. Rewrite the layers page for a newcomer and commit it with the code. `R/read-main/layers-terms.md` lists the terms that the layers page does not explain.
+1. **The code of the layers task is finished, on `rule-10` only** ([decision 146](docs/decisions.md)), and its [page](docs/tasks/2026-12-31-layers.md) has the record. The
+   files of `src` are in folders, a gate checks the layers, and the [layers page](docs/layers.md) is rewritten for a newcomer. What is left: the full runs on GitHub,
+   which have not seen any of it, and then the push to `main`. Each needs Ethan's OK. The script that plants mistakes in the gate is `R/layers/plants.py`.
 2. Time `pipe` on GitHub against the trial. Also time it against fp-ts and Effect. That needs a workflow that Ethan has seen. The README has
    times for `flatMap` from before task 2.
 
@@ -107,6 +101,10 @@ Nothing blocks the work. The coordinator has these proposals from its retrospect
 14. tl-coordinator: before the task review, one fresh reader looks for sentences that an implementer could read in two ways. A task whose tests compare
     whole output should give that output for each kind of result.
 15. The Skills session: the review of prose estimates 60,000 tokens for each reader. The last contexts of two readers had 98,000 and 100,000.
+16. tl-coordinator: a task for a checker gives its decisions as an ordered list, with the output for each, before the first review.
+17. Run each planted mistake once before it goes into a task, and see that no existing check catches it.
+18. tl-coordinator: the notes of each correction say to write the tests first and to see them fail before the fix.
+19. tl-coordinator: the preflight compares each command that a task asks for with the decisions about runs on the Mac.
 
 Later steps need Ethan's OK, as the
 [delegation](docs/backlog.md#delegation) says: each session close, each commit of a

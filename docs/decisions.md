@@ -551,3 +551,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
 145. 2026-12-31. `rule-10` goes to `main` at `c059ee2`. "Yes."
 146. 2026-12-31. The coordinator starts the layers task: it writes the page, has Codex review it, and runs it through tarlatan. "Yes, start
      the layers task."
+147. 2027-01-01. The first launch of the layers session ended as incomplete, and tarlatan refuses to go on from there. (1) The coordinator backs up the layers session, puts the saved files back as a change that it logs, and launches the
+     implementer again. (2) The planted mistakes for the layers gate may run on the Mac, at most four at a time. Decision 102 stays
+     in force for everything else. "Yes."
+148. 2027-01-01. The layers session gets a third correction, beyond its limit of two, because TypeScript still followed a symbolic link that the gate had refused (F10), and for the backslash in the name of the
+     folder (F9). These are numbers of that session. "Yes."

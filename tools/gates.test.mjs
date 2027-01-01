@@ -9,6 +9,13 @@ import { root } from "./gates-helpers.mjs";
 import "./gates-folders.test.mjs";
 import "./gates-lean-names.test.mjs";
 import "./gates-lean-parts.test.mjs";
+import "./gates-layers-bundles.test.mjs";
+import "./gates-layers-input.test.mjs";
+import "./gates-layers-output.test.mjs";
+import "./gates-layers-parse.test.mjs";
+import "./gates-layers-paths.test.mjs";
+import "./gates-layers-scan.test.mjs";
+import "./gates-layers.test.mjs";
 import "./gates-lines.test.mjs";
 import "./gates-search-parts.test.mjs";
 import "./gates-status.test.mjs";
@@ -36,6 +43,7 @@ const commands = [
   "bun test ./tools/gates.test.mjs",
   "bun tools/tags.mjs src sketch/tracked",
   "bun tools/tsdoc.mjs src",
+  "bun tools/layers.mjs src",
   "bun tools/lines.mjs src test tools",
 ];
 for (const command of commands)
