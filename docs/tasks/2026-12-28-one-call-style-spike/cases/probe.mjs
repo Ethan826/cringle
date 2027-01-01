@@ -1,6 +1,6 @@
-import * as O from "./src/option.ts";
-import * as R from "./src/result.ts";
-import { pipe } from "./src/pipe.ts";
+import * as O from "../src/option.ts";
+import * as R from "../src/result.ts";
+import { pipe } from "../src/pipe.ts";
 const id = x => x,
   o = { onNone: id, onSome: id },
   r = { onFailure: id, onSuccess: id };
@@ -73,3 +73,40 @@ for (let n = 0; n <= 10; n++)
       }
     }
 console.log("bad", bad);
+const refused = (label, call, start) => {
+  try {
+    call();
+    bad++;
+    console.log("no throw", label);
+  } catch (error) {
+    if (!(error instanceof TypeError) || !error.message.startsWith(start)) {
+      bad++;
+      console.log(label, error.message);
+    }
+  }
+};
+for (const [name, M, here, there, field, other] of [
+  ["O.match", O, O.some(1), O.none(), "onSome", "onNone"],
+  ["R.match", R, R.succeed(1), R.fail(1), "onSuccess", "onFailure"],
+]) {
+  refused(name + " no cases", () => M.match(undefined), "match needs");
+  // The other case must not be read.
+  const cases = {
+    [field]: 5,
+    get [other]() {
+      throw Error("read the other case");
+    },
+  };
+  refused(
+    name + " wrong case",
+    () => M.match(cases)(here),
+    "match needs a function as " + field,
+  );
+  refused(
+    name + " old style",
+    () => M.match(here, cases)(there),
+    "match needs a function as " + other,
+  );
+}
+console.log("bad", bad);
+process.exitCode = bad ? 1 : 0;

@@ -17,7 +17,13 @@ import {
   succeed,
   type ValueOf,
 } from "./result-core.ts";
-import { needFunction, needSubject, wrongSubject } from "./arguments.ts";
+import {
+  needCase,
+  needCases,
+  needFunction,
+  needSubject,
+  wrongSubject,
+} from "./arguments.ts";
 export {
   fail,
   isFailure,
@@ -39,12 +45,19 @@ export function match<A, E, B, C = B>(
   cases: Cases<A, E, B, C>,
 ): (result: Result<A, E>) => B | C;
 export function match<A, E, B, C>(cases: Cases<A, E, B, C>) {
+  needCases("match", cases);
   return (result: Result<A, E>): B | C => {
     needSubject("match", "a result", result);
     return isSuccess(result)
-      ? cases.onSuccess(result.value)
+      ? needCase("match", "onSuccess", cases.onSuccess).call(
+          cases,
+          result.value,
+        )
       : isFailure(result)
-        ? cases.onFailure(result.error)
+        ? needCase("match", "onFailure", cases.onFailure).call(
+            cases,
+            result.error,
+          )
         : wrongSubject("match", "a result", result);
   };
 }

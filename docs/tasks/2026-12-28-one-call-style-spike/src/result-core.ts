@@ -37,13 +37,27 @@ export type AnyResult = Result<unknown, unknown>;
  * The value type of a result: the union of the value types of every success
  * in `R`. It is `never` when `R` has no success, as for `fail(error)`.
  */
-export type ValueOf<R> = R extends { readonly value: infer A } ? A : never;
+export type ValueOf<R> = R extends {
+  readonly _tag: infer T;
+  readonly value: infer A;
+}
+  ? "Success" extends T
+    ? A
+    : never
+  : never;
 
 /**
  * The error type of a result: the union of the error types of every failure
  * in `R`. It is `never` when `R` has no failure, as for `succeed(value)`.
  */
-export type ErrorOf<R> = R extends { readonly error: infer E } ? E : never;
+export type ErrorOf<R> = R extends {
+  readonly _tag: infer T;
+  readonly error: infer E;
+}
+  ? "Failure" extends T
+    ? E
+    : never
+  : never;
 
 /**
  * A success that holds `value`, whatever it is: `undefined`, `null`, `NaN`,
@@ -78,8 +92,7 @@ export const fail = <E extends Exact<L>, L extends Literal = Literal>(
  */
 export const isSuccess = <R extends AnyResult>(
   result: R,
-): result is Extract<R, Success<unknown>> & Success<ValueOf<R>> =>
-  result._tag === "Success";
+): result is R & Success<ValueOf<R>> => result._tag === "Success";
 
 /**
  * True for a failure, also when its error is falsy, and narrows the result
@@ -88,5 +101,4 @@ export const isSuccess = <R extends AnyResult>(
  */
 export const isFailure = <R extends AnyResult>(
   result: R,
-): result is Extract<R, Failure<unknown>> & Failure<ErrorOf<R>> =>
-  result._tag === "Failure";
+): result is R & Failure<ErrorOf<R>> => result._tag === "Failure";

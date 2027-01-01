@@ -5,7 +5,7 @@ import {
   type Option,
   type ValueOf,
 } from "./option-core.ts";
-import { needSubject, wrongSubject } from "./arguments.ts";
+import { needCase, needCases, needSubject, wrongSubject } from "./arguments.ts";
 export {
   fromNullishOr,
   isNone,
@@ -27,12 +27,13 @@ export function match<A, B, C = B>(
   cases: Cases<A, B, C>,
 ): (option: Option<A>) => B | C;
 export function match<A, B, C>(cases: Cases<A, B, C>) {
+  needCases("match", cases);
   return (option: Option<A>): B | C => {
     needSubject("match", "an option", option);
     return isSome(option)
-      ? cases.onSome(option.value)
+      ? needCase("match", "onSome", cases.onSome).call(cases, option.value)
       : isNone(option)
-        ? cases.onNone()
+        ? needCase("match", "onNone", cases.onNone).call(cases)
         : wrongSubject("match", "an option", option);
   };
 }

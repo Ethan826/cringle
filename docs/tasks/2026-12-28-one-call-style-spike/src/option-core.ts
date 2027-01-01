@@ -33,7 +33,14 @@ export type AnyOption = Option<unknown>;
  * The value type of an option: the union of the value types of every present
  * option in `O`. It is `never` for an option that is always absent.
  */
-export type ValueOf<O> = O extends { readonly value: infer A } ? A : never;
+export type ValueOf<O> = O extends {
+  readonly _tag: infer T;
+  readonly value: infer A;
+}
+  ? "Some" extends T
+    ? A
+    : never
+  : never;
 
 /** The one absent option. It is frozen because every caller shares it. */
 const absent: None = /* @__PURE__ */ Object.freeze({ _tag: "None" });
@@ -56,9 +63,8 @@ export const some = <A>(value: A): Option<A> =>
  * True for an absent option, and narrows the option to that case. It takes a
  * union of options too.
  */
-export const isNone = <O extends AnyOption>(
-  option: O,
-): option is Extract<O, None> => option._tag === "None";
+export const isNone = <O extends AnyOption>(option: O): option is O & None =>
+  option._tag === "None";
 
 /**
  * True for a present option, and narrows it so that `value` can be read. It
@@ -67,8 +73,7 @@ export const isNone = <O extends AnyOption>(
  */
 export const isSome = <O extends AnyOption>(
   option: O,
-): option is Extract<O, Some<unknown>> & Some<ValueOf<O>> =>
-  option._tag === "Some";
+): option is O & Some<ValueOf<O>> => option._tag === "Some";
 
 /**
  * An option that is absent for `null` and `undefined`, and that otherwise

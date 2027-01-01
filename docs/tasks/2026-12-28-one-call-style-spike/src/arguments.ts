@@ -33,3 +33,21 @@ export const needSubject = (
   if (subject === undefined || subject === null)
     wrongSubject(name, kind, subject);
 };
+
+/**
+ * The case of `match` that fits the subject. Throws if it is not a function.
+ * Only that case is read.
+ */
+export const needCase = <F>(name: string, field: string, given: F): F => {
+  if (typeof given !== "function")
+    throw new TypeError(`${name} needs a function as ${field}.`);
+  return given;
+};
+
+/** Throws if `match` gets no cases. It reads none of them. */
+export const needCases = (name: string, cases: unknown): void => {
+  if (cases === undefined || cases === null)
+    throw new TypeError(
+      `${name} needs an object with a function for each case.`,
+    );
+};

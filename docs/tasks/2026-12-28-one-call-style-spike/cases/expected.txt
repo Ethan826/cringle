@@ -1,0 +1,147 @@
+== boundary.ts
+  both: { readonly _tag: "Success" | "Failure"; readonly value: number; readonly error: string; }
+  extra: { readonly _tag: "Failure"; readonly error: "bad"; readonly value: 7; }
+  plain: Result<number, "E">
+  union: Result<number, "E"> | Result<string, "F">
+  option: None | Some<number> | Some<string>
+  b1: Result<number, string>
+  b2: Result<never, "bad">
+  b3: string | number
+  b4: number | "E"
+  b5: string | number
+  b6: string | number | None
+  b7: string | number | None
+  b8: ((Success<number> & Success<string | number>) | (Success<string> & Success<string | number>))[]
+== hard.ts
+  r: Result<number, { _tag: "First"; }>
+  find: (n: number) => Option<string>
+  c: boolean
+  u: Result<number, "a"> | Result<string, "b">
+  two: Result<number, { _tag: "First"; } | { _tag: "Big"; n: number; } | { _tag: "Neg"; n: number; }>
+  block: Result<number, { _tag: "First"; } | { _tag: "Big"; n: number; } | { _tag: "Neg"; why: "x"[]; }>
+  saved: <R extends Result<number, unknown>>(result: R) => Result<number, { _tag: "Big"; n: number; } | ErrorOf<R>>
+  savedUsed: Result<number, { _tag: "First"; } | { _tag: "Big"; n: number; }>
+  savedCalled: Result<number, { _tag: "First"; } | { _tag: "Big"; n: number; }>
+  savedOpt: <R extends Result<number, unknown>>(result: R) => Result<string, { _tag: "Missing"; n: number; } | ErrorOf<R>>
+  savedOptUsed: Result<string, { _tag: "First"; } | { _tag: "Missing"; n: number; }>
+  both: () => Result<Shape, { _tag: "First"; } | { _tag: "Big"; n: number; }>
+  union: Result<(string | number)[], "a" | "b" | { _tag: "Odd"; v: string | number; }>
+  cond: Result<never, { _tag: "First"; } | { _tag: "A"; n: number; } | { _tag: "B"; n: number; }>
+  chain: Result<number, { _tag: "Outer"; inner: { _tag: "First"; } | { _tag: "Empty"; }; }>
+  onlyFail: Result<never, { _tag: "First"; } | { _tag: "Always"; n: number; }>
+  throws: Result<never, { _tag: "First"; }>
+  later: Promise<Success<number> | Failure<{ _tag: "First"; } | { _tag: "Zero"; }>>
+  wrong: Result<unknown, unknown>
+  wrongIn: unknown
+  !! L79 TS2769 R.flatMap(n => n + 1),
+     No overload matches this call.
+       The last overload gave the following error.
+         Type 'number' is not assignable to type 'AnyResult | Result<never, never>'.
+  !! L83 TS2345 R.flatMap((s: string) => R.succeed(s)),
+     Argument of type '<R extends Result<string, unknown>>(result: R) => Result<string, ErrorOf<R>>' is not assignable to parameter of type '(a: Result<number, { _tag: "First"; }>) => Result<string, unknown>'.
+       Types of parameters 'result' and 'a' are incompatible.
+         Type 'Result<number, { _tag: "First"; }>' is not assignable to type 'Result<string, unknown>'.
+           Type 'Success<number>' is not assignable to type 'Result<string, unknown>'.
+             Type 'Success<number>' is not assignable to type 'Success<string>'.
+== helper.ts
+  u: Result<number, A> | Result<string, B>
+  o: None | Some<number> | Some<string>
+  mapR: <Q extends R.AnyResult, X>(q: Q, f: (v: ValueOf<Q>) => X) => Result<X, ErrorOf<Q>>
+  mapO: <Q extends O.AnyOption, X>(q: Q, f: (v: ValueOf<Q>) => X) => Option<X>
+  inline: <Q extends R.AnyResult>(q: Q) => Result<ValueOf<Q>[], ErrorOf<Q>>
+  inlineO: <Q extends O.AnyOption>(q: Q) => Option<ValueOf<Q>[]>
+  orElse: <Q extends R.AnyResult, X>(q: Q, x: X) => X | ValueOf<Q>
+  chain: <Q extends R.AnyResult, X>(q: Q, f: (v: ValueOf<Q>) => Result<X, "new">) => Result<X, "new" | ErrorOf<Q>>
+  usedR: Result<(string | number)[], A | B>
+  usedInline: Result<(string | number)[], A | B>
+  usedO: Option<(string | number)[]>
+  usedChain: Result<(string | number)[], A | B | "new">
+  point: { <S extends AnyResult>(result: S): Result<string, ErrorOf<S>>; (result: AnyResult): Result<string, unknown>; }
+  pointUsed: Result<string, A | B>
+  pointCalled: Result<string, A | B>
+  orNone: <Q extends O.AnyOption, X>(q: Q, x: X) => X | ValueOf<Q>
+  errOr: <Q extends R.AnyResult, X>(q: Q, x: X) => X | ErrorOf<Q>
+  mapErr: <Q extends R.AnyResult, X>(q: Q, f: (e: ErrorOf<Q>) => X) => Result<ValueOf<Q>, X>
+  usedErr: Result<string | number, { _tag: string; e: A | B; }>
+  chainO: <Q extends O.AnyOption, X>(q: Q, f: (v: ValueOf<Q>) => Option<X>) => Option<X>
+  usedChainO: Option<(string | number)[]>
+  narrowed: string | number | A | B
+  list: (string | number)[]
+  plain: (r: Result<number, "e">) => number | "e"
+  plainUsed: number | "e"
+  foldR: <Q extends R.AnyResult, X>(q: Q, x: X) => X | ValueOf<Q>
+  usedFold: string | number | true
+  foldO: <Q extends O.AnyOption, X>(q: Q, x: X) => X | ValueOf<Q>
+  usedFoldO: string | number | true
+  savedMatch: (result: Result<number, string>) => number
+  loose: (result: AnyResult) => string
+  usedLoose: string
+  direct: { <S extends AnyResult>(result: S): Result<unknown, ErrorOf<S>>; (result: AnyResult): Result<unknown, unknown>; }
+  !! L81 TS2554 export const direct = R.map(R.succeed(1), (n: number) => n);
+     Expected 1 arguments, but got 2.
+== optcond.ts
+  o: Option<number>
+  c: boolean
+  k1: Option<string | number>
+  a: (n: number) => Option<number>
+  b: (n: number) => Option<string>
+  k2: Option<string | number>
+  k3: () => Option<Shape>
+  k4: Option<{ kind: string; n: number; } | number[]>
+  k5: Option<never>
+== saved.ts
+  o: Option<number>
+  u: None | Some<number> | Some<string>
+  r: Result<number, "a">
+  w: Result<number, "a"> | Result<string, "b">
+  s1: (option: Option<number>) => Option<number>
+  s1c: Option<number>
+  s1p: Option<number>
+  s2: (option: Option<string | number>) => Option<(string | number)[]>
+  s2c: Option<(string | number)[]>
+  s2p: Option<(string | number)[]>
+  s3: <R extends Result<unknown, string>>(result: R) => Result<ValueOf<R>, { _tag: "Out"; e: string; }>
+  s3c: Result<number, { _tag: "Out"; e: string; }>
+  s3p: Result<string | number, { _tag: "Out"; e: string; }>
+  s4: <R extends Result<unknown, "a" | "b">>(result: R) => Result<ValueOf<R>, number>
+  s4c: Result<string | number, number>
+  s4p: Result<number, number>
+  s5: (option: Option<number>) => Option<string | number>
+  s5c: Option<string | number>
+  g1: <A>(f: (a: A) => Option<A>) => (option: Option<A>) => Option<A>
+  g2: <E>(f: (e: E) => string) => <R extends Result<unknown, E>>(result: R) => Result<ValueOf<R>, string>
+  g1c: Option<number>
+  g2c: Result<number, string>
+  m1: (option: Option<number>) => Option<number>
+  m1c: Option<number>
+  m1p: Option<number>
+  m2: <R extends Result<number, unknown>>(result: R) => Result<number, ErrorOf<R>>
+  m2c: Result<number, "a">
+  m2p: Result<number, "a">
+  f1: <R extends Result<number, unknown>>(result: R) => Result<number, "big" | ErrorOf<R>>
+  f1c: Result<number, "a" | "big">
+  f1p: Result<number, "a" | "big">
+  h1: (option: Option<number>) => number
+  h1c: number
+  h1p: number
+  h2: (result: Result<number, string>) => number
+  h2c: number
+  h2p: number
+  g3: <A, B>(f: (a: A) => B) => (option: Option<A>) => Option<B>
+  g4: <A, B>(f: (a: A) => B) => <R extends Result<A, unknown>>(result: R) => Result<B, ErrorOf<R>>
+  g5: <A, B>(f: (a: A) => Result<B, "f">) => <R extends Result<A, unknown>>(result: R) => Result<B, "f" | ErrorOf<R>>
+  g3c: Option<number[]>
+  g4c: Result<number[], "a">
+  g5c: Result<number[], "a" | "f">
+  bad1: Option<number>
+  bad2: Result<unknown, number>
+  !! L54 TS2345 export const bad1 = pipe(O.some("x"), s1);
+     Argument of type 'Option<string>' is not assignable to parameter of type 'Option<number>'.
+       Type 'Some<string>' is not assignable to type 'Option<number>'.
+         Type 'Some<string>' is not assignable to type 'Some<number>'.
+           Type 'string' is not assignable to type 'number'.
+  !! L55 TS2345 export const bad2 = s4(R.fail("zzz"));
+     Argument of type 'Result<never, "zzz">' is not assignable to parameter of type 'Result<unknown, "a" | "b">'.
+       Type 'Failure<"zzz">' is not assignable to type 'Result<unknown, "a" | "b">'.
+         Type 'Failure<"zzz">' is not assignable to type 'Failure<"a" | "b">'.
+           Type '"zzz"' is not assignable to type '"a" | "b"'.

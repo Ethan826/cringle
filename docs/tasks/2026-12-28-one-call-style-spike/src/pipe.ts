@@ -1,14 +1,16 @@
 type Step = (value: unknown) => unknown;
 
-/** Throws unless each argument after the first is a step that `pipe` can run. */
-const needSteps = (given: IArguments): void => {
-  if (given.length > 10)
-    throw new TypeError(
-      `pipe takes at most 9 steps and got ${given.length - 1}.`,
-    );
-  for (let index = 1; index < given.length; index += 1)
-    if (typeof given[index] !== "function")
-      throw new TypeError(`pipe needs a function as step ${index}.`);
+const mostSteps = 9;
+const isStep = (step: unknown): number => (typeof step === "function" ? 1 : 0);
+
+/** Says what is wrong with the arguments of `pipe`. It builds an array, so only a wrong call pays. */
+const refuse = (steps: ReadonlyArray<unknown>): never => {
+  const wrong = steps.findIndex(step => isStep(step) === 0) + 1;
+  throw new TypeError(
+    steps.length > mostSteps
+      ? `pipe takes at most ${mostSteps} steps and got ${steps.length}.`
+      : `pipe needs a function as step ${wrong}.`,
+  );
 };
 
 export function pipe<A>(a: A): A;
@@ -89,7 +91,18 @@ export function pipe(
   hi?: Step,
   ij?: Step,
 ): unknown {
-  needSteps(arguments);
+  const steps =
+    isStep(ab)
+    + isStep(bc)
+    + isStep(cd)
+    + isStep(de)
+    + isStep(ef)
+    + isStep(fg)
+    + isStep(gh)
+    + isStep(hi)
+    + isStep(ij);
+  if (arguments.length > 1 && steps !== arguments.length - 1)
+    return refuse(Array.from(arguments).slice(1));
   if (ab === undefined) return a;
   const b = ab(a);
   if (bc === undefined) return b;
