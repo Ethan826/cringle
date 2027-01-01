@@ -1,6 +1,7 @@
-// The header that test/saved.types.test.mjs and test/helpers.types.test.mjs
-// share. It imports both modules whole, because each has a `ValueOf`, and
-// declares the subjects of the cases. This file holds no test of its own.
+// The header that several tests of types share, such as
+// test/saved.types.test.mjs. It imports both modules whole, because each has a
+// `ValueOf`, and declares the subjects of the cases. This file holds no test of
+// its own.
 import { helperLines } from "./programs.mjs";
 
 /** The lines that every program starts with. */

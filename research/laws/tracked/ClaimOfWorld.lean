@@ -46,7 +46,7 @@ recorded. Nothing that is recorded changes later.
 Limits: what the host does inside a step is not in the model. The machine ignores any other failure
 of the runner, also one that comes with a cancellation or after it. The machine itself decides in
 which of its steps a step of the host starts. If it took an empty step first and ignored a failure
-there, C0b would be true, and we know of no claim that would be false. Outside
+there, C0b would be true, and we know of no claim that would be false. Outside the library's
 cleanup, and unless the runner sees a cancellation first, a request that nobody answers or a
 resource without a scope is recorded as an error from `unanswered` (rule 10). C0b does not check
 such an error. C0 says which error it is and where it comes next, and C1b and C3 also refuse it in

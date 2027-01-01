@@ -1,7 +1,8 @@
 import BlockNumbers
 import CzeroStop
-/-! `host` and `acquire` and `finalizer` fit. A step of the host may wait for its answer, so the
-proof goes by induction on the inputs that the machine waits for. -/
+/-! `host` fits. CzeroScope.lean uses the same lemmas for the step that `acquire` starts. A step of
+the host may wait for its answer, so the proof goes by induction on the inputs that the machine
+waits for. -/
 namespace Cringle.Tracked.Meaning
 
 theorem take_eq {page : Page} {e : Event} {es : Trace} (h : page.left = e :: es) :

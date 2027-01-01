@@ -83,7 +83,8 @@ theorem unanswered_shut {t : State} (shut : isFree t.stack = false) :
   rw [shut]
   rfl
 
-/-- Outside cleanup, a request that nobody answers ends the run, unless it was canceled. -/
+/-- Outside the library's cleanup, a request that nobody answers ends the run, unless it was
+canceled. -/
 theorem unanswered_ends {t : State} (free : isFree t.stack = true)
     (no : ∀ x, seek (fun _ => false) false none t.stack ≠ .refused x) :
     t.unanswered = if t.aborted.isSome then t.look (.value 0)

@@ -1,9 +1,9 @@
 # The job `proofs` compiles the older Lean models, checks the axioms of their
 # theorems and compares the order model with TypeScript. The job `model` checks
-# the draft statements in research/laws/tracked: it looks for a run that breaks
+# the statements in research/laws/tracked: it looks for a run that breaks
 # one, plants mistakes that the statements must reject, and compares the model
-# with the prototype. It also compiles the proofs of all claims but C0,
-# and checks their axioms.
+# with the prototype. It also compiles the proofs of all twelve
+# claims and checks their axioms.
 name: Lean
 
 on:

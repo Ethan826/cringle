@@ -88,7 +88,8 @@ theorem view_scope {want : Frame → Bool} (wants : WantsScope want) (k : Stack)
         | rfl
         | exact absurd ⟨_, _, rfl⟩ r
 
-/-- The clause then runs in what surrounds its handler. Cleanup between the two counts. -/
+/-- The machine and the reader find the same handler. Its clause runs in what surrounds the
+handler, and in cleanup if cleanup lies between the request and the handler. -/
 def SameHandler (inCleanup : Bool) (k : Stack) :
     Sought → Found (Id × (Val → Prog) × List Around) → Prop
   | .refused x, .forbidden y => x = y

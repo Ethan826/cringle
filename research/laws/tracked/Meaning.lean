@@ -185,8 +185,8 @@ def host (around : List Around) (opens : Option (Id × (Val → Prog))) : Read O
     | none => throws e .host
   | _ => throw .wrong
 
-/-- Nobody answers a request, or no scope is around it (rule 10). In cleanup that is an error like
-any other. Outside cleanup the runner fails there, unless it sees a cancellation first. -/
+/-- Nobody answers a request, or no scope is around it (rule 10). In the library's cleanup that is
+an error like any other. Elsewhere the runner fails there, unless it sees a cancellation first. -/
 def unanswered (around : List Around) : Read Out := do
   unless isOpen (← here around) do return ← throws .unhandled .library
   if (← get).canceled.isSome then return ← look around (.value 0)

@@ -543,3 +543,8 @@ Ethan's decisions, newest last. Quotation marks show Ethan's exact words.
      too low. Each figure was the size of an agent's last context. (2) `AGENTS.md` gets the rule about the budget of agents, with the
      words that the coordinator and the Skills session worked out. (3) The coordinator moves the proof of C0 into the repository, commits it
      on `rule-10`, and runs it on a second throwaway branch. C0 counts as proved once those runs are green. "Yes"
+143. 2026-12-31. A fresh reader compares the words and comments of `rule-10` with the code. The coordinator may commit the fixes locally and
+     check them on a throwaway branch. "Yes."
+144. 2026-12-31. Rule 10 of the design gets new words about a request that no handler answers in cleanup. No `catch` sees the error,
+     except in the library's own cleanup, and in a plain `finally` rule 2 applies. The prototype and the Lean model did this
+     already. "Yes."

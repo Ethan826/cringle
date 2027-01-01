@@ -1,8 +1,7 @@
 # Proposed Lean work
 
-The [draft statements](tracked/README.md) for C0 to C5 are about the current design. Nothing
-in them is proved. A second agent will try to break them, and then Ethan reads them. The rest of this
-page is older.
+The [statements](tracked/README.md) for C0 to C5 are about the current design. All twelve are proved
+for the Lean model. The rest of this page is older.
 
 Start with the [draft outcome laws](outcomes.md). They specify how
 recovery affects cleanup errors. They await Ethan's approval.

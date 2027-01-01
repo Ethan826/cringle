@@ -120,7 +120,7 @@ function* interpret<A, S>(
       } else {
         const error = unanswered(request);
         // The types allow this if two operations have one key. No catch in the
-        // program may hide it, except in cleanup (rule 10).
+        // program may hide it, except in the library's cleanup (rule 10).
         if (isFree()) return isAborted() ? cancelled(reason()) : defect(error);
         move = () => source.throw(error);
       }

@@ -2,7 +2,8 @@
 
 **Ethan approved the layers on 2026-12-30** ([decision 125](decisions.md)). Ethan had chosen the
 decision-core architecture with a check of the imports ([decision 47](decisions.md)), and small modules
-([decision 64](decisions.md)). This page says which layers Cringle has and what each may import.
+([decision 64](decisions.md)). This page says which layers Cringle will have and what each may import. The decision-core architecture
+keeps every decision in code that does no outside work, with a thin layer around it that does the work.
 
 Three bodies of code appear here. `src` is the library, which has only `Option`, `Result` and `pipe` so far. The
 [prototype](../sketch/tracked/README.md) follows the [design](design.md) and has programs, handlers and cleanup.
@@ -20,8 +21,8 @@ runs effects.
 | Program | The type `Program` and everything that decides how a program behaves. That includes what a program yields to its runner, how it is closed after an exit, handlers, recovery, scopes, steps such as `sync`, and the interpreter. | Generic, Data, Program |
 | Run | `run`, `runSyncExit` and `runPromiseExit`. They do the work that the interpreter asks for, wait for promises and make abort signals. | All four |
 
-Each layer is a folder in `src`, such as `src/data`. Users import a module by its public name, so they
-never see the folders.
+Each layer will be a folder in `src`, such as `src/data`. Today `src` has no folders. Users will import a module by
+its public name, so they never see the folders.
 
 The interpreter decides which step comes next, when to look for a cancellation and which exit the run
 has. It does no outside work itself. In the prototype it shares the file `run.ts` with the runners. In `src` it
@@ -48,20 +49,21 @@ Hodos also has a layer called Program, which connects the parts. It is not our P
 2. No two files import each other, directly or through others.
 3. A file in `src` imports no package.
 4. `Option` imports no other data type. `Result` may import `Option`, and `Exit` may import both.
-5. The data files do not import the type `Program`. An `Option` or a `Result` has the iterator that a program
-   needs, and TypeScript compares only the shape. A compiler test in Program checks that both types fit.
+5. The data files do not import the type `Program`. An `Option` and a `Result` will have the iterator that a program
+   needs, and TypeScript compares only the shape. A compiler test in Program will check that both types fit.
 
 A new gate, `tools/layers.mjs`, will check rules 1 to 4 and the table. A file outside the four folders fails,
-and so does an import that the gate cannot read. A second test bundles `Option` alone and
-fails if the bundle has code from Program or Run. The gate sees imports only. It cannot tell whether a
+and so does an import that the gate cannot read. A second test will bundle `Option` alone and
+fail if the bundle has code from Program or Run. The gate will see imports only. It cannot tell whether a
 file in Run makes a decision, so a reviewer has to look for that.
 
 The folders and the gate are the next task. They come before the first version on npm.
 
 ## State at the top of a module
 
-No module in `src` may have state that changes. Ethan approved this on 2026-12-30, after an outside review
-([decision 126](decisions.md)). The prototype had three pieces of such state, and two are left.
+The goal is that no module in `src` has state that changes. The prototype had three pieces of such state. After an
+outside review on 2026-12-30, one was removed, and Ethan decided that the other two go once a replacement passes our tests
+([decision 126](decisions.md)). This section uses words that the [design](design.md) explains, such as handler and scope.
 
 | State | What went wrong | Now |
 | --- | --- | --- |
@@ -71,7 +73,8 @@ No module in `src` may have state that changes. Ethan approved this on 2026-12-3
 
 **Operations.** An operation has a key, such as `"shop/Price"`, and each request says which operation made it. A
 handler answers only requests of its own operation. It passes every other one outward, even if that operation
-has the same key. If no handler answers, the run ends as a `Defect` that names the key. Rule 10 of the
+has the same key. If no handler answers, the run ends as a `Defect` that names the key, unless the request
+came from the library's cleanup or the run was canceled first. Rule 10 of the
 [design](design.md#rules) has the details. In a first trial the handler threw an error for such a request, and a
 `catch` in the program could hide it.
 

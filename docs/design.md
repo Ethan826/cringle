@@ -267,9 +267,10 @@ and the cleanup errors in the order in which the library caught them.
     - The nearest handler for the operation that made a request answers it. Every other handler
       passes the request outward, including one whose operation has the same key.
     - If no handler answers, the program ends as a `Defect` that names the key and says where the
-      operation was declared, and the program's cleanup runs. No `catch` outside cleanup sees this
-      error. If the run was canceled before the request, the exit is `Cancelled`. If the request was
-      made during cleanup, it is a cleanup error, so a `catch` there can take it.
+      operation was declared, and the program's cleanup runs. If the run was canceled before the
+      request, the exit is `Cancelled`. No `catch` sees this error, except in the library's own
+      cleanup: `ensuring`, a release, or a cleanup from `addFinalizer`. There it is thrown at the
+      request, and if nothing catches it, it is a cleanup error. In a plain `finally`, rule 2 applies.
     - Two operations with the same key and the same types look the same to TypeScript. A handler for
       one then removes both from the type, and the program can compile and end in that `Defect`. So
       declare an operation once, at the top of a module, and start its key with the package's name.

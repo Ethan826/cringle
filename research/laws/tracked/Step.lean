@@ -19,9 +19,9 @@ def start (s : State) (breaks : Option Err) (opens : Option (Id × (Val → Prog
     { s with mode := .wait s.fresh opens, fresh := s.fresh + 1 }.emit
       [.began s.fresh opens.isSome !free]
 
-/-- Nobody answers a request, or no scope is around it (rule 10). Outside cleanup that ends the
-run as a failure of the runner does, and no `catch` of the program sees it. In cleanup it is an
-error at the point that asked. -/
+/-- Nobody answers a request, or no scope is around it (rule 10). Outside the library's cleanup
+that ends the run as a failure of the runner does, and no `catch` of the program sees it. In that
+cleanup it is an error at the point that asked. -/
 def unanswered (s : State) : State :=
   if isFree s.stack then s.start (some .unhandled) none .unanswered else s.throw .unhandled .library
 

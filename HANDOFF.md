@@ -33,9 +33,8 @@ approved. The Lean model of the design has twelve claims, C0 to C5, and all are 
 
 ## Resume here
 
-**State on 2026-12-31, in the evening.** `main` is at `db24460`. All work since then is on the local branch `rule-10`, and nothing
-of it is on GitHub. The last commit that passed all runs is `79c1328`. The commits after it change pages, comments and the folder
-of task 2. `R` stands for `~/Desktop/projects/cringle-runs`. The other files that Git does not know in `docs/tasks` stay out.
+**State on 2026-12-31, at night.** `main` is at `db24460`. All work since then is on the local branch `rule-10`, and none of it is on `main`.
+The last commit that passed all runs is `7ddb9f4`. `R` stands for `~/Desktop/projects/cringle-runs`. The other files that Git does not know in `docs/tasks` stay out.
 
 Ethan wants short messages in plain words, with the decision first, and no heavy work on the Mac.
 
@@ -44,13 +43,12 @@ a reset, so first look at what each one left.
 
 ### Track A: the proof of C0
 
-C0 says that a run does what its program says. The proof is in `research/laws/tracked`, in 29 files that start with `Czero`. Before the move,
-each part compiled in a draft of its own on GitHub, and one draft derived C0 from all 17 (run 53080162568). What is left:
+Done: C0 is proved. The proof is in `research/laws/tracked`, in 29 files that start with `Czero`. `check.yml`, `search.yml` and `lean.yml` were
+green on `7ddb9f4`, with every file compiled together and only the three standard axioms of Lean. What is left before a push to `main`:
 
-1. The first run on the throwaway branch `check/c0` failed, since `CzeroBind.lean` did not import `CzeroPlan.lean`. Push the repair there, and delete it when `check.yml`, `search.yml` and `lean.yml` are green
-   ([decision 142](docs/decisions.md)). Before that, no run has compiled all the files together, and C0 does not count as proved. If a file
-   fails, `R/prove-c0/design.md` and the `notes.md` in its folders have the lemmas and the traps.
-2. Nobody has reviewed the prose of the comments in these files.
+1. Done: a fresh reader compared the words and comments with the code, and the fixes are committed. The report had 14 findings, and about six more on
+   `docs/layers.md`. Rule 10 got new words ([decision 144](docs/decisions.md)).
+2. The full runs on that commit, on the throwaway branch `check/reader`. Then ask Ethan for the push to `main`.
 
 The proof used 1,062,000 tokens, counted as the size of each agent's last context. Ethan had allowed 1,050,000. The last five agents sent and
 wrote 964,000 new tokens, and read 6.9 million from the cache. Start no more agents on it without Ethan.
@@ -59,15 +57,13 @@ wrote 964,000 new tokens, and read 6.9 million from the cache. Start no more age
 
 Done: the session is closed, and the code is committed on `rule-10`. Its [page](docs/tasks/2026-12-28-one-call-style.md) has the record. What is left:
 
-1. Push that commit to a throwaway branch `check/one-call` for `check.yml`, `search.yml` and `lean.yml`, and delete the branch when they are green
-   ([decision 139](docs/decisions.md)).
+1. Done: the full runs were green on `216768a`, and the throwaway branch is deleted.
 2. Time `pipe` on GitHub against the trial. Also time it against fp-ts and Effect. That needs a workflow that Ethan has seen. The README has
    times for `flatMap` from before this task.
 
 ### After the two tracks
 
 1. Before the push of `rule-10` to `main`: the full runs on its last commit, a reader for the changed words and statements, and Ethan's OK.
-   Nobody has read the rewrite of `docs/layers.md`.
 2. The folders and the gate of the [layers](docs/layers.md) ([decision 125](docs/decisions.md)), right after task 2.
 3. The alpha on npm ([decision 62](docs/decisions.md)). Ethan has to log in to npm.
 4. New words for C7, since two operations may have one key. Then C6 and C7.

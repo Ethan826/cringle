@@ -6,7 +6,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { test } from "node:test";
-import { promise, scoped, sync, addFinalizer } from "./effects.ts";
+import { fail } from "../do/result.ts";
+import {
+  acquireRelease,
+  addFinalizer,
+  promise,
+  scoped,
+  sync,
+} from "./effects.ts";
 import { cancelled, done, isDefect } from "./exit.ts";
 import { CleanupError, ensuring } from "./exits.ts";
 import { handle, operation } from "./handler.ts";
@@ -82,6 +89,55 @@ test("rules 5 and 10: in cleanup it is a cleanup error", () => {
   assert.ok(error instanceof CleanupError);
   assert.match(error.errors[0].message, unanswered);
   assert.deepEqual(runSyncExit(after(settled(shipping("tea")))), done(1));
+});
+
+test("rules 5 and 10: so it is in a release and in a finalizer", () => {
+  const release = cleanup =>
+    acquireRelease(
+      sync(() => 0),
+      () => cleanup,
+    );
+  for (const owes of [release, addFinalizer]) {
+    const after = cleanup =>
+      scoped(
+        gen(function* () {
+          yield* owes(cleanup);
+          return 1;
+        }),
+      );
+    const { error } = runSyncExit(after(make()("tea")));
+    assert.ok(error instanceof CleanupError);
+    assert.match(error.errors[0].message, unanswered);
+    assert.deepEqual(runSyncExit(after(settled(make()("tea")))), done(1));
+  }
+});
+
+test("rules 2 and 10: in a plain finally no catch sees the error", () => {
+  const caught = [];
+  const last = gen(function* () {
+    try {
+      yield* make()("tea");
+    } catch (error) {
+      caught.push(error);
+    }
+  });
+  const around = body =>
+    gen(function* () {
+      try {
+        return yield* body;
+      } finally {
+        yield* last;
+      }
+    });
+  const thrown = gen(function* () {
+    throw Error("first");
+  });
+  refused(runSyncExit(around(succeed(1))));
+  refused(runSyncExit(around(thrown)));
+  // After a stop the program closes, and rule 2 refuses the request.
+  const stopped = runSyncExit(around(fail({ _tag: "Stop" })));
+  assert.equal(stopped._tag, "CleanupFailed");
+  assert.deepEqual(caught, []);
 });
 
 test("rules 8 and 10: a cancellation seen before the request wins", async () => {

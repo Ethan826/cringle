@@ -106,9 +106,11 @@ replaces a lower one:
    now finds that mistake too.
 3. **Proofs** in Lean cover programs of any size, on a model of the library.
 
-The claims about cleanup and cancellation have tests and searches. Twelve of them have a proof, for
-a model of the design in Lean:
+The claims about how programs run have tests or searches, of the prototype or of a model of the design in
+Lean. Twelve of them have a proof, for that model:
 
+- The record of a run is one that the text of the program asks for, or the start of one
+  ([proof](research/laws/tracked/CzeroProved.lean)).
 - An exit closes the program from the inside out, and each cleanup starts with its first line
   and reaches its last, unless an error or an exit ends it
   ([proof](research/laws/tracked/InsideOut.lean)).

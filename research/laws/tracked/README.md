@@ -1,7 +1,7 @@
-# Draft statements about closing, cleanup and cancellation
+# Statements about closing, cleanup and cancellation
 
 **C0, C0b, C1a, C1b, C1c, C1d, C1e, C2a, C2b, C3, C4 and C5 are proved here.** Another theorem shows that
-an older wording of C3 is false. The Lean statements are drafts of the claims C0 to C5 on the
+an older wording of C3 is false. The Lean statements are the claims C0 to C5 on the
 [evidence page](../../../docs/evidence.md), about the current [design](../../../docs/design.md).
 The proofs in the folder above are about an older model.
 
